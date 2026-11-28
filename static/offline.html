@@ -6,21 +6,28 @@
   <meta name="theme-color" content="#070b12">
   <title>Offline · Sprout</title>
   <style>
-    html, body { margin: 0; height: 100%; }
-    body { display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; background: #070b12; color: #e8eef6;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; }
+    html, body { margin: 0; min-height: 100%; }
+    body { display: grid; place-items: center; min-height: 100vh; padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; background: #070b12; color: #e8eef6;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "IBM Plex Sans Arabic", Tahoma, sans-serif; text-align: center; }
     img { width: 84px; height: 84px; border-radius: 22px; }
     h1 { font-size: 22px; margin: 18px 0 6px; }
-    p { color: #a9b6c6; max-width: 34ch; margin: 0 auto 20px; line-height: 1.5; }
-    button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 11px 24px; background: #2fcf75; color: #06120c; cursor: pointer; }
+    p { color: #a9b6c6; max-width: 36ch; margin: 0 auto 20px; line-height: 1.5; }
+    a.btn { display: inline-block; font-weight: 600; border-radius: 999px; padding: 11px 24px; background: #2fcf75; color: #06120c; text-decoration: none; }
+    .last { margin: 0 auto 22px; padding: 16px 18px; border-radius: 18px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); max-width: 340px; }
+    .last b { display: block; font-size: 17px; margin-bottom: 8px; }
+    .last dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0; text-align: start; }
+    .last dt { font-size: 12px; color: #7d8aa0; } .last dd { margin: 0; font-weight: 650; }
+    .last small { display: block; margin-top: 10px; color: #7d8aa0; }
   </style>
 </head>
 <body>
   <main>
     <img src="/icons/icon-192.png" alt="">
-    <h1>You're offline</h1>
-    <p>Sprout needs the internet to show your plant. Your pot keeps working and will catch up when you're back online.</p>
-    <button type="button" onclick="location.reload()">Try again</button>
+    <h1 id="t">You're offline</h1>
+    <p id="s">Sprout needs the internet to show your plant. Your pot keeps working and will catch up when you're back online.</p>
+    <div class="last" id="last" hidden></div>
+    <a class="btn" href="/" id="b">Try again</a>
   </main>
+  <script src="/js/offline.js"></script>
 </body>
 </html>
