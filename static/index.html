@@ -40,11 +40,11 @@
     <div class="nav-right">
       <div class="conn" id="conn" role="status"><span class="dot"></span><span id="connText"></span></div>
       <label class="select" id="profileWrap"><span class="sr" data-i18n="nav.profile"></span><select id="profileSel"></select></label>
-      <button class="btn" id="simBtn" type="button"><span data-ic="sliders"></span><span class="lbl" data-i18n="nav.simulator"></span></button>
+      <button class="btn" id="simBtn" type="button" data-i18n-attr="aria-label:nav.simulator"><span data-ic="sliders"></span><span class="lbl" data-i18n="nav.simulator"></span></button>
       <button class="icon-btn" id="langBtn" type="button" data-i18n-attr="aria-label:nav.language;title:nav.language"><b class="lang-mark" id="langMark">ع</b></button>
       <button class="icon-btn" id="themeBtn" type="button" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><span data-ic="sun" id="themeIc"></span></button>
       <div class="user-box" id="userBox">
-        <a class="user-link" href="#settings" data-i18n-attr="title:nav.settings;aria-label:nav.settings">
+        <a class="user-link" href="#settings" data-i18n-attr="title:nav.settings">
           <span class="user-ic" id="userInitial" aria-hidden="true"></span>
           <span class="user-name"><b id="userName"></b><em id="userRole"></em></span>
         </a>
@@ -145,7 +145,7 @@
               </svg>
               <div class="ring-num"><b id="scoreNum">--</b><span data-i18n="dash.health"></span></div>
             </div>
-            <button type="button" class="oled-wrap" id="oledBtn" data-i18n-attr="aria-label:explain.open">
+            <button type="button" class="oled-wrap" id="oledBtn" data-i18n-attr="title:explain.open">
               <span class="oled"><canvas id="oledScreen" width="128" height="64" data-i18n-attr="aria-label:dash.potScreen"></canvas></span>
               <span class="caption" data-i18n="dash.potScreenCap"></span>
             </button>

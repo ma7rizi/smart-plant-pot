@@ -192,7 +192,10 @@
   const TOUR = [['#profileWrap', 'profile'], ['#alertBtn', 'alerts'], ['#askFab', 'ask'], ['#simBtn', 'sim'], ['#tabs a[data-page="plant"]', 'plant']];
   let step = -1;
   function tour(start) {
-    if (start) step = -1;
+    if (start) {
+      step = -1; window.scrollTo(0, 0);
+      try { localStorage.setItem('sprout-tour', 'done'); } catch (err) { }   // shown once per browser, whoever signs in next
+    }
     step++;
     const tip = $('#tourTip');
     while (step < TOUR.length) {
@@ -214,6 +217,7 @@
     tip.style.top = (below ? r.bottom + 12 : Math.max(12, r.top - 12 - tip.offsetHeight)) + 'px';
     tip.querySelector('[data-tour=next]').focus();
   }
+  addEventListener('resize', () => { if (!$('#tourTip').hidden) { step--; tour(); } });
   $('#tourTip').addEventListener('click', e => {
     const b = e.target.closest('[data-tour]'); if (!b) return;
     if (b.dataset.tour === 'skip') { step = TOUR.length; tour(); } else tour();

@@ -363,10 +363,10 @@
   // ---- account ----------------------------------------------------------
   // Start the dashboard only for a signed-in user; otherwise show the landing page.
   async function startApp() {
-    let res;
-    try { res = await fetch('/api/me'); } catch (err) { res = null; }
+    let user = null;
+    try { user = (await api('/api/session')).user; } catch (err) { user = null; }
     document.body.classList.remove('checking');
-    if (!res || res.status === 401) {
+    if (!user) {
       document.body.classList.add('signed-out');
       S.user = null;
       route();
@@ -375,7 +375,6 @@
       if (invite) { S.invite = invite; openAuth('signup'); }
       return;
     }
-    const { user } = await res.json();
     S.user = user;
     S.isAdmin = user.role === 'admin';
     S.viewer = user.access === 'viewer';

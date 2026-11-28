@@ -351,7 +351,7 @@ def store_reading(d, via):
 
     with lock:
         profile = live["profile"]
-        name = live["plant_name"] or rules.PROFILES[profile]["name"]   # alerts use the plant's own name when it has one
+        name = lang.plant_label(profile, "en", live["plant_name"])   # the plant's own name, or e.g. "Mint" (not "Mint (pot rules)")
         result = rules.evaluate(reading, profile, _hour(reading["ts"]), _prev_levels())
         events_for_change(live["eval"], result, name)
 
@@ -536,6 +536,13 @@ def me():
     if user is None:
         return jsonify(error="Please sign in."), 401
     return jsonify(user=_user_json(user))
+
+
+@app.get("/api/session")
+def get_session():
+    """Like /api/me, but answers 200 with user=null when signed out (the page checks this on every visit)."""
+    user = current_user()
+    return jsonify(user=_user_json(user) if user else None)
 
 
 @app.get("/api/live")

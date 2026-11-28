@@ -60,3 +60,9 @@ def test_admin_only_endpoints(client):
     client.post("/api/logout")
     login_admin(client)
     assert client.get("/api/admin/status").status_code == 200
+
+
+def test_session_endpoint_never_401(client):
+    assert client.get("/api/session").get_json() == {"user": None}
+    signup(client)
+    assert client.get("/api/session").get_json()["user"]["username"] == "mona"
