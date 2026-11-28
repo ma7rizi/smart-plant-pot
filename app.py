@@ -60,7 +60,7 @@ app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   PERMANENT_SESSION_LIFETIME=timedelta(days=30))
 db = sqlite3.connect(DB_PATH, check_same_thread=False)
 db.row_factory = sqlite3.Row
-lock = threading.Lock()
+lock = threading.RLock()   # re-entrant: helpers that take it can be called while it is held
 
 # Latest condition, kept in memory so the dashboard poll is cheap.
 live = {"reading": None, "eval": None, "received": 0.0, "device_id": None,
@@ -410,8 +410,9 @@ def current_user():
     uid = session.get("uid")
     if uid is None:
         return None
-    return db.execute("SELECT id, name, username, role, lang, theme, reduce_motion, access, prefs, seasonal, pot_style "
-                      "FROM users WHERE id = ? AND NOT disabled", (uid,)).fetchone()
+    with lock:   # one database connection is shared by the request threads
+        return db.execute("SELECT id, name, username, role, lang, theme, reduce_motion, access, prefs, seasonal, pot_style "
+                          "FROM users WHERE id = ? AND NOT disabled", (uid,)).fetchone()
 
 
 def login_required(view):
@@ -509,7 +510,8 @@ def login():
     recent = [t for t in failed_logins.get(ip, []) if now - t < LOGIN_WINDOW]
     if len(recent) >= LOGIN_LIMIT:
         return jsonify(error="Too many wrong attempts. Wait a few minutes and try again."), 429
-    user = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    with lock:
+        user = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
     if user is None or not check_password_hash(user["password_hash"], password):
         failed_logins[ip] = recent + [now]
         return jsonify(error="Wrong username or password."), 401

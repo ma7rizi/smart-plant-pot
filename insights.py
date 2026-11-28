@@ -111,7 +111,9 @@ def days(db, limit=None):
     out = {}
     for r in _rows(db, cols="ts, soil, temp, humidity, light, state, score"):
         d = r["ts"][:10]
-        e = out.setdefault(d, {"date": d, "n": 0, "score": 0, "healthy": 0, "faces": {}, "temp_max": -99, "soil_min": 999})
+        e = out.setdefault(d, {"date": d, "n": 0, "score": 0, "healthy": 0, "faces": {}, "temp_max": -99, "soil_min": 999,
+                               "first": r["ts"], "last": r["ts"]})
+        e["last"] = r["ts"]
         e["n"] += 1
         e["score"] += r["score"]
         e["healthy"] += r["state"] == "healthy"
@@ -123,7 +125,8 @@ def days(db, limit=None):
     for e in sorted(out.values(), key=lambda e: e["date"]):
         result.append({"date": e["date"], "readings": e["n"], "score": round(e["score"] / e["n"]),
                        "healthy": round(100 * e["healthy"] / e["n"]), "faces": e["faces"],
-                       "temp_max": round(e["temp_max"], 1), "soil_min": round(e["soil_min"], 1)})
+                       "temp_max": round(e["temp_max"], 1), "soil_min": round(e["soil_min"], 1),
+                       "hours": round((_hour_of(e["last"]) - _hour_of(e["first"])), 1)})
     return result[-limit:] if limit else result
 
 
@@ -203,7 +206,7 @@ def compute_badges(db):
         streak = (streak + 1 if consecutive else 1) if happy else 0
         if streak >= 7 and "happy_7" not in earned:
             earned["happy_7"] = _day_end(db, d["date"])
-        if d["healthy"] >= 95 and d["readings"] >= 50 and "perfect_day" not in earned:
+        if d["healthy"] >= 95 and d["readings"] >= 50 and d["hours"] >= 20 and "perfect_day" not in earned:
             earned["perfect_day"] = _day_end(db, d["date"])
     if len(ds) >= 7:
         earned["week_one"] = _day_end(db, ds[6]["date"])
@@ -219,6 +222,10 @@ def compute_badges(db):
     if d:
         earned["diarist"] = d["created_at"]
     return earned
+
+
+def _hour_of(ts):
+    return int(ts[11:13]) + int(ts[14:16]) / 60
 
 
 def _day_end(db, date):

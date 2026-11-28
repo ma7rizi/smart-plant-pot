@@ -7,7 +7,6 @@ decided and the stored history. The browser never sends sensor data to the AI.
 import base64
 import threading
 import time
-from datetime import datetime
 
 from flask import Blueprint, jsonify, request, session
 
@@ -59,7 +58,7 @@ def build_context(core, ui_lang):
 
 
 def _today():
-    return datetime.utcnow().strftime("%Y-%m-%d")
+    return time.strftime("%Y-%m-%d", time.gmtime())   # the daily limit resets at midnight UTC
 
 
 def used_today(db, uid):
@@ -87,7 +86,8 @@ def make_api(core):
 
     def over_limit(uid):
         cfg = ai.config()
-        return cfg["provider"] != "off" and used_today(core.db, uid) >= cfg["daily_limit"]
+        with core.lock:
+            return cfg["provider"] != "off" and used_today(core.db, uid) >= cfg["daily_limit"]
 
     @bp.get("/api/ai/status")
     @core.login_required
