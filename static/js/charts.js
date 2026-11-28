@@ -61,8 +61,8 @@
       tx.textContent = fmtNum(tv, tv % 1 ? 1 : 0);
     }
     // x labels (pot clock)
-    for (const f of [0, 0.33, 0.66, 1]) {
-      const i = Math.round(f * (n - 1));
+    for (const i of [...new Set([0, 0.33, 0.66, 1].map(f => Math.round(f * (n - 1))))]) {   // few points: no repeated labels
+      const f = i / (n - 1);
       const tx = el('text', { x: x(i), y: H - 6, 'text-anchor': f === 0 ? 'start' : f === 1 ? 'end' : 'middle', class: 'ch-tick' }, svg);
       tx.textContent = stamp(pts[i].ts);
     }

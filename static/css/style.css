@@ -872,3 +872,7 @@ a.btn.primary { color: #06120c; }
   .nav-right { gap: 6px; }
   .select select { max-width: 46vw; text-overflow: ellipsis; }
 }
+@media (max-width: 760px) {
+  /* keep the chat box above the bottom tab bar in the installed app */
+  body.app .chat-host { height: calc(100dvh - 400px - var(--sat) - var(--sab)); min-height: 300px; }
+}
