@@ -19,3 +19,6 @@ Thumbs.db
 
 # Diary photos uploaded on the server
 uploads/
+
+# Test caches
+.pytest_cache/

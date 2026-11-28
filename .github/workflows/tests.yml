@@ -1,0 +1,24 @@
+# Runs the automated tests on every push to the New-update branch (and on pull requests into it).
+name: Tests
+
+on:
+  push:
+    branches: [New-update]
+  pull_request:
+    branches: [New-update]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"   # the same version as PythonAnywhere (see DEPLOY.md)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"       # only for the translation check in tests/test_i18n.py
+      - name: Install
+        run: pip install -r requirements.txt pytest
+      - name: Run the tests
+        run: python -m pytest -q tests
