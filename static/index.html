@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,110 +13,181 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sprout">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/boot.js"></script>
 </head>
-<body data-state="healthy" class="checking">
+<body data-state="healthy" class="checking loading">
+  <a class="skip" href="#main" data-i18n="a11y.skip"></a>
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="season-banner" id="seasonBanner" hidden><span id="seasonText"></span><button type="button" class="icon-btn small" id="seasonClose" data-i18n-attr="aria-label:common.close">✕</button></div>
 
   <header class="nav">
     <a class="brand" href="#dashboard">
       <span class="logo"><svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13C12 8 8.5 5.5 4 5.5 4 10 6.5 13 12 13zM12 15.5c0-4 3-6.5 8-6.5 0 4.2-2.8 6.5-8 6.5z"/></svg></span>
-      <span>Sprout<small>Smart Plant Pot</small></span>
+      <span>Sprout<small data-i18n="brand.sub"></small></span>
     </a>
-    <nav class="tabs" id="tabs">
-      <a href="#dashboard" data-page="dashboard"><span data-ic="leaf"></span><span>Dashboard</span></a>
-      <a href="#history" data-page="history"><span data-ic="chart"></span><span>History</span></a>
-      <a href="#about" data-page="about"><span data-ic="info"></span><span>About</span></a>
-      <a href="#support" data-page="support"><span data-ic="mail"></span><span>Support</span></a>
-      <a href="#admin" data-page="admin" id="adminTab" hidden><span data-ic="shield"></span><span>Admin</span></a>
+    <nav class="tabs" id="tabs" data-i18n-attr="aria-label:nav.label">
+      <a href="#dashboard" data-page="dashboard"><span data-ic="leaf"></span><span data-i18n="nav.dashboard"></span></a>
+      <a href="#history" data-page="history"><span data-ic="chart"></span><span data-i18n="nav.history"></span></a>
+      <a href="#ask" data-page="ask" id="askTab"><span data-ic="chat"></span><span data-i18n="nav.ask"></span></a>
+      <a href="#plant" data-page="plant"><span data-ic="pot"></span><span data-i18n="nav.plant"></span></a>
+      <a href="#help" data-page="help"><span data-ic="help"></span><span data-i18n="nav.help"></span></a>
+      <a href="#admin" data-page="admin" id="adminTab" hidden><span data-ic="shield"></span><span data-i18n="nav.admin"></span></a>
     </nav>
     <div class="nav-right">
-      <div class="conn" id="conn"><span class="dot"></span><span id="connText">Connecting…</span></div>
-      <label class="select"><span class="sr">Plant profile</span><select id="profileSel"></select></label>
-      <button class="btn" id="simBtn" type="button"><span data-ic="sliders"></span><span class="lbl">Simulator</span></button>
+      <div class="conn" id="conn" role="status"><span class="dot"></span><span id="connText"></span></div>
+      <label class="select" id="profileWrap"><span class="sr" data-i18n="nav.profile"></span><select id="profileSel"></select></label>
+      <button class="btn" id="simBtn" type="button"><span data-ic="sliders"></span><span class="lbl" data-i18n="nav.simulator"></span></button>
+      <button class="icon-btn" id="langBtn" type="button" data-i18n-attr="aria-label:nav.language;title:nav.language"><b class="lang-mark" id="langMark">ع</b></button>
+      <button class="icon-btn" id="themeBtn" type="button" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><span data-ic="sun" id="themeIc"></span></button>
       <div class="user-box" id="userBox">
-        <span class="user-ic" id="userInitial" aria-hidden="true"></span>
-        <span class="user-name"><b id="userName"></b><em id="userRole"></em></span>
-        <button class="btn small ghost" id="logoutBtn" type="button">Sign out</button>
+        <a class="user-link" href="#settings" data-i18n-attr="title:nav.settings;aria-label:nav.settings">
+          <span class="user-ic" id="userInitial" aria-hidden="true"></span>
+          <span class="user-name"><b id="userName"></b><em id="userRole"></em></span>
+        </a>
+        <button class="btn small ghost" id="logoutBtn" type="button" data-i18n="nav.signout"></button>
+      </div>
+      <div class="visitor-box">
+        <button class="btn small ghost" type="button" data-auth="login" data-i18n="auth.signin"></button>
+        <button class="btn small primary" type="button" data-auth="signup" data-i18n="auth.signup"></button>
       </div>
     </div>
   </header>
 
-  <!-- ================= SIGN IN / SIGN UP ================= -->
-  <section class="auth" id="authPage" aria-labelledby="authTitle">
-    <div class="card pad auth-card">
-      <span class="logo auth-logo"><svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13C12 8 8.5 5.5 4 5.5 4 10 6.5 13 12 13zM12 15.5c0-4 3-6.5 8-6.5 0 4.2-2.8 6.5-8 6.5z"/></svg></span>
-      <h1 id="authTitle">Welcome back</h1>
-      <p class="subline" id="authSub">Sign in to see how your plant is doing.</p>
-      <div class="seg auth-seg" id="authSeg" role="tablist">
-        <button type="button" class="on" data-mode="login" role="tab">Sign in</button>
-        <button type="button" data-mode="signup" role="tab">Create account</button>
+  <!-- ================= LANDING (visitors) ================= -->
+  <section class="landing" id="landing" aria-labelledby="landTitle">
+    <div class="land-hero">
+      <div class="land-copy">
+        <span class="eyebrow-up" data-i18n="land.eyebrow"></span>
+        <h1 id="landTitle" data-i18n="land.title"></h1>
+        <p class="lead" data-i18n="land.lead"></p>
+        <div class="land-cta">
+          <button class="btn primary big" type="button" data-auth="signup" data-i18n="land.start"></button>
+          <button class="btn big" type="button" data-auth="login" data-i18n="auth.signin"></button>
+        </div>
+        <p class="caption" data-i18n="land.demoNote"></p>
       </div>
-      <form id="authForm" novalidate>
-        <div class="field" id="afNameField" hidden><label for="afName">Full name</label>
-          <input id="afName" name="name" autocomplete="name" maxlength="80"><small class="err" data-for="name"></small></div>
-        <div class="field"><label for="afUser">Username<span class="count" id="afUserHint"></span></label>
-          <input id="afUser" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20"><small class="err" data-for="username"></small></div>
-        <div class="field"><label for="afPassword">Password<span class="count" id="afHint"></span></label>
-          <input id="afPassword" name="password" type="password" autocomplete="current-password" maxlength="128"><small class="err" data-for="password"></small></div>
-        <p class="form-error" id="afError" hidden></p>
-        <button class="btn primary auth-submit" type="submit" id="afSubmit">Sign in</button>
-      </form>
+      <div class="land-demo card">
+        <canvas id="demoScene" data-i18n-attr="aria-label:land.demoAria" role="img"></canvas>
+        <span class="demo-tag" data-i18n="land.demoTag"></span>
+        <div class="demo-caption"><b id="demoHead"></b><span id="demoSub"></span></div>
+      </div>
     </div>
+
+    <h2 class="section" data-i18n="land.howTitle"></h2>
+    <ol class="how3">
+      <li class="card pad"><span class="how-n">1</span><span data-ic="drop"></span><h3 data-i18n="land.how1"></h3><p data-i18n="land.how1t"></p></li>
+      <li class="card pad"><span class="how-n">2</span><span data-ic="wifi"></span><h3 data-i18n="land.how2"></h3><p data-i18n="land.how2t"></p></li>
+      <li class="card pad"><span class="how-n">3</span><span data-ic="phone"></span><h3 data-i18n="land.how3"></h3><p data-i18n="land.how3t"></p></li>
+    </ol>
+
+    <h2 class="section" data-i18n="land.featTitle"></h2>
+    <div class="feat-grid" id="featGrid"></div>
+
+    <h2 class="section" data-i18n="about.team"></h2>
+    <div class="team" id="landTeam"></div>
+    <p class="note"><a href="#about" data-i18n="land.aboutLink"></a> · <a href="#help" data-i18n="land.helpLink"></a></p>
   </section>
 
-  <main>
+  <!-- ================= SIGN IN / SIGN UP ================= -->
+  <div class="modal" id="authPage" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="card pad auth-card">
+      <button class="icon-btn modal-x" type="button" data-close data-i18n-attr="aria-label:common.close">✕</button>
+      <span class="logo auth-logo"><svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13C12 8 8.5 5.5 4 5.5 4 10 6.5 13 12 13zM12 15.5c0-4 3-6.5 8-6.5 0 4.2-2.8 6.5-8 6.5z"/></svg></span>
+      <h1 id="authTitle"></h1>
+      <p class="subline" id="authSub"></p>
+      <p class="invite-note" id="inviteNote" hidden data-i18n="auth.invited"></p>
+      <div class="seg auth-seg" id="authSeg" role="tablist">
+        <button type="button" class="on" data-mode="login" role="tab" data-i18n="auth.signin"></button>
+        <button type="button" data-mode="signup" role="tab" data-i18n="auth.create"></button>
+      </div>
+      <form id="authForm" novalidate>
+        <div class="field" id="afNameField" hidden><label for="afName" data-i18n="form.fullName"></label>
+          <input id="afName" name="name" autocomplete="name" maxlength="80"><small class="err" data-for="name"></small></div>
+        <div class="field"><label for="afUser"><span data-i18n="form.username"></span><span class="count" id="afUserHint"></span></label>
+          <input id="afUser" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" dir="ltr"><small class="err" data-for="username"></small></div>
+        <div class="field"><label for="afPassword"><span data-i18n="form.password"></span><span class="count" id="afHint"></span></label>
+          <input id="afPassword" name="password" type="password" autocomplete="current-password" maxlength="128" dir="ltr"><small class="err" data-for="password"></small></div>
+        <p class="form-error" id="afError" hidden role="alert"></p>
+        <button class="btn primary auth-submit" type="submit" id="afSubmit"></button>
+      </form>
+    </div>
+  </div>
+
+  <main id="main" tabindex="-1">
     <!-- ================= DASHBOARD ================= -->
     <section class="page" id="page-dashboard">
       <div class="hero card">
         <div class="scene-wrap">
-          <canvas id="scene"></canvas>
+          <canvas id="scene" role="img" data-i18n-attr="aria-label:dash.sceneAria"></canvas>
           <div class="scene-chips">
-            <span class="chip" id="clockChip"><span data-ic="sun"></span><b>--:--</b><em>pot clock</em></span>
+            <span class="chip" id="clockChip"><span data-ic="sun"></span><b>--:--</b><em data-i18n="dash.potClock"></em></span>
           </div>
-          <div class="offline-veil" id="offlineVeil"><span data-ic="wifi"></span>Pot is offline. Showing the last reading.</div>
+          <button class="scene-hit" id="sceneHit" type="button" data-i18n-attr="aria-label:dash.tapPlant"></button>
+          <div class="bubble" id="bubble" hidden aria-live="polite"></div>
+          <div class="offline-veil" id="offlineVeil"><span data-ic="wifi"></span><span data-i18n="dash.offlineVeil"></span></div>
         </div>
         <div class="hero-info">
-          <div class="eyebrow"><span class="state-pill" id="statePill"></span><span id="latin"></span></div>
-          <h1 id="headline">Waiting for the pot…</h1>
-          <p class="subline" id="subline">Readings will appear here as soon as the pot connects.</p>
+          <div class="eyebrow"><button type="button" class="state-pill" id="statePill" data-i18n-attr="title:explain.open"></button><span id="latin"></span></div>
+          <p class="plant-name" id="plantName" hidden></p>
+          <h1 id="headline" class="sk-text"></h1>
+          <p class="subline" id="subline"></p>
+          <button type="button" class="why-link" id="whyBtn"><span data-ic="info"></span><span data-i18n="explain.why"></span></button>
 
           <div class="hero-row">
-            <div class="ring">
-              <svg viewBox="0 0 120 120">
+            <div class="ring" role="img" id="ringBox">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
                 <circle class="ring-bg" cx="60" cy="60" r="50"/>
                 <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="50" transform="rotate(-90 60 60)"/>
               </svg>
-              <div class="ring-num"><b id="scoreNum">--</b><span>health</span></div>
+              <div class="ring-num"><b id="scoreNum">--</b><span data-i18n="dash.health"></span></div>
             </div>
-            <div class="oled-wrap">
-              <div class="oled">
-                <canvas id="oledScreen" width="128" height="64" aria-label="Pot screen"></canvas>
-              </div>
-              <span class="caption">What the pot's own screen shows</span>
-            </div>
+            <button type="button" class="oled-wrap" id="oledBtn" data-i18n-attr="aria-label:explain.open">
+              <span class="oled"><canvas id="oledScreen" width="128" height="64" data-i18n-attr="aria-label:dash.potScreen"></canvas></span>
+              <span class="caption" data-i18n="dash.potScreenCap"></span>
+            </button>
           </div>
 
           <dl class="facts">
-            <div><dt>Last watered</dt><dd id="factWater">--</dd></div>
-            <div><dt>Readings stored</dt><dd id="factCount">--</dd></div>
-            <div><dt>Device</dt><dd id="factDevice">--</dd></div>
+            <div><dt data-i18n="dash.lastWatered"></dt><dd id="factWater">--</dd></div>
+            <div><dt data-i18n="dash.stored"></dt><dd id="factCount">--</dd></div>
+            <div><dt data-i18n="dash.device"></dt><dd id="factDevice">--</dd></div>
           </dl>
         </div>
       </div>
 
+      <div class="empty-state card pad" id="emptyState" hidden>
+        <span data-ic="wifi"></span>
+        <div><b data-i18n="empty.noReadings"></b><p data-i18n="empty.noReadingsT"></p></div>
+        <a class="btn" href="#help/offline" data-i18n="empty.openHelp"></a>
+      </div>
+
       <div class="sensors" id="sensors"></div>
+
+      <div class="card pad today-card" id="todayCard">
+        <h2><span data-ic="calendar"></span><span data-i18n="dash.today"></span><span class="tag basic" id="todayMode" hidden data-i18n="ai.basic"></span></h2>
+        <p id="todayText" class="sk-lines"></p>
+        <div class="care-due" id="careDue" hidden></div>
+      </div>
 
       <div class="grid2">
         <div class="card pad">
-          <h2><span data-ic="leaf"></span>What your plant needs</h2>
+          <h2><span data-ic="leaf"></span><span data-i18n="dash.needs"></span></h2>
           <ul class="recs" id="recs"></ul>
         </div>
         <div class="card pad">
-          <h2><span data-ic="bell"></span>Notifications<span class="feed-next" id="feedNext"></span><button class="btn small alert-btn" id="alertBtn" type="button" hidden></button></h2>
+          <h2><span data-ic="bell"></span><span data-i18n="dash.notifications"></span><span class="feed-next" id="feedNext"></span><button class="btn small alert-btn" id="alertBtn" type="button" hidden></button></h2>
           <div class="feed-bar" aria-hidden="true"><i id="feedBar"></i></div>
-          <ul class="feed" id="feed"><li class="empty">No notifications yet.</li></ul>
+          <ul class="feed" id="feed"></ul>
         </div>
+      </div>
+
+      <div class="card pad survey" id="survey" hidden>
+        <h2><span data-ic="star"></span><span data-i18n="survey.title"></span><button type="button" class="icon-btn small push-end" id="surveyClose" data-i18n-attr="aria-label:common.close">✕</button></h2>
+        <form id="surveyForm"></form>
       </div>
     </section>
 
@@ -124,198 +195,390 @@
     <section class="page" id="page-history" hidden>
       <div class="page-head">
         <div>
-          <h1>History</h1>
-          <p class="subline">Every reading the pot has sent, with the ideal range for the selected plant.</p>
+          <h1 data-i18n="hist.title"></h1>
+          <p class="subline" data-i18n="hist.sub"></p>
         </div>
         <div class="filters">
-          <div class="seg" id="rangeSeg">
-            <button data-n="120" type="button">Last 120</button>
-            <button data-n="360" class="on" type="button">Last 360</button>
-            <button data-n="1200" type="button">Last 1,200</button>
+          <div class="seg wrap" id="rangeSeg">
+            <button data-r="today" type="button" data-i18n="hist.today"></button>
+            <button data-r="7d" type="button" data-i18n="hist.d7"></button>
+            <button data-r="30d" type="button" data-i18n="hist.d30"></button>
+            <button data-r="custom" type="button" data-i18n="hist.custom"></button>
+            <button data-n="120" type="button" data-i18n="hist.n120"></button>
+            <button data-n="360" class="on" type="button" data-i18n="hist.n360"></button>
+            <button data-n="1200" type="button" data-i18n="hist.n1200"></button>
           </div>
           <div class="seg" id="viewSeg">
-            <button data-v="charts" class="on" type="button">Charts</button>
-            <button data-v="table" type="button">Table</button>
+            <button data-v="charts" class="on" type="button" data-i18n="hist.charts"></button>
+            <button data-v="table" type="button" data-i18n="hist.table"></button>
           </div>
         </div>
       </div>
+      <div class="card pad custom-range" id="customRange" hidden>
+        <label><span data-i18n="hist.from"></span><input type="date" id="rangeFrom"></label>
+        <label><span data-i18n="hist.to"></span><input type="date" id="rangeTo"></label>
+        <button class="btn primary small" type="button" id="rangeApply" data-i18n="hist.show"></button>
+        <button class="btn small" type="button" id="csvBtn"><span data-ic="download"></span><span data-i18n="hist.csv"></span></button>
+      </div>
+      <p class="caption hist-note" id="histNote"></p>
       <div class="charts" id="charts"></div>
       <div class="card pad" id="tableWrap" hidden>
         <div class="table-scroll"><table id="histTable"></table></div>
+      </div>
+      <div class="card pad calendar-card">
+        <h2><span data-ic="calendar"></span><span data-i18n="cal.title"></span><span class="push-end cal-legend"><span data-i18n="cal.less"></span><i data-q="0"></i><i data-q="1"></i><i data-q="2"></i><i data-q="3"></i><i data-q="4"></i><span data-i18n="cal.more"></span></span></h2>
+        <div class="calendar" id="calendar"></div>
+        <div class="hist-actions">
+          <button class="btn small" type="button" id="csvOpen"><span data-ic="download"></span><span data-i18n="hist.csv"></span></button>
+          <a class="btn small" href="#report"><span data-ic="print"></span><span data-i18n="report.open"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ASK SPROUT ================= -->
+    <section class="page" id="page-ask" hidden>
+      <div class="page-head">
+        <div><h1 data-i18n="ask.title"></h1><p class="subline" data-i18n="ask.sub"></p></div>
+      </div>
+      <div class="ask-grid">
+        <div class="card chat-host" id="chatFull"></div>
+        <div class="card pad doctor" id="doctorCard">
+          <h2><span data-ic="camera"></span><span data-i18n="doc.title"></span></h2>
+          <p class="caption" data-i18n="doc.sub"></p>
+          <label class="drop-zone" for="docFile"><span data-ic="camera"></span><span data-i18n="doc.pick"></span>
+            <input type="file" id="docFile" accept="image/*" capture="environment" class="sr"></label>
+          <img id="docPreview" alt="" hidden>
+          <div class="field"><label for="docNote" data-i18n="doc.note"></label><input id="docNote" maxlength="300"></div>
+          <button class="btn primary" type="button" id="docSend" disabled data-i18n="doc.send"></button>
+          <div class="doc-answer" id="docAnswer" hidden aria-live="polite"></div>
+          <div class="doc-actions" id="docActions" hidden>
+            <button class="btn small" type="button" id="docSave"><span data-ic="book"></span><span data-i18n="doc.save"></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MY PLANT ================= -->
+    <section class="page" id="page-plant" hidden>
+      <div class="page-head">
+        <div><h1 data-i18n="plant.title"></h1><p class="subline" data-i18n="plant.sub"></p></div>
+        <div class="filters"><a class="btn small" href="#library"><span data-ic="book"></span><span data-i18n="lib.open"></span></a>
+          <a class="btn small" href="#report"><span data-ic="print"></span><span data-i18n="report.open"></span></a></div>
+      </div>
+      <div class="plant-grid">
+        <div class="card pad">
+          <h2><span data-ic="leaf"></span><span data-i18n="plant.name"></span></h2>
+          <form class="inline-form" id="nameForm"><input id="plantNameIn" maxlength="40" data-i18n-attr="placeholder:plant.namePh;aria-label:plant.name"><button class="btn primary small" type="submit" data-i18n="common.save"></button></form>
+          <p class="caption" id="nameMsg" data-i18n="plant.nameHint"></p>
+          <h2 class="mt"><span data-ic="pot"></span><span data-i18n="plant.style"></span></h2>
+          <div class="pot-styles" id="potStyles"></div>
+          <h2 class="mt"><span data-ic="share"></span><span data-i18n="share.title"></span></h2>
+          <p class="caption" data-i18n="share.sub"></p>
+          <canvas id="shareCanvas" width="1080" height="1080" class="share-preview" data-i18n-attr="aria-label:share.title"></canvas>
+          <div class="row-btns"><button class="btn primary small" type="button" id="shareBtn"><span data-ic="share"></span><span data-i18n="share.make"></span></button>
+            <a class="btn small" id="shareDl" download="sprout-status.png" hidden><span data-ic="download"></span><span data-i18n="share.save"></span></a></div>
+        </div>
+        <div class="card pad">
+          <h2><span data-ic="trophy"></span><span data-i18n="badges.title"></span><span class="push-end caption" id="badgeCount"></span></h2>
+          <div class="badges" id="badges"></div>
+        </div>
+        <div class="card pad">
+          <h2><span data-ic="flask"></span><span data-i18n="care.title"></span></h2>
+          <p class="caption" data-i18n="care.sub"></p>
+          <ul class="care" id="care"></ul>
+        </div>
+        <div class="card pad">
+          <h2><span data-ic="sun"></span><span data-i18n="spot.title"></span></h2>
+          <p class="caption" data-i18n="spot.sub"></p>
+          <div id="spot"></div>
+        </div>
+        <div class="card pad wide">
+          <h2><span data-ic="book"></span><span data-i18n="diary.title"></span><span class="push-end caption" id="diaryUse"></span></h2>
+          <form class="diary-form" id="diaryForm">
+            <textarea id="diaryNote" rows="2" maxlength="1000" data-i18n-attr="placeholder:diary.ph;aria-label:diary.title"></textarea>
+            <div class="row-btns">
+              <label class="btn small" for="diaryFile"><span data-ic="camera"></span><span data-i18n="diary.photo"></span></label>
+              <input type="file" id="diaryFile" accept="image/*" class="sr">
+              <span class="caption" id="diaryFileName"></span>
+              <button class="btn primary small push-end" type="submit" data-i18n="diary.add"></button>
+            </div>
+          </form>
+          <ol class="timeline" id="timeline"></ol>
+        </div>
+        <div class="card pad" id="familyCard">
+          <h2><span data-ic="users"></span><span data-i18n="family.title"></span></h2>
+          <p class="caption" data-i18n="family.sub"></p>
+          <button class="btn small" type="button" id="inviteBtn"><span data-ic="link"></span><span data-i18n="family.invite"></span></button>
+          <div class="invite-out" id="inviteOut" hidden><input id="inviteUrl" readonly dir="ltr" data-i18n-attr="aria-label:family.link"><button class="btn small" type="button" id="inviteCopy" data-i18n="common.copy"></button></div>
+          <ul class="people" id="people"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LIBRARY ================= -->
+    <section class="page" id="page-library" hidden>
+      <div class="page-head"><div><h1 data-i18n="lib.title"></h1><p class="subline" data-i18n="lib.sub"></p></div></div>
+      <div class="library" id="library"></div>
+    </section>
+
+    <!-- ================= WEEKLY REPORT ================= -->
+    <section class="page" id="page-report" hidden>
+      <div class="page-head no-print">
+        <div><h1 data-i18n="report.title"></h1><p class="subline" data-i18n="report.sub"></p></div>
+        <button class="btn primary" type="button" id="printBtn"><span data-ic="print"></span><span data-i18n="report.print"></span></button>
+      </div>
+      <article class="report card pad" id="report"></article>
+    </section>
+
+    <!-- ================= HELP CENTER ================= -->
+    <section class="page" id="page-help" hidden>
+      <div class="page-head">
+        <div><h1 data-i18n="help.title"></h1><p class="subline" data-i18n="help.sub"></p></div>
+      </div>
+      <div class="help-grid">
+        <div class="help-main">
+          <div class="card pad">
+            <h2><span data-ic="chat"></span><span data-i18n="help.askTitle"></span></h2>
+            <p class="caption" data-i18n="help.askSub"></p>
+            <div class="help-chat" id="helpChat" aria-live="polite"></div>
+            <form class="inline-form" id="helpForm"><input id="helpIn" maxlength="500" data-i18n-attr="placeholder:help.askPh;aria-label:help.askTitle"><button class="btn primary small" type="submit" data-i18n="chat.send"></button></form>
+            <button class="btn small" type="button" id="stillHelp" hidden><span data-ic="mail"></span><span data-i18n="help.still"></span></button>
+          </div>
+          <div class="card pad">
+            <h2><span data-ic="search"></span><span data-i18n="help.faq"></span></h2>
+            <input class="search" id="helpSearch" type="search" data-i18n-attr="placeholder:help.searchPh;aria-label:help.searchPh">
+            <div class="faq" id="faq"></div>
+          </div>
+        </div>
+        <div class="help-side">
+          <div class="card pad" id="supportCard">
+            <h2><span data-ic="mail"></span><span data-i18n="sup.title"></span></h2>
+            <p class="caption" data-i18n="sup.sub"></p>
+            <form id="supportForm" novalidate>
+              <div class="form-grid">
+                <div class="field"><label for="sfName"><span data-i18n="form.fullName"></span> <em>*</em></label>
+                  <input id="sfName" name="name" autocomplete="name" maxlength="80"><small class="err" data-for="name"></small></div>
+                <div class="field"><label for="sfEmail"><span data-i18n="form.email"></span> <em>*</em></label>
+                  <input id="sfEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" maxlength="120" dir="ltr"><small class="err" data-for="email"></small></div>
+                <div class="field"><label for="sfPhone" data-i18n="form.phone"></label>
+                  <input id="sfPhone" name="phone" type="tel" autocomplete="tel" placeholder="+968 9123 4567" maxlength="20" dir="ltr"><small class="err" data-for="phone"></small></div>
+                <div class="field"><label for="sfTopic"><span data-i18n="form.topic"></span> <em>*</em></label>
+                  <select id="sfTopic" name="topic"></select><small class="err" data-for="topic"></small></div>
+                <div class="field wide"><label for="sfMessage"><span data-i18n="form.message"></span> <em>*</em><span class="count" id="sfCount">0 / 1000</span></label>
+                  <textarea id="sfMessage" name="message" rows="5" maxlength="1000" data-i18n-attr="placeholder:sup.msgPh"></textarea><small class="err" data-for="message"></small></div>
+              </div>
+              <div class="form-foot">
+                <span class="caption"><em>*</em> <span data-i18n="sup.required"></span></span>
+                <button class="btn primary" type="submit" id="sfSend" data-i18n="sup.send"></button>
+              </div>
+              <p class="form-error" id="sfError" hidden role="alert"></p>
+            </form>
+            <div class="sent" id="supportSent" hidden>
+              <span class="sent-ic" data-ic="check"></span>
+              <h3 data-i18n="sup.sent"></h3>
+              <p id="sentText"></p>
+              <button class="btn" type="button" id="sfAgain" data-i18n="sup.again"></button>
+            </div>
+          </div>
+          <div class="card pad" id="myTickets">
+            <h2><span data-ic="inbox"></span><span data-i18n="tick.mine"></span></h2>
+            <ul class="tickets" id="ticketList"></ul>
+          </div>
+          <div class="card pad">
+            <h2><span data-ic="search"></span><span data-i18n="tick.lookup"></span></h2>
+            <form class="lookup" id="lookupForm">
+              <input id="lkRef" placeholder="SP-0001" maxlength="12" dir="ltr" data-i18n-attr="aria-label:tick.ref">
+              <input id="lkEmail" type="email" placeholder="name@example.com" maxlength="120" dir="ltr" data-i18n-attr="aria-label:form.email">
+              <button class="btn small" type="submit" data-i18n="tick.check"></button>
+            </form>
+            <div id="lookupOut"></div>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- ================= ABOUT ================= -->
     <section class="page" id="page-about" hidden>
       <div class="about-hero">
-        <span class="eyebrow">Diploma project · CSSE2205 · Software Engineering</span>
-        <h1>A plant pot that tells you how it feels.</h1>
-        <p class="lead">Sprout is a smart plant pot. Sensors in the pot watch the soil, the light and the air, and the pot
-          turns those numbers into something anyone can read at a glance: one of six faces on its screen, such as
-          HAPPY or THIRSTY, with a web dashboard that explains what is wrong and what to do about it.</p>
+        <span class="eyebrow" data-i18n="about.eyebrow"></span>
+        <h1 data-i18n="about.title"></h1>
+        <p class="lead" data-i18n="about.lead"></p>
       </div>
-
-      <h2 class="section">The six faces</h2>
-      <p class="subline section-sub">The pot checks these rules from top to bottom and shows the first face that matches. The website uses exactly the same rules, so both always agree.</p>
+      <h2 class="section" data-i18n="about.faces"></h2>
+      <p class="subline section-sub" data-i18n="about.facesSub"></p>
       <div class="faces" id="faceCards"></div>
       <div class="legend">
-        <span><i class="sw good"></i>Healthy: all is well</span>
-        <span><i class="sw warn"></i>Normal: worth a look soon</span>
-        <span><i class="sw bad"></i>Unhealthy: act now</span>
-        <span><i class="sw rest"></i>Resting: it's dark, the plant sleeps</span>
+        <span><i class="sw good"></i><span data-i18n="legend.good"></span></span>
+        <span><i class="sw warn"></i><span data-i18n="legend.warn"></span></span>
+        <span><i class="sw bad"></i><span data-i18n="legend.bad"></span></span>
+        <span><i class="sw rest"></i><span data-i18n="legend.rest"></span></span>
       </div>
-
-      <h2 class="section">How it works</h2>
+      <h2 class="section" data-i18n="about.how"></h2>
       <div class="card pad">
-        <div class="flow">
-          <div class="node"><span data-ic="drop"></span><b>Sensors</b><small>Soil, light, temperature, humidity</small></div>
-          <div class="pipe"></div>
-          <div class="node"><span data-ic="chip"></span><b>ESP32</b><small>Reads the sensors, drives the screen</small></div>
-          <div class="pipe"></div>
-          <div class="node"><span data-ic="wifi"></span><b>Wi-Fi</b><small>HTTP POST with JSON</small></div>
-          <div class="pipe"></div>
-          <div class="node"><span data-ic="server"></span><b>Flask API</b><small>Applies the plant rules</small></div>
-          <div class="pipe"></div>
-          <div class="node"><span data-ic="db"></span><b>Database</b><small>Readings and notifications</small></div>
-          <div class="pipe"></div>
-          <div class="node"><span data-ic="screen"></span><b>Web app</b><small>Dashboard, history, advice</small></div>
-        </div>
-        <ol class="steps">
-          <li><b>Measure.</b> The pot reads its sensors every few seconds.</li>
-          <li><b>Decide.</b> The pot checks six simple rules in order and picks one face, such as HAPPY or THIRSTY.</li>
-          <li><b>Send.</b> About every 6 seconds the ESP32 sends the reading to the server over Wi-Fi, or over USB as a backup.</li>
-          <li><b>Show.</b> The pot draws the face on its screen. The server checks the reading with the same rules, saves it, and the web app shows live values, history, notifications and advice.</li>
-        </ol>
+        <div class="flow" id="flow"></div>
+        <ol class="steps" id="steps"></ol>
       </div>
-
-      <h2 class="section">What is inside</h2>
-      <div class="parts">
-        <div class="card pad"><h3>ESP32</h3><p>Microcontroller with built-in Wi-Fi. The brain of the pot.</p></div>
-        <div class="card pad"><h3>Capacitive soil sensor</h3><p>Measures soil moisture without metal probes that corrode.</p></div>
-        <div class="card pad"><h3>DHT22</h3><p>Air temperature and humidity around the plant.</p></div>
-        <div class="card pad"><h3>BH1750</h3><p>Light level in lux, so the pot knows if its spot is bright enough.</p></div>
-        <div class="card pad"><h3>OLED display</h3><p>A small screen on the pot that shows the face and the most important reading.</p></div>
-        <div class="card pad"><h3>Flask and a database</h3><p>Python backend on the laptop that stores readings and applies the rules.</p></div>
-      </div>
-
-      <h2 class="section">The team</h2>
+      <h2 class="section" data-i18n="about.inside"></h2>
+      <div class="parts" id="parts"></div>
+      <h2 class="section" data-i18n="about.new"></h2>
+      <div class="feat-grid" id="aboutFeat"></div>
+      <h2 class="section" data-i18n="about.team"></h2>
       <div class="team" id="team"></div>
-      <p class="note">The real pot sends its readings over Wi-Fi, or over USB as a backup. When no pot is connected, the built-in simulator sends readings to the same address, so the website can still be demonstrated.</p>
+      <p class="note" data-i18n="about.note"></p>
     </section>
 
-    <!-- ================= SUPPORT ================= -->
-    <section class="page" id="page-support" hidden>
-      <div class="page-head">
-        <div>
-          <h1>Customer support</h1>
-          <p class="subline">Questions or problems with your Smart Plant Pot? Send the team a message and we'll reply by email.</p>
-        </div>
-      </div>
-      <div class="support">
+    <!-- ================= SETTINGS ================= -->
+    <section class="page" id="page-settings" hidden>
+      <div class="page-head"><div><h1 data-i18n="set.title"></h1><p class="subline" data-i18n="set.sub"></p></div></div>
+      <div class="settings-grid">
+        <form class="card pad" id="profileForm">
+          <h2><span data-ic="user"></span><span data-i18n="set.profile"></span></h2>
+          <div class="field"><label for="setName" data-i18n="form.fullName"></label><input id="setName" maxlength="80"><small class="err" data-for="name"></small></div>
+          <div class="field"><label for="setLang" data-i18n="nav.language"></label><select id="setLang"><option value="en">English</option><option value="ar">العربية</option></select></div>
+          <div class="field"><label for="setTheme" data-i18n="nav.theme"></label><select id="setTheme"><option value="auto" data-i18n="set.auto"></option><option value="light" data-i18n="set.light"></option><option value="dark" data-i18n="set.dark"></option></select></div>
+          <label class="toggle"><input type="checkbox" id="setMotion"><span class="sw-t"></span><span data-i18n="set.motion"></span></label>
+          <label class="toggle"><input type="checkbox" id="setSeason"><span class="sw-t"></span><span data-i18n="set.season"></span></label>
+          <button class="btn primary" type="submit" data-i18n="common.save"></button>
+          <p class="test-msg" id="profileMsg" hidden role="status"></p>
+        </form>
+        <form class="card pad" id="alertsForm">
+          <h2><span data-ic="bell"></span><span data-i18n="set.alerts"></span></h2>
+          <div class="checks" id="alertChecks"></div>
+          <label class="toggle"><input type="checkbox" id="quietOn"><span class="sw-t"></span><span data-i18n="set.quiet"></span></label>
+          <div class="quiet-times"><label><span data-i18n="hist.from"></span><input type="time" id="quietFrom" value="22:00"></label><label><span data-i18n="hist.to"></span><input type="time" id="quietTo" value="07:00"></label></div>
+          <button class="btn primary" type="submit" data-i18n="common.save"></button>
+          <p class="test-msg" id="alertsMsg" hidden role="status"></p>
+        </form>
+        <form class="card pad" id="pwForm">
+          <h2><span data-ic="key"></span><span data-i18n="set.password"></span></h2>
+          <div class="field"><label for="pwCur" data-i18n="set.pwCurrent"></label><input id="pwCur" type="password" autocomplete="current-password" dir="ltr"><small class="err" data-for="current"></small></div>
+          <div class="field"><label for="pwNew" data-i18n="set.pwNew"></label><input id="pwNew" type="password" autocomplete="new-password" dir="ltr"><small class="err" data-for="new"></small></div>
+          <button class="btn primary" type="submit" data-i18n="set.pwChange"></button>
+          <p class="test-msg" id="pwMsg" hidden role="status"></p>
+        </form>
+        <form class="card pad danger-zone" id="delForm">
+          <h2><span data-ic="alert"></span><span data-i18n="set.delete"></span></h2>
+          <p class="caption" data-i18n="set.deleteT"></p>
+          <div class="field"><label for="delPw" data-i18n="form.password"></label><input id="delPw" type="password" autocomplete="current-password" dir="ltr"><small class="err" data-for="password"></small></div>
+          <label class="check-row"><input type="checkbox" id="delSure"> <span data-i18n="set.deleteSure"></span></label>
+          <button class="btn danger" type="submit" data-i18n="set.deleteBtn"></button>
+          <p class="test-msg" id="delMsg" hidden role="alert"></p>
+        </form>
         <div class="card pad">
-          <h2><span data-ic="mail"></span>Send us a message</h2>
-          <form id="supportForm" novalidate>
-            <div class="form-grid">
-              <div class="field"><label for="sfName">Full name <em>*</em></label>
-                <input id="sfName" name="name" autocomplete="name" placeholder="Ahmed Al Balushi" maxlength="80"><small class="err" data-for="name"></small></div>
-              <div class="field"><label for="sfEmail">Email <em>*</em></label>
-                <input id="sfEmail" name="email" type="email" autocomplete="email" placeholder="ahmed@example.com" maxlength="120"><small class="err" data-for="email"></small></div>
-              <div class="field"><label for="sfPhone">Phone number</label>
-                <input id="sfPhone" name="phone" type="tel" autocomplete="tel" placeholder="+968 9123 4567" maxlength="20"><small class="err" data-for="phone"></small></div>
-              <div class="field"><label for="sfTopic">Topic <em>*</em></label>
-                <select id="sfTopic" name="topic">
-                  <option value="">Choose a topic</option>
-                  <option>Question about my pot</option>
-                  <option>Sensor or hardware problem</option>
-                  <option>Website problem</option>
-                  <option>Feedback or suggestion</option>
-                  <option>Other</option>
-                </select><small class="err" data-for="topic"></small></div>
-              <div class="field wide"><label for="sfMessage">Message <em>*</em><span class="count" id="sfCount">0 / 1000</span></label>
-                <textarea id="sfMessage" name="message" rows="6" maxlength="1000" placeholder="Tell us what happened, and what the pot's screen shows."></textarea><small class="err" data-for="message"></small></div>
-            </div>
-            <div class="form-foot">
-              <span class="caption"><em>*</em> Required. We only use your details to reply to you.</span>
-              <button class="btn primary" type="submit" id="sfSend">Send message</button>
-            </div>
-            <p class="form-error" id="sfError" hidden></p>
-          </form>
-          <div class="sent" id="supportSent" hidden>
-            <span class="sent-ic" data-ic="check"></span>
-            <h3>Message sent</h3>
-            <p id="sentText"></p>
-            <button class="btn" type="button" id="sfAgain">Send another message</button>
-          </div>
+          <h2><span data-ic="help"></span><span data-i18n="tour.title"></span></h2>
+          <p class="caption" data-i18n="tour.sub"></p>
+          <button class="btn small" type="button" id="tourAgain" data-i18n="tour.again"></button>
         </div>
-        <div class="support-side">
-          <div class="card pad">
-            <h2><span data-ic="info"></span>Quick answers</h2>
-            <div class="faq">
-              <details><summary>The pot's face says SLEEPY</summary><p>The light is under 10 lux, so the plant is resting. Move the pot closer to a window during the day.</p></details>
-              <details><summary>The website says "Pot offline"</summary><p>No reading arrived for 20 seconds. Check that the pot is on, connected to the same Wi-Fi as the laptop, or plugged in by USB.</p></details>
-              <details><summary>Soil moisture always shows 0%</summary><p>Make sure the soil sensor is pushed into the soil up to the white line, and that its three wires are firmly connected.</p></details>
-              <details><summary>The pot and website show different faces</summary><p>Select "Mint (pot rules)" in the plant menu at the top. Other plant profiles use different ranges.</p></details>
-              <details><summary>The screen shows NO WIFI</summary><p>The pot can only join 2.4 GHz Wi-Fi. On an iPhone hotspot, turn on Maximize Compatibility.</p></details>
-            </div>
-          </div>
-          <div class="card pad">
-            <h2><span data-ic="leaf"></span>About the team</h2>
-            <p class="subline">Smart Plant Pot is a diploma project by Group D28, Department of IT, University of Technology and Applied Sciences, Al Musanna.</p>
-          </div>
+        <div class="card pad settings-signout">
+          <button class="btn" type="button" data-signout><span data-ic="user"></span><span data-i18n="nav.signout"></span></button>
         </div>
       </div>
     </section>
+
     <!-- ================= ADMIN (admins only) ================= -->
     <section class="page" id="page-admin" hidden>
       <div class="page-head">
-        <div>
-          <h1>Admin</h1>
-          <p class="subline">Tools for the person who looks after Sprout.</p>
+        <div><h1 data-i18n="nav.admin"></h1><p class="subline" data-i18n="admin.sub"></p></div>
+        <div class="seg wrap" id="adminSeg">
+          <button type="button" class="on" data-a="status" data-i18n="admin.status"></button>
+          <button type="button" data-a="inbox" data-i18n="admin.inbox"></button>
+          <button type="button" data-a="users" data-i18n="admin.users"></button>
+          <button type="button" data-a="feedback" data-i18n="admin.feedback"></button>
+          <button type="button" data-a="alerts" data-i18n="admin.alerts"></button>
         </div>
       </div>
-      <div class="card pad admin-card">
-        <h2><span data-ic="bell"></span>Test phone alerts</h2>
-        <p class="caption">Send yourself each kind of plant alert to see how it looks on your phone. Turn on alerts first on the Dashboard, in the Notifications card.</p>
-        <label class="check-row"><input type="checkbox" id="testDelay" checked> Wait 10 seconds, so you can close the app or lock your phone first</label>
-        <div class="test-alerts" id="testAlerts"></div>
-        <p class="test-msg" id="testMsg" hidden></p>
+      <div class="admin-pane" data-pane="status">
+        <div class="card pad presentation" id="presCard">
+          <h2><span data-ic="play"></span><span data-i18n="pres.title"></span></h2>
+          <p class="caption" data-i18n="pres.sub"></p>
+          <button class="btn primary" type="button" id="presBtn" data-i18n="pres.start"></button>
+          <p class="test-msg" id="presMsg" hidden></p>
+        </div>
+        <div class="stat-grid" id="statGrid"></div>
+        <div class="card pad"><h2><span data-ic="chat"></span><span data-i18n="admin.aiUsage"></span></h2><div id="aiUsage"></div></div>
+      </div>
+      <div class="admin-pane" data-pane="inbox" hidden>
+        <div class="card pad"><div class="seg wrap" id="inboxSeg"></div><ul class="tickets admin-tickets" id="inbox"></ul></div>
+      </div>
+      <div class="admin-pane" data-pane="users" hidden>
+        <div class="card pad"><div class="table-scroll"><table id="usersTable"></table></div></div>
+      </div>
+      <div class="admin-pane" data-pane="feedback" hidden><div id="fbResults"></div></div>
+      <div class="admin-pane" data-pane="alerts" hidden>
+        <div class="card pad admin-card">
+          <h2><span data-ic="bell"></span><span data-i18n="admin.testTitle"></span></h2>
+          <p class="caption" data-i18n="admin.testSub"></p>
+          <label class="check-row"><input type="checkbox" id="testDelay" checked> <span data-i18n="admin.testDelay"></span></label>
+          <div class="test-alerts" id="testAlerts"></div>
+          <p class="test-msg" id="testMsg" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 404 ================= -->
+    <section class="page" id="page-404" hidden>
+      <div class="lost card pad">
+        <span class="lost-ic" data-ic="leaf"></span>
+        <h1 data-i18n="lost.title"></h1>
+        <p class="subline" data-i18n="lost.sub"></p>
+        <div class="row-btns"><a class="btn primary" href="#dashboard" data-i18n="lost.home"></a><a class="btn" href="#help" data-i18n="nav.help"></a></div>
       </div>
     </section>
   </main>
 
   <!-- ================= SIMULATOR ================= -->
-  <aside class="drawer" id="drawer" aria-label="Virtual pot simulator">
+  <aside class="drawer" id="drawer" data-i18n-attr="aria-label:sim.title">
     <div class="drawer-head">
-      <div><h2>Virtual pot</h2><p>Stands in for the ESP32 and its sensors.</p></div>
-      <button class="icon-btn" id="simClose" type="button" aria-label="Close simulator">✕</button>
+      <div><h2 data-i18n="sim.title"></h2><p data-i18n="sim.sub"></p></div>
+      <button class="icon-btn" id="simClose" type="button" data-i18n-attr="aria-label:common.close">✕</button>
     </div>
     <div class="drawer-body">
-      <button class="btn water" id="waterBtn" type="button"><span data-ic="drop"></span>Water the plant</button>
-
-      <h3>Scenarios</h3>
+      <button class="btn water" id="waterBtn" type="button"><span data-ic="drop"></span><span data-i18n="sim.water"></span></button>
+      <h3 data-i18n="sim.scenarios"></h3>
       <div class="scenarios" id="scenarios"></div>
-
-      <h3>Environment</h3>
+      <h3 data-i18n="sim.env"></h3>
       <div class="sliders" id="sliders"></div>
-
-      <h3>Time</h3>
+      <h3 data-i18n="sim.time"></h3>
       <div class="seg wrap" id="speedSeg"></div>
-      <label class="toggle"><input type="checkbox" id="dayCycle"><span class="sw-t"></span>Day and night cycle</label>
-
-      <h3>Connection</h3>
-      <label class="toggle"><input type="checkbox" id="wifiTgl"><span class="sw-t"></span>Pot connected to Wi-Fi</label>
-
-      <h3>Last message sent by the pot</h3>
-      <pre class="payload" id="payload">--</pre>
-      <button class="btn ghost small" id="resetBtn" type="button">Clear stored history</button>
+      <label class="toggle"><input type="checkbox" id="dayCycle"><span class="sw-t"></span><span data-i18n="sim.dayCycle"></span></label>
+      <h3 data-i18n="sim.conn"></h3>
+      <label class="toggle"><input type="checkbox" id="wifiTgl"><span class="sw-t"></span><span data-i18n="sim.wifi"></span></label>
+      <h3 data-i18n="sim.last"></h3>
+      <pre class="payload" id="payload" dir="ltr">--</pre>
+      <button class="btn ghost small" id="resetBtn" type="button" data-i18n="sim.reset"></button>
     </div>
   </aside>
 
+  <!-- ================= FLOATING: Ask Sprout, WhatsApp ================= -->
+  <div class="fabs">
+    <a class="fab wa" id="waFab" hidden target="_blank" rel="noopener" data-i18n-attr="aria-label:wa.label;title:wa.label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm4.6 12.6c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1a9 9 0 0 1-4.9-4.3c-.4-.6-.8-1.5-.8-2.3 0-.8.4-1.3.6-1.5.2-.2.4-.3.6-.3h.4c.1 0 .3 0 .5.4l.7 1.6c.1.1.1.3 0 .4l-.3.5-.3.4c-.1.1-.2.3-.1.5.2.3.7 1.1 1.4 1.7.9.8 1.6 1 1.9 1.1.2.1.4.1.5-.1l.6-.8c.2-.2.3-.2.5-.1l1.6.8c.2.1.4.2.4.3.1.1.1.6-.1 1.2z"/></svg></a>
+    <button class="fab ask" id="askFab" type="button" aria-expanded="false" aria-controls="chatPanel" data-i18n-attr="aria-label:nav.ask;title:nav.ask"><span data-ic="chat"></span></button>
+  </div>
+  <div class="chat-panel card" id="chatPanel" hidden role="dialog" data-i18n-attr="aria-label:nav.ask"></div>
+
+  <!-- ================= "Why this face?" ================= -->
+  <div class="modal" id="explainModal" hidden role="dialog" aria-modal="true" aria-labelledby="exTitle">
+    <div class="card pad explain-card">
+      <button class="icon-btn modal-x" type="button" data-close data-i18n-attr="aria-label:common.close">✕</button>
+      <h2 id="exTitle"><span data-ic="info"></span><span data-i18n="explain.title"></span></h2>
+      <div id="explainBody"></div>
+    </div>
+  </div>
+
+  <div class="tour-tip" id="tourTip" hidden role="dialog" aria-live="polite"></div>
+  <div class="caption-bar" id="presCaption" hidden aria-live="assertive"></div>
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
+  <script src="js/i18n.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/oled.js"></script>
   <script src="js/scene.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/assistant.js"></script>
+  <script src="js/support.js"></script>
+  <script src="js/garden.js"></script>
+  <script src="js/account.js"></script>
 </body>
 </html>

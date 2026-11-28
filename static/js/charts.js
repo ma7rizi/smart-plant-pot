@@ -19,22 +19,27 @@
 
   const fmtNum = (v, dec) => v >= 10000 ? (v / 1000).toFixed(v >= 100000 ? 0 : 1) + 'k' : v.toFixed(dec);
   const hhmm = ts => ts.slice(11, 16);
+  const dayTime = ts => ts.slice(8, 10) + '/' + ts.slice(5, 7) + ' ' + ts.slice(11, 16);   // multi-day ranges show the date too
 
-  // cfg: { points:[{ts, v}], color, unit, dec, band:[lo,hi], onHover(i|null) }
+  // cfg: { points:[{ts, v}], color, unit, dec, band:[lo,hi], markers:[i], multiDay, labels:{empty, band, watered}, title, onHover(i|null) }
   function lineChart(host, cfg) {
     const W = host.clientWidth || 400, H = 190;
     const m = { l: 44, r: 14, t: 12, b: 24 };
     const pts = cfg.points, n = pts.length;
     host.innerHTML = '';
     host.style.position = 'relative';
+    const L = cfg.labels || {};
+    const stamp = cfg.multiDay ? dayTime : hhmm;
     const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img' }, host);
     if (n < 2) {
       const tx = el('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', class: 'ch-empty' }, svg);
-      tx.textContent = 'Waiting for readings…';
+      tx.textContent = L.empty || 'Waiting for readings…';
       return { setHover() { } };
     }
 
     let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
+    const desc = el('title', {}, svg);
+    desc.textContent = `${cfg.title || ''}: ${lo.toFixed(cfg.dec)}–${hi.toFixed(cfg.dec)} ${cfg.unit}, ${stamp(pts[0].ts)} – ${stamp(pts[n - 1].ts)}`;
     if (cfg.band) { lo = Math.min(lo, cfg.band[0]); hi = Math.max(hi, cfg.band[1]); }
     const pad = (hi - lo || 1) * 0.08; lo -= pad; hi += pad;
     if (cfg.min != null) lo = Math.max(cfg.min, lo);
@@ -47,7 +52,7 @@
       const y1 = y(Math.min(hi, cfg.band[1])), y2 = y(Math.max(lo, cfg.band[0]));
       el('rect', { x: m.l, y: y1, width: W - m.l - m.r, height: Math.max(0, y2 - y1), class: 'ch-band' }, svg);
       const lab = el('text', { x: m.l + 6, y: y1 + 13, class: 'ch-bandlabel' }, svg);
-      lab.textContent = 'ideal range';
+      lab.textContent = L.band || 'ideal range';
     }
     // grid + y labels
     for (const tv of niceTicks(lo, hi)) {
@@ -59,7 +64,13 @@
     for (const f of [0, 0.33, 0.66, 1]) {
       const i = Math.round(f * (n - 1));
       const tx = el('text', { x: x(i), y: H - 6, 'text-anchor': f === 0 ? 'start' : f === 1 ? 'end' : 'middle', class: 'ch-tick' }, svg);
-      tx.textContent = hhmm(pts[i].ts);
+      tx.textContent = stamp(pts[i].ts);
+    }
+    // waterings: a dashed blue line with a drop at the top
+    for (const i of cfg.markers || []) {
+      el('line', { x1: x(i), x2: x(i), y1: m.t, y2: H - m.b, class: 'ch-water' }, svg);
+      const drop = el('path', { d: `M${x(i)},${m.t - 2}c3,4 4,6 4,8a4,4 0 0 1-8,0c0-2 1-4 4-8z`, class: 'ch-drop' }, svg);
+      const tt = el('title', {}, drop); tt.textContent = (L.watered || 'Watered') + ' · ' + stamp(pts[i].ts);
     }
     // area + line
     const id = 'g' + Math.random().toString(36).slice(2, 8);
@@ -95,8 +106,11 @@
         const px = x(i), py = y(pts[i].v);
         cross.setAttribute('x1', px); cross.setAttribute('x2', px);
         dot.setAttribute('cx', px); dot.setAttribute('cy', py);
-        tip.innerHTML = `<b>${pts[i].v.toLocaleString(undefined, { maximumFractionDigits: cfg.dec })} ${cfg.unit}</b><span>${hhmm(pts[i].ts)}</span>`;
-        tip.style.left = Math.min(W - 110, Math.max(m.l, px + 10)) + 'px';
+        const watered = (cfg.markers || []).includes(i) ? ` · ${L.watered || 'Watered'}` : '';
+        tip.innerHTML = '<b></b><span></span>';
+        tip.firstChild.textContent = `${pts[i].v.toLocaleString(undefined, { maximumFractionDigits: cfg.dec })} ${cfg.unit}`;
+        tip.lastChild.textContent = pts[i].ts.slice(0, 10) + ' ' + pts[i].ts.slice(11, 19) + watered;
+        tip.style.left = Math.min(W - 160, Math.max(m.l, px + 10)) + 'px';
         tip.style.top = Math.max(0, py - 44) + 'px';
       },
     };
