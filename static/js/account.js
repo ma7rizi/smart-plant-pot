@@ -5,7 +5,7 @@
   const S = window.Sprout;
 
   // ---- settings ----------------------------------------------------------------
-  const ALERT_KINDS = ['soil', 'temp', 'light', 'humidity', 'watered', 'replies'];
+  const ALERT_KINDS = ['soil', 'temp', 'light', 'humidity', 'watered', 'reminders', 'replies'];
   function fillSettings() {
     const u = S.user; if (!u) return;
     $('#setName').value = u.name;

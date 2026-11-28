@@ -762,6 +762,7 @@ if __name__ == "__main__":
         sim.start()
     if USB_PORT:
         threading.Thread(target=usb_bridge, args=(USB_PORT,), daemon=True).start()
+    garden.start_reminders(sys.modules[__name__])   # daily care reminders (push)
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     print(f"\n  Smart Plant Pot is running{' (waiting for the real pot)' if REAL_POT else ''}:  http://localhost:{PORT}\n  Press Ctrl+C to stop.\n")
     app.run(host="0.0.0.0", port=PORT, threaded=True)

@@ -63,6 +63,50 @@ STORY = [
 ]
 
 
+CARE_NAMES = {"fertilise": "Fertilise", "rotate": "Rotate the pot", "clean": "Clean the leaves", "repot": "Repot"}
+
+
+def care_list(db, profile):
+    """Each care task with when it was last done and whether it is due (call with the lock held)."""
+    days = CARE_DAYS[profile]
+    now = time.time()
+    out = []
+    for task, icon in CARE_TASKS:
+        last = db.execute("SELECT done_at FROM care_done WHERE task = ? ORDER BY id DESC LIMIT 1", (task,)).fetchone()
+        last_t = last["done_at"] if last else None
+        due_in = days[task] - (now - last_t) / 86400 if last_t else 0
+        out.append({"task": task, "icon": icon, "every": days[task], "last_done": last_t,
+                    "due_in_days": round(due_in, 1), "due": due_in <= 0})
+    return out
+
+
+def remind_care(core):
+    """Push one reminder a day for care that is due (each user's alert choices and quiet hours apply).
+    Started by app.py and wsgi.py; it checks again every hour."""
+    try:
+        today = time.strftime("%Y-%m-%d")
+        with core.lock:
+            sent = core.db.execute("SELECT value FROM settings WHERE key = 'care_push_day'").fetchone()
+            due = [c["task"] for c in care_list(core.db, core.live["profile"]) if c["due"]] if core.live["reading"] else []
+            if due and (not sent or sent["value"] != today):
+                core.db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('care_push_day', ?)", (today,))
+                core.db.commit()
+            else:
+                due = []
+        if due:
+            core.push_later("Care reminder", "Due now: " + ", ".join(CARE_NAMES[t] for t in due) + ".", "care",
+                            category="reminders", translate=True)
+    finally:
+        start_reminders(core, 3600)
+
+
+def start_reminders(core, delay=60):
+    """Check for due care after `delay` seconds, in the background (a daemon, so Ctrl+C still stops the server)."""
+    timer = threading.Timer(delay, remind_care, args=(core,))
+    timer.daemon = True
+    timer.start()
+
+
 def make_api(core):
     bp = Blueprint("garden", __name__)
     bp.before_request(check_origin)
@@ -218,23 +262,11 @@ def make_api(core):
         return jsonify(ok=True)
 
     # ---- care reminders -------------------------------------------------------------
-    def care_list():
-        days = CARE_DAYS[live["profile"]]
-        now = time.time()
-        out = []
-        for task, icon in CARE_TASKS:
-            last = db.execute("SELECT done_at FROM care_done WHERE task = ? ORDER BY id DESC LIMIT 1", (task,)).fetchone()
-            last_t = last["done_at"] if last else None
-            due_in = days[task] - (now - last_t) / 86400 if last_t else 0
-            out.append({"task": task, "icon": icon, "every": days[task], "last_done": last_t,
-                        "due_in_days": round(due_in, 1), "due": due_in <= 0})
-        return out
-
     @bp.get("/api/care")
     @core.login_required
     def care():
         with lock:
-            return jsonify(tasks=care_list())
+            return jsonify(tasks=care_list(db, live["profile"]))
 
     @bp.post("/api/care/done")
     @core.login_required
@@ -245,7 +277,7 @@ def make_api(core):
         with lock:
             db.execute("INSERT INTO care_done (task, user_id, done_at) VALUES (?,?,?)", (task, session["uid"], time.time()))
             db.commit()
-            return jsonify(tasks=care_list())
+            return jsonify(tasks=care_list(db, live["profile"]))
 
     # ---- library, spot, calendar, report, export ----------------------------------------
     @bp.get("/api/library")

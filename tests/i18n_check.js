@@ -15,7 +15,7 @@ for (const f of files) {
   for (const m of s.matchAll(/\bt\(\s*'([^'+]+)'\s*[,)]/g)) used.add(m[1]);
 }
 const fam = {
-  alertKind: 'soil temp light humidity watered replies', care: 'fertilise rotate clean repot', chip: 'why water day spot',
+  alertKind: 'soil temp light humidity watered reminders replies', care: 'fertilise rotate clean repot', chip: 'why water day spot',
   demo: 'happy happyT thirsty thirstyT watered wateredT night nightT', fbKind: 'advice ai help', 'pot': 'classic terracotta concrete glazed',
   pres: 'happy drying thirsty watering achievement done', season: 'national ramadan eid', sensor: 'soil temp light humidity',
   slider: 'soil temp exposure humidity hour', speed: '0 1 2 3 4', spot: '0 1 2 3 4', state: 'healthy normal unhealthy sleeping',

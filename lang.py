@@ -128,6 +128,10 @@ def localize_event(title, message, lang, name=None):
     for s, label in rules.LABELS.items():
         if title == f"{label} back to ideal":
             return f"عادت {LABELS_AR[s]} إلى المثالي", f"{name or 'النبتة'} مرتاح من جديد."
+    if title == "Care reminder":
+        names = {"Fertilise": "التسميد", "Rotate the pot": "تدوير الأصيص", "Clean the leaves": "تنظيف الأوراق", "Repot": "تغيير الأصيص"}
+        tasks = (message or "").removeprefix("Due now: ").rstrip(".").split(", ")
+        return "تذكير بالعناية", "حان وقت: " + "، ".join(names.get(x, x) for x in tasks) + "."
     m = _GROWING.match(title or "")
     if m:
         pid = next((p for p, v in rules.PROFILES.items() if v["name"] == m.group(1)), None)

@@ -4,6 +4,7 @@ account settings, security headers and the CSRF guard."""
 import base64
 
 import app as sprout
+import garden
 from conftest import login_admin, send_reading, signup
 
 TICKET = {"name": "Mona Test", "email": "mona@example.com", "phone": "", "topic": "Website problem",
@@ -193,3 +194,16 @@ def test_care_reminders(client):
     tasks = client.post("/api/care/done", json={"task": "rotate"}).get_json()["tasks"]
     rotate = next(t for t in tasks if t["task"] == "rotate")
     assert not rotate["due"] and rotate["due_in_days"] == 7
+
+
+def test_daily_care_reminder_is_sent_once_a_day(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(sprout, "push_later", lambda *a, **k: sent.append((a, k)))
+    monkeypatch.setattr(garden.threading, "Timer", lambda *a, **k: type("T", (), {"start": lambda self: None, "daemon": True})())
+    signup(client)
+    send_reading(client)
+    garden.remind_care(sprout)
+    garden.remind_care(sprout)
+    assert len(sent) == 1 and sent[0][0][0] == "Care reminder" and sent[0][1]["category"] == "reminders"
+    import lang
+    assert lang.localize_event("Care reminder", "Due now: Fertilise, Repot.", "ar")[1] == "حان وقت: التسميد، تغيير الأصيص."

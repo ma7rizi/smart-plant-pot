@@ -13,6 +13,9 @@ if HERE not in sys.path:
 
 os.environ.setdefault("REAL_POT", "1")   # online there is no simulator; the real pot sends readings
 
+import app  # noqa: E402
+import garden  # noqa: E402
 from app import app as application, init_db  # noqa: E402
 
 init_db()
+garden.start_reminders(app)   # daily care reminders (push)
