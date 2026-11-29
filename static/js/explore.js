@@ -18,6 +18,7 @@
     for (const [id, items] of Object.entries(HUB)) {
       $('#' + id).innerHTML = items.map(([k, ic, href]) => `<a class="card pad ex-card" href="${href}">${icon(ic)}<b>${esc(t('exc.' + k))}</b><span>${esc(t('exc.' + k + 'T'))}</span></a>`).join('');
     }
+    $('#exTools').insertAdjacentHTML('beforeend', `<button type="button" class="card pad ex-card" data-share-site>${icon('share')}<b>${esc(t('share.btn'))}</b><span>${esc(t('share.cardT'))}</span></button>`);
   }
 
   // ---- "What if?" lab --------------------------------------------------------------
@@ -262,6 +263,18 @@
   $('#tvFull').addEventListener('click', () => {
     const el = document.documentElement;
     if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => { });
+  });
+
+  // ---- share the website: the phone's share sheet, or copy the link ---------------------
+  document.addEventListener('click', async e => {
+    if (!e.target.closest('[data-share-site]')) return;
+    const url = location.origin + '/';
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Smart Plant Pot · Sprout', text: t('share.text'), url }); return; }
+      catch (err) { if (err.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast(t('share.copied'), url, 'good', 'link'); }
+    catch (err) { window.prompt(t('share.copy'), url); }
   });
 
   // ---- wiring ------------------------------------------------------------------

@@ -21,7 +21,7 @@ import time
 from datetime import datetime, timedelta
 from functools import wraps
 
-from flask import Flask, jsonify, request, session
+from flask import Flask, Response, jsonify, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 try:   # Web Push: alerts that reach the phone even when the app is closed
@@ -730,7 +730,13 @@ def reset():
 
 @app.get("/")
 def index():
-    return app.send_static_file("index.html")
+    # The share preview (WhatsApp, X ...) needs full links, so the page's own address is filled in.
+    with open(os.path.join(app.static_folder, "index.html"), encoding="utf-8") as f:
+        origin = request.url_root.rstrip("/")
+        if request.headers.get("X-Forwarded-Proto") == "https":   # behind the hosting's HTTPS proxy
+            origin = origin.replace("http://", "https://", 1)
+        page = f.read().replace("{{ORIGIN}}", origin)
+    return Response(page, mimetype="text/html")
 
 
 @app.after_request

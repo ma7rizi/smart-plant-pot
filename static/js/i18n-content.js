@@ -59,6 +59,8 @@
     'pots.seen': 'last seen {a} ago', 'pots.count': '{n} readings · last {ts}',
 
     'tv.full': 'Full screen', 'tv.exit': 'Exit',
+    'share.btn': 'Share the website', 'share.cardT': 'Send the link to friends or your teacher.',
+    'share.text': 'Meet Smart Plant Pot: a pot that tells you how the plant feels.', 'share.copied': 'Link copied', 'share.copy': 'Copy this link:',
   };
   const AR = {
     'nav.explore': 'استكشف',
@@ -117,6 +119,8 @@
     'pots.seen': 'آخر ظهور قبل {a}', 'pots.count': '{n} قراءة · آخرها {ts}',
 
     'tv.full': 'ملء الشاشة', 'tv.exit': 'خروج',
+    'share.btn': 'شارك الموقع', 'share.cardT': 'أرسل الرابط لأصدقائك أو لمعلمك.',
+    'share.text': 'تعرّف على الأصيص الذكي: أصيص يخبرك بشعور النبتة.', 'share.copied': 'تم نسخ الرابط', 'share.copy': 'انسخ هذا الرابط:',
   };
 
   // Numbered lists: [prefix, fields, English rows, Arabic rows]

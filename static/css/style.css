@@ -966,7 +966,7 @@ a.btn.primary { color: #06120c; }
 
 /* ---- Explore: hub, lab, quiz, challenge, compare, accessories, story, glossary, defense, pots, big screen ---- */
 .explore-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 26px; }
-.ex-card { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; transition: transform .18s, border-color .18s; }
+.ex-card { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: transform .18s, border-color .18s; }
 .ex-card:hover, .ex-card:focus-visible { transform: translateY(-3px); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
 .ex-card .ic { width: 28px; height: 28px; fill: var(--good); }
 .ex-card span { color: var(--ink-2); font-size: 14px; }
