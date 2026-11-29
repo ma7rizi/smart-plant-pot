@@ -61,6 +61,7 @@
   <section class="landing" id="landing" aria-labelledby="landTitle">
     <div class="land-hero">
       <div class="land-copy">
+        <div class="land-mascot" id="landMascot" aria-hidden="true"></div>
         <span class="eyebrow-up" data-i18n="land.eyebrow"></span>
         <h1 id="landTitle" data-i18n="land.title"></h1>
         <p class="lead" data-i18n="land.lead"></p>
@@ -174,6 +175,23 @@
 
       <div class="sensors" id="sensors"></div>
 
+      <div class="dash-row">
+      <div class="card pad buddy" id="buddy">
+        <div class="buddy-stage" id="buddyStage" tabindex="0" role="button" data-i18n-attr="aria-label:buddy.tapMe">
+          <div class="buddy-bubble" id="buddyBubble" hidden aria-live="polite"></div>
+        </div>
+        <div class="buddy-side">
+          <h2><span id="buddyName" data-i18n="buddy.title"></span></h2>
+          <p class="caption" data-i18n="buddy.sub"></p>
+          <div class="buddy-react" id="buddyReact" role="group" data-i18n-attr="aria-label:buddy.send">
+            <button type="button" data-r="water" data-i18n-attr="title:buddy.rWater;aria-label:buddy.rWater">💧</button>
+            <button type="button" data-r="sun" data-i18n-attr="title:buddy.rSun;aria-label:buddy.rSun">☀️</button>
+            <button type="button" data-r="love" data-i18n-attr="title:buddy.rLove;aria-label:buddy.rLove">💚</button>
+            <button type="button" data-r="dance" data-i18n-attr="title:buddy.rDance;aria-label:buddy.rDance">🎵</button>
+            <button type="button" data-r="hello" data-i18n-attr="title:buddy.rHello;aria-label:buddy.rHello">👋</button>
+          </div>
+        </div>
+      </div>
       <div class="card pad today-card" id="todayCard">
         <h2><span data-ic="calendar"></span><span data-i18n="dash.today"></span><span class="tag basic" id="todayMode" hidden data-i18n="ai.basic"></span></h2>
         <p id="todayText" class="sk-lines"></p>
@@ -182,6 +200,7 @@
           <button class="btn small" type="button" id="waterManual" hidden data-i18n-attr="title:fc.manualT"><span data-ic="drop"></span><span data-i18n="fc.manual"></span></button>
         </div>
         <div class="care-due" id="careDue" hidden></div>
+      </div>
       </div>
 
       <div class="grid2">
@@ -315,6 +334,11 @@
             </div>
           </form>
           <ol class="timeline" id="timeline"></ol>
+        </div>
+        <div class="card pad">
+          <h2><span data-ic="sparkle"></span><span data-i18n="sticker.title"></span></h2>
+          <p class="caption" data-i18n="sticker.sub"></p>
+          <div class="stickers" id="stickers"></div>
         </div>
         <div class="card pad">
           <h2><span data-ic="link"></span><span data-i18n="qr.title"></span></h2>
@@ -477,6 +501,11 @@
           <button class="btn primary" type="submit" data-i18n="set.pwChange"></button>
           <p class="test-msg" id="pwMsg" hidden role="status"></p>
         </form>
+        <div class="card pad">
+          <h2><span data-ic="db"></span><span data-i18n="mydata.title"></span></h2>
+          <p class="caption" data-i18n="mydata.sub"></p>
+          <a class="btn small" href="/api/account/export" download><span data-ic="download"></span><span data-i18n="mydata.btn"></span></a>
+        </div>
         <form class="card pad danger-zone" id="delForm">
           <h2><span data-ic="alert"></span><span data-i18n="set.delete"></span></h2>
           <p class="caption" data-i18n="set.deleteT"></p>
@@ -561,7 +590,7 @@ const char* API_KEY    = "…";</pre>
     <!-- ================= 404 ================= -->
     <section class="page" id="page-404" hidden>
       <div class="lost card pad">
-        <span class="lost-ic" data-ic="leaf"></span>
+        <div class="lost-mascot" id="lostMascot"></div>
         <h1 data-i18n="lost.title"></h1>
         <p class="subline" data-i18n="lost.sub"></p>
         <div class="row-btns"><a class="btn primary" href="#dashboard" data-i18n="lost.home"></a><a class="btn" href="#help" data-i18n="nav.help"></a></div>
@@ -625,5 +654,7 @@ const char* API_KEY    = "…";</pre>
   <script src="js/account.js"></script>
   <script src="js/vendor/qrcode.min.js"></script>
   <script src="js/practical.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/buddy.js"></script>
 </body>
 </html>

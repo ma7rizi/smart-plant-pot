@@ -113,6 +113,29 @@ def make_api(core):
         session.clear()
         return jsonify(ok=True)
 
+    @bp.get("/api/account/export")
+    @core.login_required
+    def export_my_data():
+        """Everything stored about the signed-in user, as one JSON file (diary photos are listed, not included)."""
+        uid = session["uid"]
+        rows = lambda sql: [dict(r) for r in db.execute(sql, (uid,))]
+        with lock:
+            u = db.execute("SELECT name, username, role, access, lang, theme, reduce_motion, seasonal, pot_style, prefs, created_at "
+                           "FROM users WHERE id = ?", (uid,)).fetchone()
+            out = {
+                "account": {**dict(u), "prefs": core.user_prefs(u["prefs"])},
+                "chat_messages": rows("SELECT role, text, created_at, mode FROM chat_messages WHERE user_id = ? ORDER BY id"),
+                "diary": rows("SELECT note, photo IS NOT NULL AS has_photo, created_at FROM diary_entries WHERE user_id = ? ORDER BY id"),
+                "support_requests": rows("SELECT id, created_at, topic, message, status FROM support_messages WHERE user_id = ? ORDER BY id"),
+                "feedback": rows("SELECT kind, ref, vote, created_at FROM feedback WHERE user_id = ? ORDER BY id"),
+                "surveys": rows("SELECT easy, useful, recommend, comment, created_at FROM surveys WHERE user_id = ? ORDER BY id"),
+                "care_done": rows("SELECT task, done_at FROM care_done WHERE user_id = ? ORDER BY id"),
+                "phones_with_alerts": db.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ?", (uid,)).fetchone()[0],
+            }
+        body = json.dumps(out, ensure_ascii=False, indent=2, default=str)
+        return core.app.response_class(body, mimetype="application/json", headers={
+            "Content-Disposition": f'attachment; filename="sprout-my-data-{u["username"]}.json"'})
+
     # ---- admin ----------------------------------------------------------------------
     @bp.get("/api/admin/users")
     @core.admin_required

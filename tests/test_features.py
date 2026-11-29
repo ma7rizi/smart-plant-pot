@@ -291,3 +291,15 @@ def test_setup_status_and_backup(client):
     login_admin(client)
     r = client.get("/api/admin/backup")
     assert r.status_code == 200 and r.data[:16] == b"SQLite format 3\x00"
+
+
+def test_download_my_data(client):
+    signup(client)
+    client.post("/api/feedback", json={"kind": "ai", "ref": "m1", "vote": 1})
+    r = client.get("/api/account/export")
+    d = r.get_json(force=True)
+    assert "attachment" in r.headers["Content-Disposition"]
+    assert d["account"]["username"] == "mona" and "password_hash" not in d["account"]
+    assert d["feedback"][0]["ref"] == "m1"
+    client.post("/api/logout")
+    assert client.get("/api/account/export").status_code == 401

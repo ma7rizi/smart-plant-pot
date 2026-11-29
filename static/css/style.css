@@ -898,3 +898,65 @@ a.btn.primary { color: #06120c; }
 .qr-preview { display: block; width: 100%; max-width: 260px; height: auto; margin-top: 10px; border-radius: 14px; border: 1px solid var(--line); }
 .backup { margin-bottom: 18px; }
 .backup .btn { margin-top: 8px; }
+
+/* ---------- Minty, the plant's robot character ---------- */
+.mascot { display: block; width: 100%; height: 100%; overflow: visible; color: #5ff0a0; }
+.mascot .mx-body { transform-origin: 60px 130px; animation: mx-idle 3.2s ease-in-out infinite; }
+.mascot .mx-antenna { transform-origin: 60px 30px; animation: mx-sway 2.6s ease-in-out infinite; }
+.mascot .mx-eyes { transform-origin: 60px 66px; animation: mx-blink 4.4s infinite; }
+.mascot .mx-arm-r { transform-origin: 96px 84px; }
+.mascot .mx-shadow { fill: rgba(0, 0, 0, .25); }
+.mascot .mx-screen { filter: drop-shadow(0 0 4px rgba(95, 240, 160, .35)); }
+.mascot .mx-fall { animation: mx-fall 1.4s ease-in infinite; }
+.mascot .mx-rise { animation: mx-rise 2.2s ease-out infinite; } .mascot .d1 { animation-delay: .5s; } .mascot .d2 { animation-delay: 1s; }
+.mascot .mx-spin { transform-origin: 96px 46px; animation: spin 4s linear infinite; }
+.mascot .mx-bob { animation: bob 1.6s ease-in-out infinite; }
+.mascot .mx-pulse { transform-origin: 98px 36px; animation: mx-pulse 1.4s ease-in-out infinite; }
+.mascot .mx-look { animation: mx-look 3s ease-in-out infinite; }
+.mascot[data-mood="cold"] .mx-body { animation: mx-shiver .25s linear infinite; }
+.mascot[data-mood="sleeping"] .mx-body { animation-duration: 5s; }
+.mascot.mx-jump .mx-body { animation: mx-jump .9s cubic-bezier(.3, 1.6, .5, 1); }
+.mascot.mx-pop .mx-body { animation: mx-pop .5s ease; }
+.mascot.mx-dance .mx-body { animation: mx-dance .4s ease-in-out 4; }
+.mascot.mx-wave .mx-arm-r, .mascot:hover .mx-arm-r { animation: mx-wave .45s ease-in-out 3; }
+@keyframes mx-idle { 50% { transform: translateY(-3px) scale(1.01, .99); } }
+@keyframes mx-sway { 50% { transform: rotate(8deg); } }
+@keyframes mx-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes mx-fall { from { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(14px); opacity: 0; } }
+@keyframes mx-rise { from { transform: translateY(6px); opacity: 0; } 40% { opacity: 1; } to { transform: translateY(-12px); opacity: 0; } }
+@keyframes mx-pulse { 50% { transform: scale(1.25); } }
+@keyframes mx-look { 50% { transform: translateX(-5px); } }
+@keyframes mx-shiver { 50% { transform: translateX(1.2px); } }
+@keyframes mx-jump { 30% { transform: translateY(-18px) scale(.96, 1.06); } 60% { transform: translateY(0) scale(1.06, .94); } }
+@keyframes mx-pop { 50% { transform: scale(1.08); } }
+@keyframes mx-dance { 25% { transform: rotate(-8deg) translateY(-3px); } 75% { transform: rotate(8deg) translateY(-3px); } }
+@keyframes mx-wave { 50% { transform: rotate(-35deg); } }
+.mx-burst { position: absolute; left: 50%; top: 40%; font-size: 20px; pointer-events: none; animation: mx-burst 1.5s ease-out forwards; }
+@keyframes mx-burst { from { transform: translate(-50%, 0) scale(.6); opacity: 0; } 20% { opacity: 1; } to { transform: translate(calc(-50% + var(--dx)), -90px) scale(1.1); opacity: 0; } }
+.reduce-motion .mascot *, .reduce-motion .mascot { animation: none !important; }
+
+.dash-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px; margin-bottom: 18px; }
+.dash-row .today-card { margin-bottom: 0; }
+.buddy { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; align-items: center; }
+.buddy-stage { position: relative; width: 130px; height: 150px; cursor: pointer; border-radius: 20px; }
+.buddy-stage:focus-visible { outline: 3px solid var(--mood); }
+.buddy-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.buddy-side h2 { margin: 0; }
+.buddy-react { display: flex; gap: 6px; flex-wrap: wrap; }
+.buddy-react button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 19px; cursor: pointer; transition: transform .15s; }
+.buddy-react button:hover { transform: translateY(-2px) scale(1.08); background: var(--surface-2); }
+.buddy-bubble { position: absolute; bottom: calc(100% - 4px); inset-inline-start: 50%; transform: translateX(-50%); width: max-content; max-width: 230px; z-index: 3;
+  padding: 8px 12px; border-radius: 14px; background: #fff; color: #0f1d17; font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+[dir="rtl"] .buddy-bubble { transform: translateX(50%); }
+.buddy-bubble.pop { animation: bubble .35s cubic-bezier(.2, .9, .3, 1.4) both; }
+[dir="rtl"] .buddy-bubble.pop { animation-name: bubble-rtl; }
+.chat-face { background: none !important; width: 38px; height: 44px; overflow: visible; }
+.chat-face .mascot { width: 38px; height: 44px; }
+.land-mascot { width: 84px; height: 98px; margin-bottom: 6px; }
+.lost-mascot { width: 120px; height: 140px; }
+.stickers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.sticker { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); text-decoration: none; font-size: 11.5px; font-weight: 600; transition: transform .15s; }
+.sticker:hover { transform: translateY(-2px); border-color: var(--mood); }
+.sticker img { width: 100%; height: auto; }
+@media (max-width: 1100px) { .dash-row { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .stickers { grid-template-columns: repeat(3, minmax(0, 1fr)); } .buddy { grid-template-columns: 110px minmax(0, 1fr); } .buddy-stage { width: 110px; height: 128px; } }

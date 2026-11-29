@@ -21,6 +21,7 @@ const fam = {
   slider: 'soil temp exposure humidity hour', speed: '0 1 2 3 4', spot: '0 1 2 3 4', state: 'healthy normal unhealthy sleeping',
   status: 'open in_progress answered closed all', survey: 'easy useful recommend', theme: 'auto light dark',
   tap: 'happy neutral sad thirsty drowning hot cold dark dazzled sleeping', title: 'history ask plant library report help about settings admin 404 setup',
+  'buddy.mood': 'happy love wow thirsty hot cold sleeping sad drowning dazzled',
   fault: 'soil_zero soil_full temp_stuck temp_error humidity_stuck light_zero',
   topic: 'question hardware website feedback other', plantName: 'mint basil rosemary peace_lily pot',
   stat: 'pot last readings db uploads users phones tickets ai push whatsapp mode',
