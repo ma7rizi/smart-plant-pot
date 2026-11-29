@@ -49,8 +49,12 @@ def make_api(core):
                 errors["quiet"] = "Use times like 22:00."
             tz = p.get("tz", 0)
             tz = int(tz) if isinstance(tz, (int, float)) and -840 <= tz <= 840 else 0
+            m = p.get("morning") or {}
+            if m and not TIME.fullmatch(str(m.get("time", ""))):
+                errors["morning"] = "Use a time like 08:00."
             prefs = {"alerts": alerts, "quiet": {"on": bool(q.get("on")), "from": str(q.get("from", "22:00")),
-                                                  "to": str(q.get("to", "07:00"))}, "tz": tz}
+                                                  "to": str(q.get("to", "07:00"))}, "tz": tz,
+                     "morning": {"on": bool(m.get("on")), "time": str(m.get("time", "08:00"))}}
             sets.append("prefs = ?"); args.append(json.dumps(prefs))
         if errors:
             return jsonify(error="Check the highlighted fields.", errors=errors), 400

@@ -619,7 +619,7 @@
 
   // ---- pages ----------------------------------------------------------------
   const PUBLIC = ['about', 'help'];
-  const PAGES = ['dashboard', 'history', 'ask', 'plant', 'library', 'report', 'help', 'about', 'settings'];
+  const PAGES = ['dashboard', 'history', 'ask', 'plant', 'library', 'report', 'help', 'about', 'settings', 'setup'];
   function route() {
     const hash = location.hash.slice(1);
     let [page, sub] = hash.split('/');

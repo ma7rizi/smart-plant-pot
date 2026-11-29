@@ -18,6 +18,7 @@ from flask import Blueprint, Response, jsonify, request, send_file, session
 import ai
 import insights
 import lang
+import practical
 import rules
 from webutil import body, check_origin, clean, limited, too_many
 
@@ -81,9 +82,10 @@ def care_list(db, profile):
 
 
 def remind_care(core):
-    """Push one reminder a day for care that is due (each user's alert choices and quiet hours apply).
-    Started by app.py and wsgi.py; it checks again every hour."""
+    """Push one reminder a day for care that is due (each user's alert choices and quiet hours apply),
+    and run the other background checks. Started by app.py and wsgi.py; it runs every 5 minutes."""
     try:
+        practical.check_alerts(core)   # offline pot, sensor faults, watering forecast, morning message
         today = time.strftime("%Y-%m-%d")
         with core.lock:
             sent = core.db.execute("SELECT value FROM settings WHERE key = 'care_push_day'").fetchone()
@@ -97,7 +99,7 @@ def remind_care(core):
             core.push_later("Care reminder", "Due now: " + ", ".join(CARE_NAMES[t] for t in due) + ".", "care",
                             category="reminders", translate=True)
     finally:
-        start_reminders(core, 3600)
+        start_reminders(core, 300)   # every 5 minutes (each alert itself is sent once)
 
 
 def start_reminders(core, delay=60):

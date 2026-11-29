@@ -5,6 +5,7 @@ import base64
 
 import app as sprout
 import garden
+import practical
 from conftest import login_admin, send_reading, signup
 
 TICKET = {"name": "Mona Test", "email": "mona@example.com", "phone": "", "topic": "Website problem",
@@ -207,3 +208,86 @@ def test_daily_care_reminder_is_sent_once_a_day(client, monkeypatch):
     assert len(sent) == 1 and sent[0][0][0] == "Care reminder" and sent[0][1]["category"] == "reminders"
     import lang
     assert lang.localize_event("Care reminder", "Due now: Fertilise, Repot.", "ar")[1] == "حان وقت: التسميد، تغيير الأصيص."
+
+
+def _readings_at(client, start_ts, soils, minutes=10, **extra):
+    """Send readings on the pot's clock, `minutes` apart."""
+    from datetime import datetime, timedelta
+    t0 = datetime.fromisoformat(start_ts)
+    for i, s in enumerate(soils):
+        send_reading(client, soil_moisture=s, ts=(t0 + timedelta(minutes=minutes * i)).isoformat(), **extra)
+
+
+def test_watering_forecast(client):
+    signup(client)
+    assert client.get("/api/forecast").get_json()["watering"]["status"] == "learning"
+    _readings_at(client, "2026-05-01T08:00:00", [60 - i for i in range(12)])   # drying 6% per hour
+    w = client.get("/api/forecast").get_json()["watering"]
+    assert w["status"] == "forecast" and abs(w["rate"] + 6) < 0.1 and 3.9 < w["hours"] < 4.1   # 49% down to 25% at 6% an hour
+    send_reading(client, soil_moisture=20, ts="2026-05-01T10:00:00")
+    assert client.get("/api/forecast").get_json()["watering"]["status"] == "now"
+
+
+def test_sensor_fault_detection():
+    import time as _t
+    now = _t.time()
+    db = sprout.db
+    for i in range(40):   # 40 minutes of soil at 0%
+        db.execute("INSERT INTO readings (device_id, ts, received_at, soil, temp, humidity, light, state, score) VALUES (?,?,?,?,?,?,?,?,?)",
+                   ("p", f"2026-05-01T12:{i:02d}:00", now - 2400 + i * 60, 0.0, 22 + i * 0.01, 50 + i * 0.1, 5000, "normal", 50))
+    db.commit()
+    assert practical.sensor_faults(db, now) == ["soil_zero"]
+
+
+def test_alerts_offline_fault_and_forecast_are_sent_once(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(sprout, "push_later", lambda *a, **k: sent.append(a[0]))
+    signup(client)
+    _readings_at(client, "2026-05-01T08:00:00", [49 - 3 * i for i in range(8)], minutes=60)   # ends at 28%, 3% an hour: 1 h to 25%
+    practical.check_alerts(sprout, force=True)
+    practical.check_alerts(sprout, force=True)
+    assert sent.count("Water soon (forecast)") == 1
+    sprout.live["received"] -= 31 * 60   # the pot has been quiet for 31 minutes
+    practical.check_alerts(sprout, force=True)
+    practical.check_alerts(sprout, force=True)
+    assert sent.count("Pot offline") == 1
+    titles = [r["title"] for r in sprout.db.execute("SELECT title FROM events")]
+    assert "Pot offline" in titles   # also shown in the notifications list
+    import lang
+    assert lang.localize_event("Pot offline", "No reading for 31 minutes. Check the pot's power and Wi-Fi.", "ar")[0] == "الأصيص غير متصل"
+
+
+def test_morning_message_once_a_day(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(sprout, "push_later", lambda *a, **k: sent.append((a, k)))
+    signup(client)
+    client.post("/api/account", json={"prefs": {"morning": {"on": True, "time": "00:00"}, "tz": 0}})
+    send_reading(client)
+    practical.check_alerts(sprout, force=True)
+    practical.check_alerts(sprout, force=True)
+    morning = [s for s in sent if s[1].get("category") == "morning"]
+    assert len(morning) == 1 and morning[0][0][0].startswith("Good morning")
+    assert client.post("/api/account", json={"prefs": {"morning": {"on": True, "time": "8am"}}}).status_code == 400
+
+
+def test_manual_watering(client):
+    signup(client)
+    send_reading(client)
+    assert client.post("/api/water/manual").status_code == 200
+    assert client.post("/api/water/manual").status_code == 429   # once a minute
+    ev = client.get("/api/live?lang=ar").get_json()["events"]
+    assert any(e["title"] == "Watered" and e["title_local"] == "تم السقي يدوياً" for e in ev)
+    assert {b["key"] for b in client.get("/api/achievements").get_json()["badges"] if b["earned"]} >= {"first_watering"}
+
+
+def test_setup_status_and_backup(client):
+    signup(client)
+    d = client.get("/api/setup/status").get_json()
+    assert d["readings"] == 0 and d["server_url"].endswith("/api/readings") and d["server_url"].startswith("http://")
+    send_reading(client)
+    assert client.get("/api/setup/status").get_json()["online"] is True
+    assert client.get("/api/admin/backup").status_code == 403
+    client.post("/api/logout")
+    login_admin(client)
+    r = client.get("/api/admin/backup")
+    assert r.status_code == 200 and r.data[:16] == b"SQLite format 3\x00"

@@ -17,6 +17,7 @@ for key in ("AI_PROVIDER", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "AI_MODEL", "S
 
 import app as sprout  # noqa: E402
 import garden  # noqa: E402
+import practical  # noqa: E402
 import webutil  # noqa: E402
 
 sprout.init_db()
@@ -29,12 +30,13 @@ READING = {"device_id": "pot-test", "soil_moisture": 55, "temperature": 23, "hum
 def clean_state(monkeypatch):
     """Each test starts with no readings, no rate-limit history and AI off."""
     webutil._hits.clear()
+    practical._last_check[0] = float('inf')   # background alert checks only run in the tests that ask for them
     db = sprout.db
     for table in ("readings", "events", "chat_messages", "ai_log", "feedback", "surveys", "achievements", "diary_entries",
                   "care_done", "ticket_replies", "support_messages", "invites"):
         db.execute(f"DELETE FROM {table}")
     db.execute("DELETE FROM users WHERE username != 'admin'")
-    db.execute("DELETE FROM settings WHERE key IN ('plant_name', 'profile')")
+    db.execute("DELETE FROM settings WHERE key IN ('plant_name', 'profile', 'alert_state')")
     db.commit()
     sprout.live.update(reading=None, eval=None, received=0.0, device_id=None, last_watered=None,
                        profile="pot", via=None, plant_name="")

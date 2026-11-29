@@ -229,8 +229,9 @@ def load_vapid_keys():
 
 
 DEFAULT_PREFS = {"alerts": {"soil": True, "temp": True, "light": True, "humidity": True, "watered": True,
-                             "replies": True, "reminders": True, "other": True},
-                  "quiet": {"on": False, "from": "22:00", "to": "07:00"}, "tz": 0}
+                             "replies": True, "reminders": True, "other": True, "morning": True},
+                  "quiet": {"on": False, "from": "22:00", "to": "07:00"}, "tz": 0,
+                  "morning": {"on": False, "time": "08:00"}}
 
 
 def user_prefs(raw):
@@ -240,7 +241,8 @@ def user_prefs(raw):
     except ValueError:
         p = {}
     return {"alerts": {**DEFAULT_PREFS["alerts"], **(p.get("alerts") or {})},
-            "quiet": {**DEFAULT_PREFS["quiet"], **(p.get("quiet") or {})}, "tz": int(p.get("tz") or 0)}
+            "quiet": {**DEFAULT_PREFS["quiet"], **(p.get("quiet") or {})}, "tz": int(p.get("tz") or 0),
+            "morning": {**DEFAULT_PREFS["morning"], **(p.get("morning") or {})}}
 
 
 def in_quiet_hours(prefs, now=None):
@@ -748,8 +750,8 @@ def not_found(err):
 
 
 # The upgrade's features live in their own files; each gets this module to reach the database and accounts.
-import assistant, garden, helpdesk, accounts  # noqa: E402,E401
-for _mod in (assistant, garden, helpdesk, accounts):
+import assistant, garden, helpdesk, accounts, practical  # noqa: E402,E401
+for _mod in (assistant, garden, helpdesk, accounts, practical):
     app.register_blueprint(_mod.make_api(sys.modules[__name__]))
 
 

@@ -77,6 +77,19 @@ Status: ✅ done · 🟡 done, needs a check on a real phone, the real pot or wi
 - [x] 44 ✅ Keyboard navigation, visible focus, labels, skip link, AA contrast in both themes. Lighthouse 12 (mobile and desktop): Accessibility 100 and Best Practices 100 on Landing and Dashboard; Performance 99 on desktop, 83–86 on throttled mobile. Lighthouse 12 no longer has a PWA category; the manifest has name, icons (including maskable), start URL, display mode and shortcuts.
 - [x] 45 ✅ 46 pytest tests (rules unchanged, existing API shapes, chat with and without AI, fallback, daily limit, tickets, feedback, badges, CSV, family permissions, uploads, settings, security headers, CSRF, translations) and `.github/workflows/tests.yml` for pushes to `New-update`.
 
+## Extra: everyday helpers (added after the 45 items)
+
+- ✅ Watering forecast on the dashboard, from how fast the soil dried since the last watering, plus a "water soon" alert about 3 hours ahead (once per drying cycle).
+- ✅ Sensor fault warnings: soil stuck at 0 % or 100 %, temperature or humidity frozen for an hour, impossible temperatures, 0 lux at midday.
+- ✅ "Pot offline" alert after 30 minutes without a reading (once per outage).
+- ✅ Morning message at a time each user chooses (Settings, Notifications).
+- ✅ "I watered it" button for waterings the sensor misses.
+- ✅ New-pot setup page with a live "waiting for the first reading" check.
+- ✅ Printable QR label for the pot (optionally with a family invite).
+- ✅ Database backup download in Admin, System.
+
+The background checks run after API requests (at most once a minute) and from the 5-minute timer that also sends care reminders, so they work even where background threads are not kept running.
+
 ## Things that need something we don't have yet
 
 | What | Why | What happens meanwhile |

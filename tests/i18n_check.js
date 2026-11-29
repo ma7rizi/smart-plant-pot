@@ -7,7 +7,7 @@ global.window = {};
 eval(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8'));
 const { en, ar } = window.I18N.dict;
 const used = new Set();
-const files = ['index.html', ...fs.readdirSync(path.join(dir, 'js')).map(f => 'js/' + f)];
+const files = ['index.html', ...fs.readdirSync(path.join(dir, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
 for (const f of files) {
   const s = fs.readFileSync(path.join(dir, f), 'utf8');
   for (const m of s.matchAll(/data-i18n="([^"]+)"/g)) used.add(m[1]);
@@ -15,12 +15,13 @@ for (const f of files) {
   for (const m of s.matchAll(/\bt\(\s*'([^'+]+)'\s*[,)]/g)) used.add(m[1]);
 }
 const fam = {
-  alertKind: 'soil temp light humidity watered reminders replies', care: 'fertilise rotate clean repot', chip: 'why water day spot',
+  alertKind: 'soil temp light humidity watered reminders other morning replies', care: 'fertilise rotate clean repot', chip: 'why water day spot',
   demo: 'happy happyT thirsty thirstyT watered wateredT night nightT', fbKind: 'advice ai help', 'pot': 'classic terracotta concrete glazed',
   pres: 'happy drying thirsty watering achievement done', season: 'national ramadan eid', sensor: 'soil temp light humidity',
   slider: 'soil temp exposure humidity hour', speed: '0 1 2 3 4', spot: '0 1 2 3 4', state: 'healthy normal unhealthy sleeping',
   status: 'open in_progress answered closed all', survey: 'easy useful recommend', theme: 'auto light dark',
-  tap: 'happy neutral sad thirsty drowning hot cold dark dazzled sleeping', title: 'history ask plant library report help about settings admin 404',
+  tap: 'happy neutral sad thirsty drowning hot cold dark dazzled sleeping', title: 'history ask plant library report help about settings admin 404 setup',
+  fault: 'soil_zero soil_full temp_stuck temp_error humidity_stuck light_zero',
   topic: 'question hardware website feedback other', plantName: 'mint basil rosemary peace_lily pot',
   stat: 'pot last readings db uploads users phones tickets ai push whatsapp mode',
   face: 'SLEEPY THIRSTY OVERWATERED HOT COLD HAPPY', faceRule: 'SLEEPY THIRSTY OVERWATERED HOT COLD HAPPY', faceTip: 'SLEEPY THIRSTY OVERWATERED HOT COLD HAPPY',

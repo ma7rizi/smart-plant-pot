@@ -876,3 +876,25 @@ a.btn.primary { color: #06120c; }
   /* keep the chat box above the bottom tab bar in the installed app */
   body.app .chat-host { height: calc(100dvh - 400px - var(--sat) - var(--sab)); min-height: 300px; }
 }
+
+/* ---------- practical helpers: forecast, sensor faults, setup page, QR label, backup ---------- */
+.today-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.forecast { display: flex; align-items: center; gap: 8px; margin: 0; flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 12px; font-size: 14.5px; font-weight: 600;
+  background: color-mix(in srgb, var(--s, var(--good)) 12%, transparent); border: 1px solid color-mix(in srgb, var(--s, var(--good)) 35%, transparent); }
+.forecast[data-level="good"] { --s: var(--info); } .forecast[data-level="warn"] { --s: var(--warn); } .forecast[data-level="bad"] { --s: var(--bad); }
+.forecast .ic { color: var(--s); }
+.faults { margin-top: 18px; border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); }
+.faults h2 .ic { color: var(--warn); }
+.faults ul { margin: 0 0 12px; padding-inline-start: 20px; display: grid; gap: 4px; }
+.setup-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 860px; }
+.setup-steps h2 { gap: 12px; }
+.setup-steps .how-n { position: static; font-size: 22px; color: var(--mood); }
+.setup-steps p { color: var(--ink-2); }
+.setup-steps .payload { margin: 12px 0 8px; }
+.setup-live { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 14px; font-weight: 650; background: var(--surface-2); margin-bottom: 10px; color: var(--ink); }
+.setup-live[data-level="good"] { background: color-mix(in srgb, var(--good) 16%, transparent); }
+.setup-live .ic { color: var(--good); width: 22px; height: 22px; }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--mood); animation: spin 1s linear infinite; flex: none; }
+.qr-preview { display: block; width: 100%; max-width: 260px; height: auto; margin-top: 10px; border-radius: 14px; border: 1px solid var(--line); }
+.backup { margin-bottom: 18px; }
+.backup .btn { margin-top: 8px; }

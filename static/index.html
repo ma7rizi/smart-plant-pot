@@ -162,7 +162,14 @@
       <div class="empty-state card pad" id="emptyState" hidden>
         <span data-ic="wifi"></span>
         <div><b data-i18n="empty.noReadings"></b><p data-i18n="empty.noReadingsT"></p></div>
+        <a class="btn primary" href="#setup" data-i18n="setup.open"></a>
         <a class="btn" href="#help/offline" data-i18n="empty.openHelp"></a>
+      </div>
+
+      <div class="card pad faults" id="faults" hidden role="alert">
+        <h2><span data-ic="warn"></span><span data-i18n="fault.title"></span></h2>
+        <ul></ul>
+        <a class="btn small" href="#setup" data-i18n="fault.check"></a>
       </div>
 
       <div class="sensors" id="sensors"></div>
@@ -170,6 +177,10 @@
       <div class="card pad today-card" id="todayCard">
         <h2><span data-ic="calendar"></span><span data-i18n="dash.today"></span><span class="tag basic" id="todayMode" hidden data-i18n="ai.basic"></span></h2>
         <p id="todayText" class="sk-lines"></p>
+        <div class="today-row">
+          <p class="forecast" id="forecast" hidden role="status"></p>
+          <button class="btn small" type="button" id="waterManual" hidden data-i18n-attr="title:fc.manualT"><span data-ic="drop"></span><span data-i18n="fc.manual"></span></button>
+        </div>
         <div class="care-due" id="careDue" hidden></div>
       </div>
 
@@ -305,6 +316,14 @@
           </form>
           <ol class="timeline" id="timeline"></ol>
         </div>
+        <div class="card pad">
+          <h2><span data-ic="link"></span><span data-i18n="qr.title"></span></h2>
+          <p class="caption" data-i18n="qr.sub"></p>
+          <label class="check-row" id="qrInviteRow"><input type="checkbox" id="qrInvite"> <span data-i18n="qr.invite"></span></label>
+          <canvas id="qrCanvas" class="qr-preview" hidden data-i18n-attr="aria-label:qr.title"></canvas>
+          <div class="row-btns"><button class="btn primary small" type="button" id="qrMake" data-i18n="qr.make"></button>
+            <a class="btn small" id="qrDl" download="sprout-pot-label.png" hidden><span data-ic="download"></span><span data-i18n="qr.save"></span></a></div>
+        </div>
         <div class="card pad" id="familyCard">
           <h2><span data-ic="users"></span><span data-i18n="family.title"></span></h2>
           <p class="caption" data-i18n="family.sub"></p>
@@ -345,7 +364,7 @@
             <button class="btn small" type="button" id="stillHelp" hidden><span data-ic="mail"></span><span data-i18n="help.still"></span></button>
           </div>
           <div class="card pad">
-            <h2><span data-ic="search"></span><span data-i18n="help.faq"></span></h2>
+            <h2><span data-ic="search"></span><span data-i18n="help.faq"></span><a class="btn small push-end" href="#setup" data-i18n="setup.open"></a></h2>
             <input class="search" id="helpSearch" type="search" data-i18n-attr="placeholder:help.searchPh;aria-label:help.searchPh">
             <div class="faq" id="faq"></div>
           </div>
@@ -444,6 +463,8 @@
         <form class="card pad" id="alertsForm">
           <h2><span data-ic="bell"></span><span data-i18n="set.alerts"></span></h2>
           <div class="checks" id="alertChecks"></div>
+          <label class="toggle"><input type="checkbox" id="morningOn"><span class="sw-t"></span><span data-i18n="set.morning"></span></label>
+          <div class="quiet-times"><label><span data-i18n="set.morningAt"></span><input type="time" id="morningAt" value="08:00"></label></div>
           <label class="toggle"><input type="checkbox" id="quietOn"><span class="sw-t"></span><span data-i18n="set.quiet"></span></label>
           <div class="quiet-times"><label><span data-i18n="hist.from"></span><input type="time" id="quietFrom" value="22:00"></label><label><span data-i18n="hist.to"></span><input type="time" id="quietTo" value="07:00"></label></div>
           <button class="btn primary" type="submit" data-i18n="common.save"></button>
@@ -495,6 +516,11 @@
           <p class="test-msg" id="presMsg" hidden></p>
         </div>
         <div class="stat-grid" id="statGrid"></div>
+        <div class="card pad backup">
+          <h2><span data-ic="db"></span><span data-i18n="backup.title"></span></h2>
+          <p class="caption" data-i18n="backup.sub"></p>
+          <a class="btn small" href="/api/admin/backup" download><span data-ic="download"></span><span data-i18n="backup.btn"></span></a>
+        </div>
         <div class="card pad"><h2><span data-ic="chat"></span><span data-i18n="admin.aiUsage"></span></h2><div id="aiUsage"></div></div>
       </div>
       <div class="admin-pane" data-pane="inbox" hidden>
@@ -513,6 +539,23 @@
           <p class="test-msg" id="testMsg" hidden></p>
         </div>
       </div>
+    </section>
+
+    <!-- ================= NEW POT SETUP ================= -->
+    <section class="page" id="page-setup" hidden>
+      <div class="page-head"><div><h1 data-i18n="setup.title"></h1><p class="subline" data-i18n="setup.sub"></p></div></div>
+      <ol class="setup-steps">
+        <li class="card pad"><h2><span class="how-n">1</span><span data-i18n="setup.s1"></span></h2><p data-i18n="setup.s1t"></p></li>
+        <li class="card pad"><h2><span class="how-n">2</span><span data-i18n="setup.s2"></span></h2><p data-i18n="setup.s2t"></p>
+          <pre class="payload" dir="ltr">const char* SERVER_URL = "<span id="setupUrl">…</span>";
+const char* API_KEY    = "…";</pre>
+          <p class="caption" id="setupKey"></p>
+          <button class="btn small" type="button" id="setupCopy" data-i18n="setup.copy"></button></li>
+        <li class="card pad"><h2><span class="how-n">3</span><span data-i18n="setup.s3"></span></h2><p data-i18n="setup.s3t"></p></li>
+        <li class="card pad"><h2><span class="how-n">4</span><span data-i18n="setup.s4"></span></h2>
+          <p class="setup-live" id="setupLive" data-level="wait" role="status" aria-live="polite"></p>
+          <p class="caption"><span data-i18n="setup.trouble"></span> <a href="#help/bad-key" data-i18n="setup.badKey"></a> · <a href="#help/wifi-24" data-i18n="setup.wifi"></a> · <a href="#help/offline" data-i18n="setup.offline"></a></p></li>
+      </ol>
     </section>
 
     <!-- ================= 404 ================= -->
@@ -580,5 +623,7 @@
   <script src="js/support.js"></script>
   <script src="js/garden.js"></script>
   <script src="js/account.js"></script>
+  <script src="js/vendor/qrcode.min.js"></script>
+  <script src="js/practical.js"></script>
 </body>
 </html>

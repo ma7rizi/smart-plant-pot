@@ -31,6 +31,7 @@ An ESP32 reads soil moisture, temperature, humidity and light, and shows a face 
 - **History:** today, 7 days, 30 days, a custom range or the last 120/360/1,200 readings; tooltips with the exact value and time, watering markers, a health calendar (one square per day), CSV export and a printable weekly report.
 - **My plant:** give the plant a name (used on the dashboard, in alerts and by Sprout), choose a pot style, make a shareable status picture, collect badges, get care reminders (fertilise, rotate, clean, repot), keep a diary with photos, see which plant suits the pot's spot, and invite family read-only.
 - **Plant library:** every profile with its ranges, care tips and the faces it tends to show.
+- **Everyday helpers:** a watering forecast from how fast the soil dries ("next watering in about 14 hours"), a warning when a sensor looks disconnected, an alert when the pot goes quiet for 30 minutes, an optional morning message, an "I watered it" button, a step-by-step page for setting up a new pot that shows the first reading arriving live, a printable QR label for the pot, and a database backup download for the admin.
 - **Help center:** searchable guides, a support assistant that tries first, support tickets with status and replies ("My requests", or check by reference number and email) and a WhatsApp button.
 - **Animations:** watering drops and a springy perk-up, smooth face changes, breathing and blinking, stars and fireflies at night, heat shimmer when hot, frost when cold, tap the plant to make it wiggle and talk, and confetti when it is happy again. Everything respects "Reduce motion".
 - **Look:** light, dark and automatic themes; full Arabic and English with a right-to-left layout; seasonal themes for Oman National Day, Ramadan and Eid.
@@ -104,6 +105,7 @@ smart-plant-pot/
 ├── accounts.py            Account settings and admin panel endpoints
 ├── insights.py            Read-only views: rule explainer, summaries, badges, spot ranking
 ├── lang.py                Arabic texts for the rules' output and alerts
+├── practical.py           Watering forecast, sensor faults, offline and morning alerts, setup check, backup
 ├── webutil.py             Rate limits, same-origin check, request helpers
 ├── simulator.py           Virtual pot for testing without hardware
 ├── wsgi.py                Entry point for hosting (PythonAnywhere)
@@ -301,6 +303,10 @@ New in the website upgrade (all existing endpoints keep their requests and respo
 | `GET` `POST` | `/api/care`, `/api/care/done` | signed in | Care reminders |
 | `GET` | `/api/library`, `/api/spot`, `/api/calendar`, `/api/report` | signed in | Plant library, spot ranking, health calendar, weekly report data |
 | `GET` | `/api/export.csv?from=&to=` | signed in | Readings as CSV for a date range |
+| `GET` | `/api/forecast` | signed in | Watering forecast and suspected sensor faults |
+| `POST` | `/api/water/manual` | signed in | Log a watering by hand |
+| `GET` | `/api/setup/status` | signed in | New-pot setup: has a reading arrived, and the server address for `secrets.h` |
+| `GET` | `/api/admin/backup` | **admin** | Download a copy of the database |
 | `POST` | `/api/account`, `/api/account/password`, `/api/account/delete` | signed in | Settings, password, delete account |
 | `GET` `POST` | `/api/admin/status`, `/api/admin/ai-usage`, `/api/admin/users`, `/api/admin/users/<id>` | **admin** | System status, AI usage, users |
 | `GET` `POST` | `/api/admin/tickets`, `/api/admin/tickets/<ref>` | **admin** | Support inbox: reply and set status |

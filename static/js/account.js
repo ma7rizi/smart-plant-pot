@@ -5,7 +5,7 @@
   const S = window.Sprout;
 
   // ---- settings ----------------------------------------------------------------
-  const ALERT_KINDS = ['soil', 'temp', 'light', 'humidity', 'watered', 'reminders', 'replies'];
+  const ALERT_KINDS = ['soil', 'temp', 'light', 'humidity', 'watered', 'reminders', 'other', 'morning', 'replies'];
   function fillSettings() {
     const u = S.user; if (!u) return;
     $('#setName').value = u.name;
@@ -15,6 +15,7 @@
     $('#setSeason').checked = u.seasonal !== false;
     $('#alertChecks').innerHTML = ALERT_KINDS.map(k => `<label class="check-row"><input type="checkbox" data-k="${k}" ${u.prefs.alerts[k] ? 'checked' : ''}> ${esc(t('alertKind.' + k))}</label>`).join('');
     $('#quietOn').checked = u.prefs.quiet.on;
+    $('#morningOn').checked = u.prefs.morning.on; $('#morningAt').value = u.prefs.morning.time;
     $('#quietFrom').value = u.prefs.quiet.from; $('#quietTo').value = u.prefs.quiet.to;
   }
   const say = (id, text, ok = true) => { const m = $(id); m.hidden = false; m.dataset.level = ok ? 'good' : 'bad'; m.textContent = text; };
@@ -34,7 +35,8 @@
   $('#alertsForm').addEventListener('submit', async e => {
     e.preventDefault();
     const alerts = Object.fromEntries($$('#alertChecks input').map(i => [i.dataset.k, i.checked]));
-    const prefs = { alerts, quiet: { on: $('#quietOn').checked, from: $('#quietFrom').value, to: $('#quietTo').value }, tz: -new Date().getTimezoneOffset() };
+    const prefs = { alerts, quiet: { on: $('#quietOn').checked, from: $('#quietFrom').value, to: $('#quietTo').value }, tz: -new Date().getTimezoneOffset(),
+      morning: { on: $('#morningOn').checked, time: $('#morningAt').value || '08:00' } };
     try { const d = await post('/api/account', { prefs }); S.user = d.user; say('#alertsMsg', t('set.saved')); }
     catch (err) { say('#alertsMsg', err.message, false); }
   });

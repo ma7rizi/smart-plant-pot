@@ -111,6 +111,35 @@ def localize_eval(ev, profile_id, lang, custom_name=None):
 
 
 _WATERED = re.compile(r"Soil moisture rose from (\d+)% to (\d+)%\.")
+_NUMS = re.compile(r"\d+")
+
+# Sensor fault texts (same keys as practical.FAULTS), in Arabic
+FAULTS_AR = {
+    "The soil sensor reads 0% all the time.": "حساس التربة يقرأ 0% طوال الوقت. تأكد أنه داخل التربة وأن أسلاكه الثلاثة متصلة.",
+    "The soil sensor reads 100% all the time.": "حساس التربة يقرأ 100% طوال الوقت. افحص أسلاكه، أو هل هو موضوع في الماء.",
+    "The temperature has not changed at all": "الحرارة لم تتغير إطلاقاً منذ أكثر من ساعة. ربما حساس DHT22 مفصول.",
+    "The temperature reading is impossible.": "قراءة الحرارة غير ممكنة. افحص توصيل DHT22 (طرف البيانات D4).",
+    "Air humidity has not changed at all": "رطوبة الهواء لم تتغير إطلاقاً منذ أكثر من ساعة. ربما حساس DHT22 مفصول.",
+    "The light sensor reads 0 lux": "حساس الضوء يقرأ 0 لوكس في وسط النهار. افحص توصيل BH1750 (SDA D21 و SCL D22).",
+}
+
+
+def _fault_ar(msg):
+    return "مشكلة في حساس", next((v for k, v in FAULTS_AR.items() if msg.startswith(k)), msg)
+
+
+def _offline_ar(msg):
+    n = _NUMS.findall(msg)
+    return "الأصيص غير متصل", f"لم تصل أي قراءة منذ {n[0] if n else '30'} دقيقة. افحص كهرباء الأصيص وشبكة Wi-Fi."
+
+
+def _forecast_ar(msg):
+    n = _NUMS.findall(msg)
+    soil, hours = (n + ["?", "?"])[:2]
+    return "اسقني قريباً (توقّع)", f"التربة {soil}% وتجف؛ اسقِ خلال {hours} ساعات تقريباً."
+
+
+OTHER_AR = {"Sensor problem": _fault_ar, "Pot offline": _offline_ar, "Water soon (forecast)": _forecast_ar}
 _GROWING = re.compile(r"Now growing (.+)")
 
 
@@ -122,6 +151,11 @@ def localize_event(title, message, lang, name=None):
         s, d, lv = _TITLE_KEY[title]
         t, text = ADVICE_AR[(s, d)][lv]
         return t, text.format(name=name or "النبتة")
+    if title == "Watered" and (message or "").startswith("Watered by hand"):
+        who = (message or "")[len("Watered by hand ("):-2]
+        return "تم السقي يدوياً", f"سقاها {who} يدوياً."
+    if title in OTHER_AR:
+        return OTHER_AR[title](message or "")
     if title == "Watered":
         m = _WATERED.match(message or "")
         return "تم السقي", (f"ارتفعت رطوبة التربة من {m.group(1)}% إلى {m.group(2)}%." if m else "شكراً على السقي!")
