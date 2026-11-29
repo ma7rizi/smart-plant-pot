@@ -157,11 +157,14 @@ NEW_TABLES = """
         token TEXT PRIMARY KEY, created_by INTEGER, created_at REAL, used_by INTEGER, used_at REAL);
     CREATE TABLE IF NOT EXISTS care_done (
         id INTEGER PRIMARY KEY AUTOINCREMENT, task TEXT NOT NULL, user_id INTEGER, done_at REAL);
+    CREATE TABLE IF NOT EXISTS quiz_results (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, score INTEGER, total INTEGER, created_at REAL);
+    CREATE TABLE IF NOT EXISTS challenges (week TEXT PRIMARY KEY, key TEXT, done_at REAL);
 """
 NEW_COLUMNS = {
     "users": [("lang", "TEXT DEFAULT 'en'"), ("theme", "TEXT DEFAULT 'auto'"), ("reduce_motion", "INTEGER DEFAULT 0"),
               ("disabled", "INTEGER DEFAULT 0"), ("access", "TEXT DEFAULT 'owner'"), ("prefs", "TEXT"),
-              ("seasonal", "INTEGER DEFAULT 1"), ("pot_style", "TEXT DEFAULT 'classic'")],
+              ("seasonal", "INTEGER DEFAULT 1"), ("pot_style", "TEXT DEFAULT 'classic'"), ("minty_acc", "TEXT DEFAULT 'none'")],
     "support_messages": [("user_id", "INTEGER"), ("updated_at", "TEXT"), ("chat", "TEXT")],
 }
 
@@ -413,7 +416,7 @@ def current_user():
     if uid is None:
         return None
     with lock:   # one database connection is shared by the request threads
-        return db.execute("SELECT id, name, username, role, lang, theme, reduce_motion, access, prefs, seasonal, pot_style "
+        return db.execute("SELECT id, name, username, role, lang, theme, reduce_motion, access, prefs, seasonal, pot_style, minty_acc "
                           "FROM users WHERE id = ? AND NOT disabled", (uid,)).fetchone()
 
 
@@ -453,7 +456,7 @@ def owner_required(view):
 
 def _user_json(u):
     keys = u.keys()
-    extra = {k: u[k] for k in ("lang", "theme", "access", "pot_style") if k in keys}
+    extra = {k: u[k] for k in ("lang", "theme", "access", "pot_style", "minty_acc") if k in keys}
     if "reduce_motion" in keys:
         extra.update(reduce_motion=bool(u["reduce_motion"]), seasonal=bool(u["seasonal"]), prefs=user_prefs(u["prefs"]))
     return {"id": u["id"], "name": u["name"], "username": u["username"], "role": u["role"], **extra}
@@ -718,6 +721,7 @@ def reset():
         db.execute("DELETE FROM events")
         # Badges, alert history and the simulator's saved state were all built from those readings.
         db.execute("DELETE FROM achievements")
+        db.execute("DELETE FROM challenges")
         db.execute("DELETE FROM settings WHERE key IN ('alert_state', 'sim_state', 'care_push_day')")
         db.commit()
         live.update(last_watered=None, reading=None, eval=None, received=0.0, device_id=None, via=None)
@@ -753,8 +757,8 @@ def not_found(err):
 
 
 # The upgrade's features live in their own files; each gets this module to reach the database and accounts.
-import assistant, garden, helpdesk, accounts, practical  # noqa: E402,E401
-for _mod in (assistant, garden, helpdesk, accounts, practical):
+import assistant, garden, helpdesk, accounts, practical, explore  # noqa: E402,E401
+for _mod in (assistant, garden, helpdesk, accounts, practical, explore):
     app.register_blueprint(_mod.make_api(sys.modules[__name__]))
 
 

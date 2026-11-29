@@ -137,7 +137,8 @@ def make_api(core):
     # ---- achievements -------------------------------------------------------------
     def badges():
         with lock:   # the cache is only used while no readings were added or cleared
-            key = db.execute("SELECT (SELECT COUNT(*) FROM readings), (SELECT COUNT(*) FROM achievements)").fetchone()[:]
+            key = db.execute("SELECT (SELECT COUNT(*) FROM readings), (SELECT COUNT(*) FROM achievements), "
+                             "(SELECT COUNT(*) FROM quiz_results), (SELECT COUNT(*) FROM challenges)").fetchone()[:]
         if time.time() - badge_cache["t"] < 20 and badge_cache["data"] and badge_cache.get("key") == key:
             return badge_cache["data"]
         with lock:
@@ -150,7 +151,8 @@ def make_api(core):
             db.commit()
         data = [{"key": k, "icon": ic, "earned": k in stored, "earned_at": stored.get(k)} for k, ic in insights.BADGES]
         with lock:
-            key = db.execute("SELECT (SELECT COUNT(*) FROM readings), (SELECT COUNT(*) FROM achievements)").fetchone()[:]
+            key = db.execute("SELECT (SELECT COUNT(*) FROM readings), (SELECT COUNT(*) FROM achievements), "
+                             "(SELECT COUNT(*) FROM quiz_results), (SELECT COUNT(*) FROM challenges)").fetchone()[:]
         badge_cache.update(t=time.time(), data=data, key=key)
         return data
 

@@ -168,7 +168,7 @@ BADGES = [
     ("first_watering", "drop"), ("first_reading", "leaf"), ("readings_1000", "chart"),
     ("happy_7", "sun"), ("perfect_day", "check"), ("heat_wave", "thermo"), ("cold_snap", "cloud"),
     ("rescuer", "shield"), ("night_owl", "moon"), ("chatterbox", "chat"), ("diarist", "book"),
-    ("week_one", "calendar"),
+    ("week_one", "calendar"), ("quiz_master", "star"), ("challenger", "trophy"),
 ]
 
 
@@ -221,6 +221,12 @@ def compute_badges(db):
     d = db.execute("SELECT created_at FROM diary_entries ORDER BY id LIMIT 1").fetchone()
     if d:
         earned["diarist"] = d["created_at"]
+    q = db.execute("SELECT created_at FROM quiz_results WHERE score = total ORDER BY id LIMIT 1").fetchone()
+    if q:
+        earned["quiz_master"] = q["created_at"]
+    c = db.execute("SELECT done_at FROM challenges ORDER BY done_at LIMIT 1").fetchone()
+    if c:
+        earned["challenger"] = c["done_at"]
     return earned
 
 

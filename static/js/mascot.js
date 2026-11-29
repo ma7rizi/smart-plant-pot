@@ -61,6 +61,41 @@
     }
   }
 
+  // Accessories, unlocked with badges. Drawn over the head, after the face.
+  function accessory(svg, acc) {
+    svg.querySelectorAll('.mx-acc').forEach(n => n.remove());
+    if (!acc || acc === 'none') return;
+    const g = el('g', { class: 'mx-acc' }, svg.querySelector('.mx-body'));
+    if (acc === 'cap') {
+      el('path', { d: 'M34 42 C36 22 84 22 86 42 Z', fill: '#e2463c' }, g);
+      el('path', { d: 'M84 40 C96 40 104 44 104 47 C96 47 88 46 82 44 Z', fill: '#b8302a' }, g);
+      el('circle', { cx: 60, cy: 25, r: 3, fill: '#b8302a' }, g);
+    } else if (acc === 'glasses') {
+      el('rect', { x: 37, y: 58, width: 20, height: 14, rx: 5, fill: 'rgba(10,10,30,.55)', stroke: '#1d1d2b', 'stroke-width': 2.5 }, g);
+      el('rect', { x: 63, y: 58, width: 20, height: 14, rx: 5, fill: 'rgba(10,10,30,.55)', stroke: '#1d1d2b', 'stroke-width': 2.5 }, g);
+      el('path', { d: 'M57 64 h6 M37 62 l-6 -2 M83 62 l6 -2', stroke: '#1d1d2b', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, g);
+      el('path', { d: 'M41 61 l5 0', stroke: 'rgba(255,255,255,.6)', 'stroke-width': 2, 'stroke-linecap': 'round' }, g);
+    } else if (acc === 'flower') {
+      const c = [86, 36];
+      [0, 72, 144, 216, 288].forEach(a => {
+        const r = a * Math.PI / 180;
+        el('circle', { cx: c[0] + Math.cos(r) * 6, cy: c[1] + Math.sin(r) * 6, r: 5, fill: '#ff8fb1' }, g);
+      });
+      el('circle', { cx: c[0], cy: c[1], r: 4, fill: '#ffd34d' }, g);
+    } else if (acc === 'massar') {
+      // the Omani massar: a wrapped turban in purple, red and white
+      el('path', { d: 'M32 44 C30 24 90 24 88 44 C78 38 42 38 32 44 Z', fill: '#6d3fa0' }, g);
+      el('path', { d: 'M34 40 C46 33 74 33 86 40', fill: 'none', stroke: '#d8324c', 'stroke-width': 3.5 }, g);
+      el('path', { d: 'M38 33 C50 27 70 27 82 33', fill: 'none', stroke: '#f3e9ff', 'stroke-width': 2.2, 'stroke-dasharray': '4 3' }, g);
+      el('path', { d: 'M78 32 C86 26 92 30 90 36 C88 32 84 31 80 34 Z', fill: '#d8324c' }, g);
+    } else if (acc === 'grad') {
+      el('path', { d: 'M40 36 C40 28 80 28 80 36 L80 42 C70 38 50 38 40 42 Z', fill: '#1d2533' }, g);
+      el('path', { d: 'M60 18 L94 29 L60 40 L26 29 Z', fill: '#2b3547' }, g);
+      el('path', { d: 'M60 29 L90 32 L90 44', fill: 'none', stroke: '#ffd34d', 'stroke-width': 2 }, g);
+      el('circle', { cx: 90, cy: 46, r: 3, fill: '#ffd34d' }, g);
+    }
+  }
+
   function draw(svg, mood) {
     const look = LOOKS[mood] || LOOKS.neutral;
     const [hi, lo] = TINTS[look[3]];
@@ -99,8 +134,9 @@
     el('circle', { cx: 38, cy: 88, r: 4, fill: '#ff8aa3', opacity: 0.35 }, body);
     el('circle', { cx: 82, cy: 88, r: 4, fill: '#ff8aa3', opacity: 0.35 }, body);
     host.appendChild(svg);
-    let mood = opts.mood || 'happy';
+    let mood = opts.mood || 'happy', acc = opts.acc || 'none';
     draw(svg, mood);
+    accessory(svg, acc);
 
     function burst(char, n = 6) {   // little floating hearts, drops or notes
       if (document.documentElement.classList.contains('reduce-motion')) return;
@@ -119,11 +155,12 @@
     }
     return {
       el: svg,
-      setMood(m) { if (m && m !== mood) { mood = m; draw(svg, m); play('mx-pop', 500); } },
+      setMood(m) { if (m && m !== mood) { mood = m; draw(svg, m); accessory(svg, acc); play('mx-pop', 500); } },
+      setAcc(a) { acc = a || 'none'; accessory(svg, acc); play('mx-pop', 500); },
       mood: () => mood,
       // A short expression change and animation; the plant's real mood comes back after it.
       react(kind) {
-        const showFor = (m, ms) => { draw(svg, m); setTimeout(() => draw(svg, mood), ms); };
+        const showFor = (m, ms) => { draw(svg, m); accessory(svg, acc); setTimeout(() => { draw(svg, mood); accessory(svg, acc); }, ms); };
         if (kind === 'love') { showFor('love', 1800); burst('💚'); play('mx-jump'); }
         else if (kind === 'water') { burst('💧', 7); play('mx-jump'); if (mood !== 'drowning') showFor('happy', 1600); }
         else if (kind === 'sun') { burst('✨', 5); showFor(mood === 'hot' || mood === 'dazzled' ? 'dazzled' : 'happy', 1600); play('mx-pop', 500); }
@@ -135,12 +172,12 @@
   }
 
   // A still picture of one expression (for the sticker pack), as a PNG data URL.
-  function sticker(mood, size = 512) {
+  function sticker(mood, size = 512, acc = 'none') {
     return new Promise(resolve => {
       const box = document.createElement('div');
       box.style.cssText = 'position:fixed;left:-9999px;top:0;';
       document.body.appendChild(box);
-      const m = create(box, { mood });
+      const m = create(box, { mood, acc });
       const svg = m.el.cloneNode(true);
       svg.setAttribute('width', size); svg.setAttribute('height', size * 140 / 120);
       svg.querySelectorAll('.mx-shadow').forEach(n => n.remove());   // a sticker has no floor
@@ -162,5 +199,5 @@
     });
   }
 
-  window.Mascot = { create, sticker, moods: Object.keys(LOOKS) };
+  window.Mascot = { create, sticker, moods: Object.keys(LOOKS), accessories: ['none', 'cap', 'glasses', 'flower', 'massar', 'grad'] };
 })();

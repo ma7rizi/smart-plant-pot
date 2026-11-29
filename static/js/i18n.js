@@ -148,8 +148,9 @@
     'lib.noFaces': 'In its ideal range the pot stays HAPPY.', 'lib.use': 'Grow this plant', 'lib.switched': 'Now growing {n}',
 
     // report
-    'report.open': 'Weekly report', 'report.title': 'Weekly report', 'report.sub': 'The last 7 days at a glance. Print it, or save it as PDF from the print window.',
-    'report.print': 'Print / save PDF', 'report.for': 'Weekly report: {n}', 'report.range': '{a} to {b} · {n} readings',
+    'report.open': 'Plant report', 'report.title': 'Plant report', 'report.sub': 'The last week or month at a glance. Print it, or save it as PDF from the print window.',
+    'report.week': 'Last 7 days', 'report.month': 'Last 30 days',
+    'report.print': 'Print / save PDF', 'report.for': 'Plant report: {n}', 'report.range': '{a} to {b} · {n} readings',
     'report.health': 'Health score per day', 'report.averages': 'Averages', 'report.min': 'Min', 'report.avg': 'Average', 'report.max': 'Max',
     'report.faces': 'Time in each face', 'report.more': 'Waterings and badges', 'report.waterings': 'Watered {n} time(s).',
     'report.badges': 'Badges earned: {list}.', 'report.noBadges': 'No new badges this week.', 'report.days': 'Day by day', 'report.date': 'Date',
@@ -437,8 +438,9 @@
     'lib.current': 'نزرعها الآن', 'lib.ideal': 'المثالي', 'lib.ok': 'تتحمّل', 'lib.tips': 'نصائح العناية', 'lib.faces': 'الوجوه التي تظهر غالباً على الأصيص',
     'lib.noFaces': 'في مداها المثالي يبقى الأصيص سعيداً.', 'lib.use': 'ازرع هذه النبتة', 'lib.switched': 'الآن نزرع {n}',
 
-    'report.open': 'التقرير الأسبوعي', 'report.title': 'التقرير الأسبوعي', 'report.sub': 'آخر 7 أيام بنظرة سريعة. اطبعه أو احفظه PDF من نافذة الطباعة.',
-    'report.print': 'طباعة / حفظ PDF', 'report.for': 'التقرير الأسبوعي: {n}', 'report.range': '{a} إلى {b} · {n} قراءة',
+    'report.open': 'تقرير النبتة', 'report.title': 'تقرير النبتة', 'report.sub': 'آخر أسبوع أو شهر بنظرة سريعة. اطبعه أو احفظه PDF من نافذة الطباعة.',
+    'report.week': 'آخر 7 أيام', 'report.month': 'آخر 30 يوماً',
+    'report.print': 'طباعة / حفظ PDF', 'report.for': 'تقرير النبتة: {n}', 'report.range': '{a} إلى {b} · {n} قراءة',
     'report.health': 'نقاط الصحة يومياً', 'report.averages': 'المتوسطات', 'report.min': 'الأدنى', 'report.avg': 'المتوسط', 'report.max': 'الأعلى',
     'report.faces': 'الوقت في كل وجه', 'report.more': 'السقي والأوسمة', 'report.waterings': 'تم السقي {n} مرة.',
     'report.badges': 'الأوسمة المكتسبة: {list}.', 'report.noBadges': 'لا أوسمة جديدة هذا الأسبوع.', 'report.days': 'يوماً بيوم', 'report.date': 'التاريخ',
@@ -609,7 +611,9 @@
   }
   // Western digits in Arabic too, so the sensor numbers read the same as on the pot's screen.
   const locale = () => lang === 'ar' ? 'ar-OM-u-nu-latn' : 'en-GB';
-  window.I18N = { t, apply, set, lang: () => lang, locale, onChange: fn => listeners.push(fn), keys: () => Object.keys(EN), dict: DICT };
+  // Longer page content (i18n-content.js) is added to the same two dictionaries.
+  const add = (en, ar) => { Object.assign(EN, en); Object.assign(AR, ar); apply(); };
+  window.I18N = { t, apply, set, add, lang: () => lang, locale, onChange: fn => listeners.push(fn), keys: () => Object.keys(EN), dict: DICT };
   document.addEventListener('DOMContentLoaded', () => apply());
   apply();
 })();

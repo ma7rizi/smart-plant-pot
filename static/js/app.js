@@ -146,6 +146,22 @@
     }
   }
 
+  // How the plant in the scene looks for a reading and its evaluation (also used by the big-screen page).
+  function sceneParams(r, e) {
+    const hour = +r.ts.slice(11, 13) + +r.ts.slice(14, 16) / 60;
+    const lack = (k, dir) => e.levels[k].dir === dir ? 1 - e.levels[k].score / 100 : 0;
+    const droop = Math.max(lack('soil', 'low') * 1.05, lack('temp', 'high') * 0.7, lack('temp', 'low') * 0.5,
+      lack('soil', 'high') * 0.4, lack('light', 'low') * 0.45, e.night ? 0.1 : 0);
+    const st = STATE[e.mood === 'sleeping' ? 'sleeping' : e.state];
+    return {
+      vitality: clamp((e.score - 12) / 82), droop: clamp(droop), hour, moist: r.soil / 100,
+      bright: e.night ? 1 : clamp(Math.log10(Math.max(r.light, 1) / 40) / Math.log10(6000 / 40)),
+      mood: e.mood, color: st.color, heat: lack('temp', 'high'), frost: lack('temp', 'low'),
+    };
+  }
+  S.sceneParams = sceneParams;
+  S.STATE = STATE;
+
   function render(d) {
     serverNow = d.now;
     lastD = d; S.live = d;
@@ -222,15 +238,7 @@
     Oled.render($('#oledScreen'), potFace, d.via === 'usb' ? 'NO WIFI' : '', Oled.bottomLine(r));
 
     // plant scene
-    const hour = +r.ts.slice(11, 13) + +r.ts.slice(14, 16) / 60;
-    const lack = (k, dir) => e.levels[k].dir === dir ? 1 - e.levels[k].score / 100 : 0;
-    const droop = Math.max(lack('soil', 'low') * 1.05, lack('temp', 'high') * 0.7, lack('temp', 'low') * 0.5,
-      lack('soil', 'high') * 0.4, lack('light', 'low') * 0.45, e.night ? 0.1 : 0);
-    scene.set({
-      vitality: clamp((e.score - 12) / 82), droop: clamp(droop), hour, moist: r.soil / 100,
-      bright: e.night ? 1 : clamp(Math.log10(Math.max(r.light, 1) / 40) / Math.log10(6000 / 40)),
-      mood: e.mood, color: st.color, heat: lack('temp', 'high'), frost: lack('temp', 'low'),
-    });
+    scene.set(sceneParams(r, e));
     // Back to HAPPY after being unhappy: celebrate.
     if (prevKey && prevKey !== 'healthy' && prevKey !== 'sleeping' && key === 'healthy' && e.mood === 'happy' && prevMood !== 'happy') {
       UI.confetti(); scene.celebrate();
@@ -618,8 +626,9 @@
   renderAbout();
 
   // ---- pages ----------------------------------------------------------------
-  const PUBLIC = ['about', 'help'];
-  const PAGES = ['dashboard', 'history', 'ask', 'plant', 'library', 'report', 'help', 'about', 'settings', 'setup'];
+  const PUBLIC = ['about', 'help', 'story', 'glossary', 'oman'];   // readable without an account
+  const PAGES = ['dashboard', 'history', 'ask', 'plant', 'library', 'report', 'help', 'about', 'settings', 'setup',
+    'explore', 'lab', 'quiz', 'story', 'oman', 'glossary', 'defense', 'pots', 'tv'];
   function route() {
     const hash = location.hash.slice(1);
     let [page, sub] = hash.split('/');
@@ -634,7 +643,8 @@
     $('#landing').hidden = page !== 'landing';
     $$('.page').forEach(p => { p.hidden = p.id !== 'page-' + page; });
     $$('#tabs a').forEach(a => {
-      const on = a.dataset.page === page || (page === 'library' || page === 'report') && a.dataset.page === 'plant';
+      const EXPLORE = ['lab', 'quiz', 'story', 'oman', 'glossary', 'defense', 'pots', 'tv'];
+      const on = a.dataset.page === page || (page === 'library' || page === 'report') && a.dataset.page === 'plant' || EXPLORE.includes(page) && a.dataset.page === 'explore';
       a.classList.toggle('on', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });

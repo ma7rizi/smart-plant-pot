@@ -34,6 +34,7 @@
       <a href="#history" data-page="history"><span data-ic="chart"></span><span data-i18n="nav.history"></span></a>
       <a href="#ask" data-page="ask" id="askTab"><span data-ic="chat"></span><span data-i18n="nav.ask"></span></a>
       <a href="#plant" data-page="plant"><span data-ic="pot"></span><span data-i18n="nav.plant"></span></a>
+      <a href="#explore" data-page="explore"><span data-ic="sparkle"></span><span data-i18n="nav.explore"></span></a>
       <a href="#help" data-page="help"><span data-ic="help"></span><span data-i18n="nav.help"></span></a>
       <a href="#admin" data-page="admin" id="adminTab" hidden><span data-ic="shield"></span><span data-i18n="nav.admin"></span></a>
     </nav>
@@ -203,6 +204,13 @@
       </div>
       </div>
 
+      <div class="card pad challenge" id="challengeCard" hidden>
+        <h2><span data-ic="trophy"></span><span data-i18n="ch.title"></span><span class="push-end caption" id="chEnds"></span></h2>
+        <p id="chText"></p>
+        <div class="ch-bar" role="progressbar" aria-valuemin="0" id="chBar"><i></i></div>
+        <p class="caption" id="chProgress"></p>
+      </div>
+
       <div class="grid2">
         <div class="card pad">
           <h2><span data-ic="leaf"></span><span data-i18n="dash.needs"></span></h2>
@@ -254,6 +262,10 @@
       <div class="charts" id="charts"></div>
       <div class="card pad" id="tableWrap" hidden>
         <div class="table-scroll"><table id="histTable"></table></div>
+      </div>
+      <div class="card pad compare" id="compareCard">
+        <h2><span data-ic="chart"></span><span data-i18n="cmp.title"></span><span class="push-end caption" id="cmpRange"></span></h2>
+        <div class="compare-grid" id="compare"></div>
       </div>
       <div class="card pad calendar-card">
         <h2><span data-ic="calendar"></span><span data-i18n="cal.title"></span><span class="push-end cal-legend"><span data-i18n="cal.less"></span><i data-q="0"></i><i data-q="1"></i><i data-q="2"></i><i data-q="3"></i><i data-q="4"></i><span data-i18n="cal.more"></span></span></h2>
@@ -336,6 +348,11 @@
           <ol class="timeline" id="timeline"></ol>
         </div>
         <div class="card pad">
+          <h2><span data-ic="star"></span><span data-i18n="acc.title"></span></h2>
+          <p class="caption" data-i18n="acc.sub"></p>
+          <div class="acc-wrap"><div class="acc-preview" id="accPreview"></div><div class="accs" id="accs"></div></div>
+        </div>
+        <div class="card pad">
           <h2><span data-ic="sparkle"></span><span data-i18n="sticker.title"></span></h2>
           <p class="caption" data-i18n="sticker.sub"></p>
           <div class="stickers" id="stickers"></div>
@@ -368,7 +385,8 @@
     <section class="page" id="page-report" hidden>
       <div class="page-head no-print">
         <div><h1 data-i18n="report.title"></h1><p class="subline" data-i18n="report.sub"></p></div>
-        <button class="btn primary" type="button" id="printBtn"><span data-ic="print"></span><span data-i18n="report.print"></span></button>
+        <div class="filters"><div class="seg" id="reportSeg"><button type="button" class="on" data-d="7" data-i18n="report.week"></button><button type="button" data-d="30" data-i18n="report.month"></button></div>
+        <button class="btn primary" type="button" id="printBtn"><span data-ic="print"></span><span data-i18n="report.print"></span></button></div>
       </div>
       <article class="report card pad" id="report"></article>
     </section>
@@ -570,6 +588,97 @@
       </div>
     </section>
 
+    <!-- ================= EXPLORE (hub) ================= -->
+    <section class="page" id="page-explore" hidden>
+      <div class="page-head"><div><h1 data-i18n="ex.title"></h1><p class="subline" data-i18n="ex.sub"></p></div></div>
+      <h2 class="section" data-i18n="ex.play"></h2>
+      <div class="explore-grid" id="exPlay"></div>
+      <h2 class="section" data-i18n="ex.learn"></h2>
+      <div class="explore-grid" id="exLearn"></div>
+      <h2 class="section" data-i18n="ex.tools"></h2>
+      <div class="explore-grid" id="exTools"></div>
+    </section>
+
+    <!-- ================= WHAT IF? LAB ================= -->
+    <section class="page" id="page-lab" hidden>
+      <div class="page-head"><div><h1 data-i18n="lab.title"></h1><p class="subline" data-i18n="lab.sub"></p></div></div>
+      <div class="lab">
+        <div class="card pad lab-controls">
+          <div class="field"><label for="labProfile" data-i18n="nav.profile"></label><select id="labProfile"></select></div>
+          <div class="sliders" id="labSliders"></div>
+          <div class="row-btns"><button class="btn small" type="button" id="labNow" data-i18n="lab.useNow"></button>
+            <button class="btn small ghost" type="button" id="labRandom" data-i18n="lab.random"></button></div>
+          <p class="caption" data-i18n="lab.note"></p>
+        </div>
+        <div class="card pad lab-result" aria-live="polite">
+          <div class="lab-top"><div class="lab-mascot" id="labMascot"></div>
+            <div><span class="state-pill" id="labState"></span><h2 id="labHead"></h2><p class="subline" id="labSub"></p></div></div>
+          <div class="hero-row">
+            <div class="ring small-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="50"/><circle class="ring-fg" id="labRing" cx="60" cy="60" r="50" transform="rotate(-90 60 60)"/></svg>
+              <div class="ring-num"><b id="labScore">--</b><span data-i18n="dash.health"></span></div></div>
+            <span class="oled"><canvas id="labOled" width="128" height="64" data-i18n-attr="aria-label:dash.potScreen"></canvas></span>
+          </div>
+          <p class="lab-why" id="labWhy"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= QUIZ ================= -->
+    <section class="page" id="page-quiz" hidden>
+      <div class="page-head"><div><h1 data-i18n="quiz.title"></h1><p class="subline" data-i18n="quiz.sub"></p></div></div>
+      <div class="card pad quiz" id="quiz" aria-live="polite"></div>
+    </section>
+
+    <!-- ================= HOW WE BUILT SPROUT ================= -->
+    <section class="page" id="page-story" hidden>
+      <div class="about-hero"><span class="eyebrow" data-i18n="story.eyebrow"></span><h1 data-i18n="story.title"></h1><p class="lead" data-i18n="story.lead"></p></div>
+      <ol class="story" id="story"></ol>
+      <h2 class="section" data-i18n="story.wiring"></h2>
+      <div class="card pad"><div class="table-scroll"><table id="wiring"></table></div></div>
+    </section>
+
+    <!-- ================= PLANTS FOR OMAN ================= -->
+    <section class="page" id="page-oman" hidden>
+      <div class="page-head"><div><h1 data-i18n="oman.title"></h1><p class="subline" data-i18n="oman.sub"></p></div></div>
+      <div class="card pad oman-tips"><h2><span data-ic="sun"></span><span data-i18n="oman.tipsTitle"></span></h2><ul id="omanTips"></ul></div>
+      <div class="library" id="omanPlants"></div>
+    </section>
+
+    <!-- ================= GLOSSARY ================= -->
+    <section class="page" id="page-glossary" hidden>
+      <div class="page-head"><div><h1 data-i18n="gl.title"></h1><p class="subline" data-i18n="gl.sub"></p></div></div>
+      <input class="search" id="glSearch" type="search" data-i18n-attr="placeholder:gl.search;aria-label:gl.search">
+      <dl class="glossary" id="glossary"></dl>
+    </section>
+
+    <!-- ================= DEFENSE Q&A ================= -->
+    <section class="page" id="page-defense" hidden>
+      <div class="page-head"><div><h1 data-i18n="def.title"></h1><p class="subline" data-i18n="def.sub"></p></div>
+        <button class="btn small" type="button" id="defOpenAll" data-i18n="def.openAll"></button></div>
+      <div class="card pad faq defense" id="defense"></div>
+    </section>
+
+    <!-- ================= MY POTS ================= -->
+    <section class="page" id="page-pots" hidden>
+      <div class="page-head"><div><h1 data-i18n="pots.title"></h1><p class="subline" data-i18n="pots.sub"></p></div>
+        <a class="btn small" href="#setup" data-i18n="setup.open"></a></div>
+      <div class="pots" id="pots"></div>
+    </section>
+
+    <!-- ================= BIG SCREEN ================= -->
+    <section class="page" id="page-tv" hidden>
+      <div class="tv">
+        <div class="tv-scene"><canvas id="tvScene" role="img" data-i18n-attr="aria-label:dash.sceneAria"></canvas></div>
+        <div class="tv-info">
+          <div class="tv-top"><div class="tv-mascot" id="tvMascot"></div><div><p class="tv-name" id="tvName"></p><h1 id="tvHead"></h1><p id="tvSub"></p></div></div>
+          <div class="tv-score"><b id="tvScore">--</b><span data-i18n="dash.health"></span></div>
+          <div class="tv-grid" id="tvGrid"></div>
+          <p class="tv-foot"><span id="tvClock"></span> · <span id="tvSeen"></span></p>
+        </div>
+        <div class="tv-buttons"><button class="btn small" type="button" id="tvFull" data-i18n="tv.full"></button><a class="btn small ghost" href="#dashboard" data-i18n="tv.exit"></a></div>
+      </div>
+    </section>
+
     <!-- ================= NEW POT SETUP ================= -->
     <section class="page" id="page-setup" hidden>
       <div class="page-head"><div><h1 data-i18n="setup.title"></h1><p class="subline" data-i18n="setup.sub"></p></div></div>
@@ -656,5 +765,7 @@ const char* API_KEY    = "…";</pre>
   <script src="js/practical.js"></script>
   <script src="js/mascot.js"></script>
   <script src="js/buddy.js"></script>
+  <script src="js/i18n-content.js"></script>
+  <script src="js/explore.js"></script>
 </body>
 </html>

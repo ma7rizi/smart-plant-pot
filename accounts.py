@@ -10,11 +10,14 @@ import time
 from flask import Blueprint, jsonify, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import insights
 import lang
 from webutil import body, check_origin, clean, limited, too_many
 
 THEMES = ("auto", "light", "dark")
 POT_STYLES = ("classic", "terracotta", "concrete", "glazed")
+# Minty's accessories and how many badges unlock each one
+MINTY_ACC = {"none": 0, "cap": 1, "glasses": 3, "flower": 5, "massar": 7, "grad": 9}
 TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 
 
@@ -38,6 +41,17 @@ def make_api(core):
                 if d[key] not in allowed:
                     errors[key] = "Choose one of the options."
                 sets.append(f"{key} = ?"); args.append(d[key])
+        if "minty_acc" in d:
+            if d["minty_acc"] not in MINTY_ACC:
+                errors["minty_acc"] = "Unknown accessory."
+            else:
+                with lock:
+                    # Badges already stored plus any the data earns now (the same rule as the badges page).
+                    stored = {r[0] for r in db.execute("SELECT key FROM achievements")}
+                    earned = len(stored | set(insights.compute_badges(db)))
+                if earned < MINTY_ACC[d["minty_acc"]]:
+                    errors["minty_acc"] = f"Earn {MINTY_ACC[d['minty_acc']]} badges to unlock this."
+            sets.append("minty_acc = ?"); args.append(d["minty_acc"])
         for key in ("reduce_motion", "seasonal"):
             if key in d:
                 sets.append(f"{key} = ?"); args.append(1 if d[key] else 0)

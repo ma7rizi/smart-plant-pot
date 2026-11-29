@@ -197,8 +197,9 @@
   });
 
   // ---- weekly report (printable; the browser saves it as PDF) ------------------------------
+  let reportDays = 7;
   async function loadReport() {
-    const d = await api('/api/report?days=7');
+    const d = await api('/api/report?days=' + reportDays);
     const el = $('#report');
     if (d.empty) { el.innerHTML = `<p class="caption">${esc(t('empty.noReadings'))}</p>`; return; }
     const keys = ['soil', 'temp', 'humidity', 'light'];
@@ -223,6 +224,12 @@
     Charts.lineChart($('#repChart'), { points: d.series.map(p => ({ ts: p.date + 'T12:00', v: p.score })), color: '#34d399', unit: '/ 100', dec: 0, min: 0, max: 100, multiDay: true, labels: { empty: t('hist.empty') }, title: t('report.health') });
   }
   $('#printBtn').addEventListener('click', () => window.print());
+  $('#reportSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    reportDays = +b.dataset.d;
+    $('#reportSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    loadReport().catch(err => toast(err.message, '', 'bad'));
+  });
 
   // ---- wiring ------------------------------------------------------------------
   document.addEventListener('sprout:user', () => {
