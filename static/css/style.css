@@ -1071,3 +1071,5 @@ body.tv-mode main { padding: 0; max-width: none; }
   .lab-top { flex-direction: column; text-align: center; }
   .explore-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.boot-fail { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; z-index: 100; }
+.boot-fail p { max-width: 420px; font-size: 17px; margin: 0; }

@@ -374,6 +374,7 @@
     let user = null;
     try { user = (await api('/api/session')).user; } catch (err) { user = null; }
     document.body.classList.remove('checking');
+    const fail = document.querySelector('.boot-fail'); if (fail) fail.remove();
     if (!user) {
       document.body.classList.add('signed-out');
       S.user = null;

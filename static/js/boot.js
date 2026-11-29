@@ -12,3 +12,24 @@
   root.dataset.themeChoice = s.theme || 'auto';
   if (s.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('reduce-motion');
 })();
+
+// Safety net: if the app has not started after 12 seconds (no internet, the server restarting,
+// or a script that failed to load), never leave a blank page: say so and offer to try again.
+(function () {
+  setTimeout(() => {
+    const body = document.body;
+    if (!body || !body.classList.contains('checking')) return;
+    const ar = document.documentElement.lang === 'ar';
+    const box = document.createElement('div');
+    box.className = 'boot-fail';
+    box.setAttribute('role', 'alert');
+    const p = document.createElement('p');
+    p.textContent = ar ? 'تعذّر تحميل الموقع. قد يكون الخادم يُعاد تشغيله أو الاتصال ضعيفًا.' : "Sprout didn't load. The server may be restarting or the connection is weak.";
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn primary';
+    b.textContent = ar ? 'حاول مرة أخرى' : 'Try again';
+    b.addEventListener('click', () => location.reload());
+    box.append(p, b);
+    body.appendChild(box);
+  }, 12000);
+})();
