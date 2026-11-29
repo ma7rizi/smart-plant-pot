@@ -155,6 +155,10 @@ pip install pytest
 python -m pytest tests
 ```
 
+### Run it online in one click (GitHub Codespaces)
+
+Open the repository's **Code** button, then **Codespaces**, then **Create codespace on New-update** (or use a link like `https://codespaces.new/<owner>/<repo>?ref=New-update`). GitHub installs everything and starts Sprout with the simulator; the site opens on port 5000. Sign in with **`admin`** / **`admin123`**.
+
 ### Use the real pot
 
 | Connection | Command | Windows shortcut |
