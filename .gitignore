@@ -16,3 +16,9 @@ venv/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Diary photos uploaded on the server
+uploads/
+
+# Test caches
+.pytest_cache/

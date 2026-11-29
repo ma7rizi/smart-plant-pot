@@ -40,10 +40,10 @@
   ];
 
   // ---- face on the pot's screen --------------------------------------
-  function drawFace(ctx, cx, cy, w, h, mood, t, color) {
+  function drawFace(ctx, cx, cy, w, h, mood, t, color, forceBlink) {
     const u = h / 10;
     const ex = w * 0.2, ey = cy - u * 1.1, my = cy + u * 2.1;
-    const blink = (t % 4.3) < 0.13;
+    const blink = forceBlink || (t % 4.3) < 0.13;
     ctx.save();
     if (mood === 'cold') ctx.translate(Math.sin(t * 42) * u * 0.14, 0);
     ctx.strokeStyle = ctx.fillStyle = color;
@@ -123,15 +123,26 @@
     ctx.restore();
   }
 
+  // Pot styles: they only change how the pot is drawn. [left, light, right] of the body, then the rim.
+  const POTS = {
+    classic: [['#d9d3c6', '#f8f4ea', '#bdb5a6'], ['#e4ded1', '#fffdf6', '#c8c0b1']],
+    terracotta: [['#a9532f', '#d9804f', '#8a3f22'], ['#b85d36', '#e3905d', '#99472a']],
+    concrete: [['#8d9296', '#c3c7ca', '#7b8085'], ['#9a9fa3', '#d0d4d6', '#868b90']],
+    glazed: [['#1f5aa0', '#4f93d8', '#17467f'], ['#2766b0', '#63a6e6', '#1c5394']],
+  };
+  const reduced = () => document.documentElement.classList.contains('reduce-motion');
+
   // ---- the scene ------------------------------------------------------
   function createScene(canvas, initial = {}) {
     const ctx = canvas.getContext('2d');
     const T = Object.assign({ vitality: 1, droop: 0, hour: 10, bright: 1, moist: 0.6 }, initial);
     const S = Object.assign({}, T);
     let mood = initial.mood || 'happy', color = initial.color || '#34d399';
-    let W = 0, H = 0, t = 0, last = 0;
-    const drops = [], sparks = [];
-    let pour = 0, started = false;
+    let prevMood = mood, prevColor = color, fade = 1;   // face changes fade over instead of switching hard
+    let W = 0, H = 0, t = 0, last = 0, lastDraw = 0;
+    const drops = [], sparks = [], flakes = [];
+    let pour = 0, started = false, wig = 0, perkX = 0, perkV = 0, potStyle = initial.potStyle || 'classic';
+    let heat = 0, frost = 0;
     const stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * 0.62, r: Math.random() * 1.2 + 0.3, p: Math.random() * 6 }));
     const flies = Array.from({ length: 7 }, (_, i) => ({ a: Math.random() * 6, b: Math.random() * 6, s: 0.25 + Math.random() * 0.3, i }));
     const clouds = Array.from({ length: 4 }, (_, i) => ({ x: Math.random(), y: 0.1 + Math.random() * 0.3, s: 0.6 + Math.random() * 0.7, v: 0.004 + Math.random() * 0.005 }));
@@ -218,7 +229,14 @@
     }
 
     function plant() {
-      const v = S.vitality, d = S.droop;
+      const v = S.vitality, d = clamp(S.droop - perkX * 0.35);
+      // idle breathing, the tap wiggle and the springy perk-up after watering
+      const breathe = reduced() ? 0 : Math.sin(t * 1.6) * 0.012;
+      ctx.save();
+      ctx.translate(0, -194);
+      ctx.rotate(Math.sin(t * 22) * wig * 0.07);
+      ctx.scale(1 - breathe * 0.4, 1 + breathe + perkX * 0.05);
+      ctx.translate(0, 194);
       STEMS.forEach((st, si) => {
         const N = 12, seg = st.len / N * (1 - 0.08 * d);
         const shade = si < 2 ? 0.82 : si < 4 ? 0.93 : 1;
@@ -249,6 +267,7 @@
         const [tx, ty, ta] = pts[N];
         leaf(tx, ty, lerp(ta, Math.cos(ta) < 0 ? -1.5 * Math.PI : Math.PI / 2, d * 0.5), 26, 11 * (1 - 0.4 * d), v, shade);
       });
+      ctx.restore();
     }
 
     function pot() {
@@ -259,8 +278,9 @@
       ctx.fillStyle = rgb(mix([150, 112, 78], [58, 38, 26], S.moist));
       ctx.beginPath(); ctx.ellipse(0, -193, 86, 9, 0, 0, 7); ctx.fill();
       // body
+      const [body, rim] = POTS[potStyle] || POTS.classic;
       const g = ctx.createLinearGradient(-95, 0, 95, 0);
-      g.addColorStop(0, '#d9d3c6'); g.addColorStop(0.35, '#f8f4ea'); g.addColorStop(1, '#bdb5a6');
+      g.addColorStop(0, body[0]); g.addColorStop(0.35, body[1]); g.addColorStop(1, body[2]);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(-90, -184); ctx.lineTo(90, -184); ctx.lineTo(70, -66);
@@ -268,7 +288,7 @@
       ctx.quadraticCurveTo(-67, -52, -70, -66); ctx.closePath(); ctx.fill();
       // rim
       const rg = ctx.createLinearGradient(-100, 0, 100, 0);
-      rg.addColorStop(0, '#e4ded1'); rg.addColorStop(0.35, '#fffdf6'); rg.addColorStop(1, '#c8c0b1');
+      rg.addColorStop(0, rim[0]); rg.addColorStop(0.35, rim[1]); rg.addColorStop(1, rim[2]);
       ctx.fillStyle = rg;
       ctx.beginPath(); ctx.roundRect(-99, -197, 198, 20, 8); ctx.fill();
       ctx.fillStyle = 'rgba(0,0,0,.10)'; ctx.fillRect(-88, -177, 176, 4);
@@ -282,7 +302,12 @@
       ctx.restore();
       ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.roundRect(-52, -160, 104, 74, 12); ctx.stroke();
-      drawFace(ctx, 0, -123, 104, 64, mood, t, color);
+      if (fade < 1) {   // the old face fades out with a blink while the new one fades in
+        ctx.globalAlpha = 1 - fade; drawFace(ctx, 0, -123, 104, 64, prevMood, t, prevColor, true);
+        ctx.globalAlpha = fade;
+      }
+      drawFace(ctx, 0, -123, 104, 64, mood, reduced() ? 1 : t, color, fade < 0.5);
+      ctx.globalAlpha = 1;
       ctx.fillStyle = color; ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 2.4);
       ctx.beginPath(); ctx.arc(0, -72, 2.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
     }
@@ -310,8 +335,28 @@
         }
       }
       ctx.globalAlpha = 1;
+      // heat shimmer when hot: wavy rising air above the table
+      if (heat > 0.05) {
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 7; i++) {
+          const x0 = -240 + i * 80, ph = t * 1.3 + i;
+          ctx.strokeStyle = `rgba(255,170,90,${0.16 * heat})`;
+          ctx.beginPath();
+          for (let y = -60; y > -420; y -= 12) ctx.lineTo(x0 + Math.sin(y * 0.04 + ph * 3) * 7, y - ((t * 40 + i * 30) % 60));
+          ctx.stroke();
+        }
+      }
+      // frost when cold: falling flakes (the icy edges are drawn over the whole canvas in frame())
+      if (frost > 0.05 && !reduced() && Math.random() < dt * 9 * frost) flakes.push({ x: (Math.random() - 0.5) * 520, y: -480, v: 30 + Math.random() * 30, r: 1.5 + Math.random() * 2.2, p: Math.random() * 6 });
+      ctx.fillStyle = 'rgba(230,244,255,.9)';
+      for (let i = flakes.length - 1; i >= 0; i--) {
+        const f = flakes[i]; f.y += f.v * dt; f.x += Math.sin(t + f.p) * 0.4;
+        if (f.y > -54 || frost < 0.05) { flakes.splice(i, 1); continue; }
+        ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       // sparkles when happy
-      if (mood === 'happy' && Math.random() < dt * 3.5) {
+      if (mood === 'happy' && !reduced() && Math.random() < dt * 3.5) {
         sparks.push({ x: (Math.random() - 0.5) * 300, y: -220 - Math.random() * 200, life: 0, r: 2 + Math.random() * 3.5 });
       }
       ctx.fillStyle = '#fffbe0';
@@ -327,7 +372,7 @@
       }
       ctx.globalAlpha = 1;
       // fireflies at night
-      if (night > 0.3) {
+      if (night > 0.3 && !reduced()) {
         for (const f of flies) {
           const x = Math.sin(t * f.s + f.a) * 210 + Math.sin(t * 0.7 + f.i) * 30;
           const y = -250 + Math.cos(t * f.s * 0.8 + f.b) * 130;
@@ -339,15 +384,54 @@
       }
     }
 
+    // Seasonal decorations: bunting in Oman's colours for National Day, a crescent and lantern in Ramadan, gold for Eid.
+    function seasonDeco() {
+      const sea = document.body.dataset.season;
+      if (!sea || canvas.dataset.noSeason != null) return;
+      if (sea === 'national' || sea === 'eid') {
+        const cols = sea === 'national' ? ['#db161b', '#ffffff', '#008000'] : ['#f5c542', '#ffffff', '#34d399'];
+        const n = Math.max(8, Math.round(W / 46)), sag = 18;
+        ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(W / 2, 8 + sag * 2, W, 8); ctx.stroke();
+        for (let i = 0; i < n; i++) {
+          const x = (i + 0.5) * W / n, y = 8 + sag * 2 * (x / W) * (1 - x / W) * 2 + Math.sin(t * 2 + i) * (reduced() ? 0 : 1.2);
+          ctx.fillStyle = cols[i % 3];
+          ctx.beginPath(); ctx.moveTo(x - 12, y); ctx.lineTo(x + 12, y); ctx.lineTo(x, y + 20); ctx.closePath(); ctx.fill();
+        }
+      }
+      if (sea === 'ramadan' || sea === 'eid') {
+        const x = W * 0.84, y = H * 0.17;
+        ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill();
+        ctx.fillStyle = rgb(skyAt(S.hour)[0]); ctx.beginPath(); ctx.arc(x + 8, y - 5, 16, 0, 7); ctx.fill();
+      }
+      if (sea === 'ramadan') {   // a hanging lantern
+        const x = W * 0.14, sw = reduced() ? 0 : Math.sin(t * 1.2) * 0.06;
+        ctx.save(); ctx.translate(x, 0); ctx.rotate(sw);
+        ctx.strokeStyle = 'rgba(255,230,160,.7)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 40); ctx.stroke();
+        const glow = ctx.createRadialGradient(0, 62, 0, 0, 62, 40); glow.addColorStop(0, 'rgba(255,200,90,.55)'); glow.addColorStop(1, 'rgba(255,200,90,0)');
+        ctx.fillStyle = glow; ctx.fillRect(-40, 22, 80, 80);
+        ctx.fillStyle = '#c9952b'; ctx.beginPath(); ctx.moveTo(-10, 44); ctx.lineTo(10, 44); ctx.lineTo(14, 56); ctx.lineTo(10, 80); ctx.lineTo(-10, 80); ctx.lineTo(-14, 56); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffe08a'; ctx.fillRect(-6, 52, 12, 22);
+        ctx.restore();
+      }
+    }
+
     function frame(now) {
       requestAnimationFrame(frame);
-      if (!canvas.offsetParent) return;           // hidden page: skip the work
+      if (!canvas.offsetParent || document.hidden) return;   // hidden page or tab: skip the work
+      if (reduced() && now - lastDraw < 500 && fade >= 1 && !pour && !drops.length) return;   // reduced motion: a calm 2 frames a second
+      lastDraw = now;
       const r = canvas.getBoundingClientRect();
       if (Math.abs(r.width - W) > 0.5 || Math.abs(r.height - H) > 0.5) resize();
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t = now / 1000;
 
       const k = 1 - Math.exp(-dt * 3.2);
       for (const key of ['vitality', 'droop', 'bright', 'moist']) S[key] += (T[key] - S[key]) * k;
+      heat += ((T.heat || 0) - heat) * k; frost += ((T.frost || 0) - frost) * k;
+      fade = Math.min(1, fade + dt / 0.45);
+      wig = Math.max(0, wig - dt * 1.4);
+      perkV += (-26 * perkX - 3.2 * perkV) * dt; perkX += perkV * dt;   // damped spring
+      if (Math.abs(perkX) < 1e-3 && Math.abs(perkV) < 1e-3) perkX = perkV = 0;
       const dh = ((T.hour - S.hour + 36) % 24) - 12;
       S.hour = (S.hour + dh * (1 - Math.exp(-dt * 4)) + 24) % 24;
 
@@ -366,6 +450,12 @@
       // darkness: night, or a dim spot during the day
       const dark = Math.max(night * 0.42, (1 - S.bright) * 0.62 * (1 - night));
       if (dark > 0.01) { ctx.fillStyle = `rgba(4,8,24,${dark})`; ctx.fillRect(0, 0, W, H); }
+      if (frost > 0.05) {   // icy edges
+        const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+        g.addColorStop(0, 'rgba(200,230,255,0)'); g.addColorStop(1, `rgba(214,238,255,${0.45 * frost})`);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      }
+      seasonDeco();
       ctx.save(); ctx.translate(W / 2, H); ctx.scale(s, s);
       screen();
       particles(dt, night);
@@ -375,12 +465,18 @@
 
     return {
       set(p) {
-        for (const key of ['vitality', 'droop', 'hour', 'bright', 'moist']) if (p[key] != null) T[key] = p[key];
-        if (p.mood) mood = p.mood;
+        for (const key of ['vitality', 'droop', 'hour', 'bright', 'moist', 'heat', 'frost']) if (p[key] != null) T[key] = p[key];
+        if (p.mood && p.mood !== mood) {
+          if (started) { prevMood = mood; prevColor = color; fade = 0; }
+          mood = p.mood;
+        }
         if (p.color) color = p.color;
+        if (p.potStyle && POTS[p.potStyle]) potStyle = p.potStyle;
         if (!started) { started = true; Object.assign(S, T); }   // first reading: no tween from the default
       },
-      water() { pour = 1.1; },
+      water() { pour = 1.1; setTimeout(() => { perkV = reduced() ? 0 : 2.6; }, 900); },   // drops fall, then the plant perks up
+      wiggle() { if (!reduced()) wig = 1; },
+      celebrate() { if (!reduced()) { perkV = 2; for (let i = 0; i < 24; i++) sparks.push({ x: (Math.random() - 0.5) * 320, y: -230 - Math.random() * 220, life: Math.random() * 0.3, r: 2.5 + Math.random() * 3.5 }); } },
     };
   }
 

@@ -1,0 +1,15 @@
+// GitHub Codespaces: opens the project with Python ready, installs the packages and
+// starts Sprout with the simulator, then opens the site in the browser (port 5000).
+{
+  "name": "Sprout · Smart Plant Pot",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "postCreateCommand": "pip install --user -r requirements.txt pytest",
+  "postStartCommand": "bash -c 'nohup python app.py > /tmp/sprout.log 2>&1 &'",
+  "forwardPorts": [5000],
+  "portsAttributes": {
+    "5000": { "label": "Sprout website", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md"] }
+  }
+}

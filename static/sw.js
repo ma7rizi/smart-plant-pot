@@ -1,7 +1,8 @@
 // Service worker: lets the website install as an app, opens instantly,
 // shows a friendly screen when there is no internet, and shows plant alerts.
-const CACHE = 'sprout-v3';
-const SHELL = ['/offline.html', '/icons/icon-192.png', '/icons/icon.svg'];
+// Bump the version whenever the website changes, so installed apps fetch the new files.
+const CACHE = 'sprout-v9';
+const SHELL = ['/offline.html', '/js/offline.js', '/icons/icon-192.png', '/icons/icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -21,7 +22,7 @@ self.addEventListener('fetch', event => {
   if (new URL(req.url).pathname.startsWith('/api/')) return;
   if (req.mode === 'navigate') {
     // Pages: always try the internet first; without it, show the offline screen.
-    event.respondWith(fetch(req).catch(() => caches.match('/offline.html')));
+    event.respondWith(fetch(req).catch(() => caches.match('/offline.html')));   // it shows the last reading kept in the browser
     return;
   }
   // CSS, JS and icons: internet first (so updates arrive at once), cached copy when offline.

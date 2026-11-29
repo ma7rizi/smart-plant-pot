@@ -18,10 +18,11 @@ import sys
 import threading
 import base64
 import time
+import urllib.request
 from datetime import datetime, timedelta
 from functools import wraps
 
-from flask import Flask, jsonify, request, session
+from flask import Flask, Response, jsonify, redirect, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 try:   # Web Push: alerts that reach the phone even when the app is closed
@@ -32,11 +33,13 @@ try:   # Web Push: alerts that reach the phone even when the app is closed
 except ImportError:   # pip install -r requirements.txt
     webpush = None
 
+import insights
+import lang
 import rules
 from simulator import Simulator, make_sim_api
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE, "plant.db")
+DB_PATH = os.environ.get("SPROUT_DB") or os.path.join(BASE, "plant.db")   # SPROUT_DB: tests use a temporary database
 PORT = int(os.environ.get("PORT", 5000))
 # Real hardware posts the readings, no simulator. Set by --real, or REAL_POT=1 when hosted (see wsgi.py).
 REAL_POT = "--real" in sys.argv or os.environ.get("REAL_POT") == "1"
@@ -56,13 +59,45 @@ WATER_COOLDOWN = 10     # seconds between "watered" notifications
 app = Flask(__name__, static_folder="static", static_url_path="")
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   PERMANENT_SESSION_LIFETIME=timedelta(days=30))
+
+# Moving to a new address: with REDIRECT_TO set, pages (not the API, so a pot that still posts here
+# keeps working) send visitors to the new site, but only once the new site answers.
+REDIRECT_TO = os.environ.get("REDIRECT_TO", "").rstrip("/")
+_new_site = {"t": 0.0, "up": False}
+
+
+def new_site_up():
+    if time.time() - _new_site["t"] > 300:
+        _new_site["t"] = time.time()
+        try:
+            with urllib.request.urlopen(REDIRECT_TO + "/api/session", timeout=4) as r:
+                _new_site["up"] = r.status == 200
+        except Exception:
+            _new_site["up"] = False
+    return _new_site["up"]
+
+
+@app.before_request
+def fix_short_link():
+    """A short link was created with "&alias=..." glued to the address; send it to the home page."""
+    if request.path.startswith("/&"):
+        return redirect("/", 301)
+    return None
+
+
+@app.before_request
+def moved_to_new_address():
+    if REDIRECT_TO and request.method in ("GET", "HEAD") and not request.path.startswith("/api/") and new_site_up():
+        return redirect(REDIRECT_TO + request.full_path.rstrip("?"), 302)
+    return None
 db = sqlite3.connect(DB_PATH, check_same_thread=False)
 db.row_factory = sqlite3.Row
-lock = threading.Lock()
+lock = threading.RLock()   # re-entrant: helpers that take it can be called while it is held
 
 # Latest condition, kept in memory so the dashboard poll is cheap.
 live = {"reading": None, "eval": None, "received": 0.0, "device_id": None,
-        "last_watered": None, "profile": rules.DEFAULT_PROFILE, "via": None}
+        "last_watered": None, "profile": rules.DEFAULT_PROFILE, "via": None, "plant_name": ""}
+SIM = None   # the simulator, when this server runs one (python app.py without --real)
 
 
 def init_db():
@@ -93,6 +128,7 @@ def init_db():
     if "email" in cols and "username" not in cols:
         db.execute("ALTER TABLE users RENAME COLUMN email TO username")
         db.commit()
+    upgrade_schema()
     # Key that signs the login cookie: SECRET_KEY when hosted, otherwise one saved in the database.
     secret = os.environ.get("SECRET_KEY")
     if not secret:
@@ -117,12 +153,64 @@ def init_db():
     row = db.execute("SELECT value FROM settings WHERE key='profile'").fetchone()
     if row and row["value"] in rules.PROFILES:
         live["profile"] = row["value"]
+    row = db.execute("SELECT value FROM settings WHERE key='plant_name'").fetchone()
+    live["plant_name"] = row["value"] if row else ""
     last = db.execute("SELECT * FROM readings ORDER BY id DESC LIMIT 1").fetchone()
     if last:
         live["reading"] = {k: last[k] for k in ("ts", "soil", "temp", "humidity", "light")}
         live["device_id"] = last["device_id"]
         live["received"] = last["received_at"]
         live["eval"] = rules.evaluate(live["reading"], live["profile"], _hour(last["ts"]))
+    db.commit()
+
+
+# New tables and columns for the website upgrade. The readings and events tables are not changed.
+NEW_TABLES = """
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, role TEXT NOT NULL,
+        text TEXT NOT NULL, created_at REAL, mode TEXT, tz_hour INTEGER);
+    CREATE TABLE IF NOT EXISTS ai_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT, provider TEXT,
+        fallback INTEGER, day TEXT, created_at REAL);
+    CREATE TABLE IF NOT EXISTS ticket_replies (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, ticket_id INTEGER NOT NULL, author TEXT NOT NULL,
+        user_id INTEGER, text TEXT NOT NULL, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS feedback (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT, ref TEXT, vote INTEGER,
+        text TEXT, created_at REAL);
+    CREATE TABLE IF NOT EXISTS surveys (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, easy INTEGER, useful INTEGER,
+        recommend INTEGER, comment TEXT, created_at REAL);
+    CREATE TABLE IF NOT EXISTS achievements (key TEXT PRIMARY KEY, earned_at REAL);
+    CREATE TABLE IF NOT EXISTS diary_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, note TEXT, photo TEXT,
+        photo_bytes INTEGER DEFAULT 0, created_at REAL);
+    CREATE TABLE IF NOT EXISTS invites (
+        token TEXT PRIMARY KEY, created_by INTEGER, created_at REAL, used_by INTEGER, used_at REAL);
+    CREATE TABLE IF NOT EXISTS care_done (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, task TEXT NOT NULL, user_id INTEGER, done_at REAL);
+    CREATE TABLE IF NOT EXISTS quiz_results (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, score INTEGER, total INTEGER, created_at REAL);
+    CREATE TABLE IF NOT EXISTS challenges (week TEXT PRIMARY KEY, key TEXT, done_at REAL);
+"""
+NEW_COLUMNS = {
+    "users": [("lang", "TEXT DEFAULT 'en'"), ("theme", "TEXT DEFAULT 'auto'"), ("reduce_motion", "INTEGER DEFAULT 0"),
+              ("disabled", "INTEGER DEFAULT 0"), ("access", "TEXT DEFAULT 'owner'"), ("prefs", "TEXT"),
+              ("seasonal", "INTEGER DEFAULT 1"), ("pot_style", "TEXT DEFAULT 'classic'"), ("minty_acc", "TEXT DEFAULT 'none'")],
+    "support_messages": [("user_id", "INTEGER"), ("updated_at", "TEXT"), ("chat", "TEXT")],
+}
+
+
+def upgrade_schema():
+    """Add the new tables, and new columns to older databases (the same automatic upgrade as above)."""
+    db.executescript(NEW_TABLES)
+    for table, cols in NEW_COLUMNS.items():
+        have = {c["name"] for c in db.execute(f"PRAGMA table_info({table})")}
+        for name, kind in cols:
+            if name not in have:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+    # Support messages used the status "new"; tickets call that "open".
+    db.execute("UPDATE support_messages SET status = 'open' WHERE status = 'new' OR status IS NULL")
     db.commit()
 
 
@@ -140,9 +228,11 @@ def _prev_levels():
 def add_event(severity, title, message, sensor=None):
     cur = db.execute("INSERT INTO events (received_at, severity, sensor, title, message) VALUES (?,?,?,?,?)",
                      (time.time(), severity, sensor, title, message))
-    # Problems and waterings also go to phones as push alerts (sent in the background).
+    # Problems and waterings also go to phones as push alerts (sent in the background),
+    # translated for each user and filtered by their alert choices and quiet hours.
     if severity in ("warn", "bad") or title == "Watered":
-        push_later(title, message, f"plant-{cur.lastrowid}")
+        push_later(title, message, f"plant-{cur.lastrowid}", category="watered" if title == "Watered" else sensor or "other",
+                   translate=True)
 
 
 # ---- push alerts (Web Push) ---------------------------------------------------
@@ -173,18 +263,64 @@ def load_vapid_keys():
     VAPID["public"] = base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
-def send_push(title, body, tag, user_id=None):
-    """Send one alert to every subscribed phone (or one user's phones). Returns how many got it."""
+DEFAULT_PREFS = {"alerts": {"soil": True, "temp": True, "light": True, "humidity": True, "watered": True,
+                             "replies": True, "reminders": True, "other": True, "morning": True},
+                  "quiet": {"on": False, "from": "22:00", "to": "07:00"}, "tz": 0,
+                  "morning": {"on": False, "time": "08:00"}}
+
+
+def user_prefs(raw):
+    """A user's alert choices, with defaults for anything not set yet."""
+    try:
+        p = json.loads(raw) if raw else {}
+    except ValueError:
+        p = {}
+    return {"alerts": {**DEFAULT_PREFS["alerts"], **(p.get("alerts") or {})},
+            "quiet": {**DEFAULT_PREFS["quiet"], **(p.get("quiet") or {})}, "tz": int(p.get("tz") or 0),
+            "morning": {**DEFAULT_PREFS["morning"], **(p.get("morning") or {})}}
+
+
+def in_quiet_hours(prefs, now=None):
+    """True while the user's quiet hours are on, in the user's own time zone (tz = minutes ahead of UTC)."""
+    q = prefs["quiet"]
+    if not q.get("on"):
+        return False
+    t = time.gmtime((now or time.time()) + prefs["tz"] * 60)
+    minute = t.tm_hour * 60 + t.tm_min
+    try:
+        start, end = [int(x[:2]) * 60 + int(x[3:5]) for x in (q["from"], q["to"])]
+    except (ValueError, TypeError, KeyError):
+        return False
+    return start <= minute < end if start < end else minute >= start or minute < end
+
+
+def send_push(title, body, tag, user_id=None, category=None, translate=False):
+    """Send one alert to every subscribed phone (or one user's phones). Returns how many got it.
+    With a category, users who switched that kind of alert off, or are in quiet hours, are skipped.
+    With translate, each user gets the alert in their own language."""
     if webpush is None or not VAPID["signer"]:
         return 0
     with lock:
-        sql, args = "SELECT id, endpoint, p256dh, auth FROM push_subscriptions", ()
+        sql = ("SELECT s.id, s.endpoint, s.p256dh, s.auth, u.lang, u.prefs, u.disabled FROM push_subscriptions s "
+               "LEFT JOIN users u ON u.id = s.user_id")
+        args = ()
         if user_id is not None:
-            sql, args = sql + " WHERE user_id = ?", (user_id,)
+            sql, args = sql + " WHERE s.user_id = ?", (user_id,)
         subs = db.execute(sql, args).fetchall()
-    data = json.dumps({"title": title, "body": body, "tag": tag})
+        name = live["plant_name"]
     sent, gone = 0, []
     for s in subs:
+        if s["disabled"]:
+            continue
+        if category:
+            prefs = user_prefs(s["prefs"])
+            if not prefs["alerts"].get(category, True) or in_quiet_hours(prefs):
+                continue
+        t, b = title, body
+        if translate:
+            who = lang.plant_label(live["profile"], s["lang"] or "en", name)
+            t, b = lang.localize_event(title, body, s["lang"] or "en", who)
+        data = json.dumps({"title": t, "body": b, "tag": tag})
         try:
             webpush({"endpoint": s["endpoint"], "keys": {"p256dh": s["p256dh"], "auth": s["auth"]}}, data,
                     vapid_private_key=VAPID["signer"], vapid_claims=dict(VAPID_CLAIMS), ttl=3600, timeout=10)
@@ -203,9 +339,10 @@ def send_push(title, body, tag, user_id=None):
     return sent
 
 
-def push_later(title, body, tag, user_id=None, delay=0):
+def push_later(title, body, tag, user_id=None, delay=0, category=None, translate=False):
     """Send in a background thread, so the pot's reading or the request is never slowed down."""
-    t = threading.Timer(delay, send_push, args=(title, body, tag, user_id))
+    t = threading.Timer(delay, send_push, args=(title, body, tag, user_id),
+                        kwargs={"category": category, "translate": translate})
     t.daemon = True
     t.start()
 
@@ -251,7 +388,7 @@ def store_reading(d, via):
 
     with lock:
         profile = live["profile"]
-        name = rules.PROFILES[profile]["name"]
+        name = lang.plant_label(profile, "en", live["plant_name"])   # the plant's own name, or e.g. "Mint" (not "Mint (pot rules)")
         result = rules.evaluate(reading, profile, _hour(reading["ts"]), _prev_levels())
         events_for_change(live["eval"], result, name)
 
@@ -310,7 +447,9 @@ def current_user():
     uid = session.get("uid")
     if uid is None:
         return None
-    return db.execute("SELECT id, name, username, role FROM users WHERE id = ?", (uid,)).fetchone()
+    with lock:   # one database connection is shared by the request threads
+        return db.execute("SELECT id, name, username, role, lang, theme, reduce_motion, access, prefs, seasonal, pot_style, minty_acc "
+                          "FROM users WHERE id = ? AND NOT disabled", (uid,)).fetchone()
 
 
 def login_required(view):
@@ -334,8 +473,25 @@ def admin_required(view):
     return wrapper
 
 
+def owner_required(view):
+    """Signed in and allowed to change the pot's settings (family members invited read-only are not)."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        user = current_user()
+        if user is None:
+            return jsonify(error="Please sign in."), 401
+        if user["access"] == "viewer":
+            return jsonify(error="You have read-only access to this pot."), 403
+        return view(*args, **kwargs)
+    return wrapper
+
+
 def _user_json(u):
-    return {"id": u["id"], "name": u["name"], "username": u["username"], "role": u["role"]}
+    keys = u.keys()
+    extra = {k: u[k] for k in ("lang", "theme", "access", "pot_style", "minty_acc") if k in keys}
+    if "reduce_motion" in keys:
+        extra.update(reduce_motion=bool(u["reduce_motion"]), seasonal=bool(u["seasonal"]), prefs=user_prefs(u["prefs"]))
+    return {"id": u["id"], "name": u["name"], "username": u["username"], "role": u["role"], **extra}
 
 
 def _client_ip():
@@ -359,13 +515,22 @@ def signup():
         errors["password"] = "Use at least 8 characters."
     if errors:
         return jsonify(error="Check the highlighted fields.", errors=errors), 400
+    invite = str(d.get("invite", ""))[:64]
+    ui_lang = d.get("lang") if d.get("lang") in lang.LANGS else "en"
     with lock:
+        # An invite link from the pot's owner makes a read-only family account.
+        inv = db.execute("SELECT token FROM invites WHERE token = ? AND used_by IS NULL", (invite,)).fetchone() if invite else None
+        if invite and inv is None:
+            return jsonify(error="This invite link was already used or is not valid. Ask for a new one."), 400
         if db.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
             return jsonify(error="This username is taken.",
                            errors={"username": "This username is taken. Choose another one, or sign in."}), 409
         cur = db.execute(   # new accounts are always normal users; the admin is the built-in account
             "INSERT INTO users (name, username, password_hash, role, created_at) VALUES (?,?,?,?,?)",
             (name, username, generate_password_hash(password), "user", datetime.now().isoformat(timespec="seconds")))
+        db.execute("UPDATE users SET lang = ?, access = ? WHERE id = ?", (ui_lang, "viewer" if inv else "owner", cur.lastrowid))
+        if inv:
+            db.execute("UPDATE invites SET used_by = ?, used_at = ? WHERE token = ?", (cur.lastrowid, time.time(), invite))
         db.commit()
     session.clear()
     session.permanent = True
@@ -382,10 +547,13 @@ def login():
     recent = [t for t in failed_logins.get(ip, []) if now - t < LOGIN_WINDOW]
     if len(recent) >= LOGIN_LIMIT:
         return jsonify(error="Too many wrong attempts. Wait a few minutes and try again."), 429
-    user = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    with lock:
+        user = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
     if user is None or not check_password_hash(user["password_hash"], password):
         failed_logins[ip] = recent + [now]
         return jsonify(error="Wrong username or password."), 401
+    if user["disabled"]:
+        return jsonify(error="This account has been disabled. Contact support."), 403
     failed_logins.pop(ip, None)
     session.clear()
     session.permanent = True
@@ -407,10 +575,19 @@ def me():
     return jsonify(user=_user_json(user))
 
 
+@app.get("/api/session")
+def get_session():
+    """Like /api/me, but answers 200 with user=null when signed out (the page checks this on every visit)."""
+    user = current_user()
+    return jsonify(user=_user_json(user) if user else None)
+
+
 @app.get("/api/live")
 @login_required
 def get_live():
     after = request.args.get("after", 0, type=int)
+    user = current_user()
+    ui = request.args.get("lang") if request.args.get("lang") in lang.LANGS else (user["lang"] or "en")
     with lock:
         if after:
             ev = db.execute("SELECT * FROM events WHERE id > ? ORDER BY id", (after,)).fetchall()
@@ -420,19 +597,39 @@ def get_live():
             "SELECT soil, temp, humidity, light FROM readings ORDER BY id DESC LIMIT 60").fetchall()[::-1]
         total = db.execute("SELECT COUNT(*) FROM readings").fetchone()[0]
         age = time.time() - live["received"] if live["received"] else None
+        # The last hour of readings (server time), thinned to about 40 points, for the sensor cards.
+        hour = db.execute("SELECT soil, temp, humidity, light FROM readings WHERE received_at >= ? ORDER BY id",
+                          (time.time() - 3600,)).fetchall()
+        hour = hour[::max(1, len(hour) // 40)]
+        name = lang.plant_label(live["profile"], ui, live["plant_name"])
+        local_events = []
+        for e in ev:
+            t, m = lang.localize_event(e["title"], e["message"], ui, name)
+            local_events.append({**dict(e), "title_local": t, "message_local": m})
         return jsonify(
+            lang=ui, plant_name=live["plant_name"], display_name=name,
+            local=lang.localize_eval(live["eval"], live["profile"], ui, live["plant_name"]),
+            spark_hour={s: [r[s] for r in hour] for s in rules.SENSORS},
             online=age is not None and age < OFFLINE_AFTER,
             age=age, device_id=live["device_id"], via=live["via"],
             profile=_profile_json(live["profile"]),
             reading=live["reading"], eval=live["eval"],
             last_watered=live["last_watered"], total_readings=total, now=time.time(),
-            events=[dict(e) for e in ev],
+            events=local_events,
             spark={s: [r[s] for r in spark] for s in rules.SENSORS})
 
 
 @app.get("/api/history")
 @login_required
 def get_history():
+    rng = request.args.get("range")
+    if rng in ("today", "7d", "30d", "custom"):
+        start, end = request.args.get("from", ""), request.args.get("to", "")
+        if rng == "custom" and not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", start) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", end)):
+            return jsonify(error="Choose a start and end date."), 400
+        with lock:
+            out = insights.history_range(db, rng, start, end)
+        return jsonify(**out, profile=_profile_json(live["profile"]))
     limit = max(10, min(2000, request.args.get("limit", 180, type=int)))
     with lock:
         rows = db.execute(
@@ -448,7 +645,7 @@ def get_profiles():
 
 
 @app.post("/api/profile")
-@login_required
+@owner_required
 def set_profile():
     pid = (request.get_json(silent=True) or {}).get("id")
     if pid not in rules.PROFILES:
@@ -487,10 +684,15 @@ def post_support():
         errors["message"] = "Write between 10 and 1,000 characters."
     if errors:
         return jsonify(error="Check the highlighted fields.", errors=errors), 400
+    # Signed in? Link the ticket to the account so it shows under "My requests". A ticket opened from
+    # the help assistant also keeps that conversation for the team.
+    chat = str(d.get("chat", ""))[:4000] or None
+    now = datetime.now().isoformat(timespec="seconds")
     with lock:
         cur = db.execute(
-            "INSERT INTO support_messages (created_at, name, email, phone, topic, message) VALUES (?,?,?,?,?,?)",
-            (datetime.now().isoformat(timespec="seconds"), v["name"], v["email"], v["phone"], v["topic"], v["message"]))
+            "INSERT INTO support_messages (created_at, name, email, phone, topic, message, status, user_id, updated_at, chat) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (now, v["name"], v["email"], v["phone"], v["topic"], v["message"], "open", session.get("uid"), now, chat))
         db.commit()
     return jsonify(ok=True, ref=f"SP-{cur.lastrowid:04d}")
 
@@ -549,20 +751,53 @@ def reset():
     with lock:
         db.execute("DELETE FROM readings")
         db.execute("DELETE FROM events")
+        # Badges, alert history and the simulator's saved state were all built from those readings.
+        db.execute("DELETE FROM achievements")
+        db.execute("DELETE FROM challenges")
+        db.execute("DELETE FROM settings WHERE key IN ('alert_state', 'sim_state', 'care_push_day')")
         db.commit()
-        live["last_watered"] = None
+        live.update(last_watered=None, reading=None, eval=None, received=0.0, device_id=None, via=None)
     return jsonify(ok=True)
 
 
 @app.get("/")
 def index():
-    return app.send_static_file("index.html")
+    # The share preview (WhatsApp, X ...) needs full links, so the page's own address is filled in.
+    with open(os.path.join(app.static_folder, "index.html"), encoding="utf-8") as f:
+        origin = request.url_root.rstrip("/")
+        if request.headers.get("X-Forwarded-Proto") == "https":   # behind the hosting's HTTPS proxy
+            origin = origin.replace("http://", "https://", 1)
+        page = f.read().replace("{{ORIGIN}}", origin)
+    return Response(page, mimetype="text/html")
 
 
 @app.after_request
 def no_cache(resp):
     resp.headers["Cache-Control"] = "no-store"
+    # Basic security headers. The page only loads its own files, plus the Arabic font from Google Fonts.
+    resp.headers.setdefault("Content-Security-Policy", CSP)
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    resp.headers["X-Frame-Options"] = "DENY"
     return resp
+
+
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; "
+       "worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+
+
+@app.errorhandler(404)
+def not_found(err):
+    if request.path.startswith("/api/"):
+        return jsonify(error="Not found."), 404
+    return app.send_static_file("404.html"), 404
+
+
+# The upgrade's features live in their own files; each gets this module to reach the database and accounts.
+import assistant, garden, helpdesk, accounts, practical, explore  # noqa: E402,E401
+for _mod in (assistant, garden, helpdesk, accounts, practical, explore):
+    app.register_blueprint(_mod.make_api(sys.modules[__name__]))
 
 
 if __name__ == "__main__":
@@ -570,9 +805,11 @@ if __name__ == "__main__":
     if not REAL_POT:
         sim = Simulator(f"http://127.0.0.1:{PORT}/api/readings")
         app.register_blueprint(make_sim_api(sim))
+        SIM = sim   # presentation mode drives the simulator through its normal reading path
         sim.start()
     if USB_PORT:
         threading.Thread(target=usb_bridge, args=(USB_PORT,), daemon=True).start()
+    garden.start_reminders(sys.modules[__name__])   # daily care reminders (push)
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     print(f"\n  Smart Plant Pot is running{' (waiting for the real pot)' if REAL_POT else ''}:  http://localhost:{PORT}\n  Press Ctrl+C to stop.\n")
     app.run(host="0.0.0.0", port=PORT, threaded=True)
