@@ -18,10 +18,11 @@ import sys
 import threading
 import base64
 import time
+import urllib.request
 from datetime import datetime, timedelta
 from functools import wraps
 
-from flask import Flask, Response, jsonify, request, session
+from flask import Flask, Response, jsonify, redirect, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 try:   # Web Push: alerts that reach the phone even when the app is closed
@@ -58,6 +59,29 @@ WATER_COOLDOWN = 10     # seconds between "watered" notifications
 app = Flask(__name__, static_folder="static", static_url_path="")
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   PERMANENT_SESSION_LIFETIME=timedelta(days=30))
+
+# Moving to a new address: with REDIRECT_TO set, pages (not the API, so a pot that still posts here
+# keeps working) send visitors to the new site, but only once the new site answers.
+REDIRECT_TO = os.environ.get("REDIRECT_TO", "").rstrip("/")
+_new_site = {"t": 0.0, "up": False}
+
+
+def new_site_up():
+    if time.time() - _new_site["t"] > 300:
+        _new_site["t"] = time.time()
+        try:
+            with urllib.request.urlopen(REDIRECT_TO + "/api/session", timeout=4) as r:
+                _new_site["up"] = r.status == 200
+        except Exception:
+            _new_site["up"] = False
+    return _new_site["up"]
+
+
+@app.before_request
+def moved_to_new_address():
+    if REDIRECT_TO and request.method in ("GET", "HEAD") and not request.path.startswith("/api/") and new_site_up():
+        return redirect(REDIRECT_TO + request.full_path.rstrip("?"), 302)
+    return None
 db = sqlite3.connect(DB_PATH, check_same_thread=False)
 db.row_factory = sqlite3.Row
 lock = threading.RLock()   # re-entrant: helpers that take it can be called while it is held
