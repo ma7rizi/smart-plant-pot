@@ -78,6 +78,14 @@ def new_site_up():
 
 
 @app.before_request
+def fix_short_link():
+    """A short link was created with "&alias=..." glued to the address; send it to the home page."""
+    if request.path.startswith("/&"):
+        return redirect("/", 301)
+    return None
+
+
+@app.before_request
 def moved_to_new_address():
     if REDIRECT_TO and request.method in ("GET", "HEAD") and not request.path.startswith("/api/") and new_site_up():
         return redirect(REDIRECT_TO + request.full_path.rstrip("?"), 302)
