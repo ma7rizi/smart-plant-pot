@@ -716,8 +716,11 @@ def reset():
     with lock:
         db.execute("DELETE FROM readings")
         db.execute("DELETE FROM events")
+        # Badges, alert history and the simulator's saved state were all built from those readings.
+        db.execute("DELETE FROM achievements")
+        db.execute("DELETE FROM settings WHERE key IN ('alert_state', 'sim_state', 'care_push_day')")
         db.commit()
-        live["last_watered"] = None
+        live.update(last_watered=None, reading=None, eval=None, received=0.0, device_id=None, via=None)
     return jsonify(ok=True)
 
 

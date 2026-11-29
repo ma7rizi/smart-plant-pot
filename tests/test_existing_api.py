@@ -66,3 +66,14 @@ def test_session_endpoint_never_401(client):
     assert client.get("/api/session").get_json() == {"user": None}
     signup(client)
     assert client.get("/api/session").get_json()["user"]["username"] == "mona"
+
+
+def test_reset_clears_everything_built_from_readings(client):
+    login_admin(client)
+    send_reading(client, soil_moisture=20)
+    send_reading(client, soil_moisture=60)
+    client.get("/api/achievements")
+    assert client.post("/api/reset").get_json() == {"ok": True}
+    d = client.get("/api/live").get_json()
+    assert d["reading"] is None and d["total_readings"] == 0 and d["events"] == []
+    assert not any(b["earned"] for b in client.get("/api/achievements").get_json()["badges"])
