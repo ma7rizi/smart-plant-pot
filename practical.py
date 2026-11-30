@@ -242,6 +242,15 @@ def make_api(core):
             diagnosis = last["reason"].split(":")[0]
         return jsonify(attempts=rows, diagnosis=diagnosis, now=time.time())
 
+    @bp.post("/api/setup/attempts/clear")
+    @core.admin_required
+    def setup_attempts_clear():
+        """Start a fresh check (for example after changing secrets.h)."""
+        with lock:
+            db.execute("DELETE FROM pot_attempts")
+            db.commit()
+        return jsonify(ok=True)
+
     @bp.get("/api/admin/backup")
     @core.admin_required
     def backup():

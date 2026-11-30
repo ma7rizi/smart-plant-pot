@@ -64,8 +64,13 @@
       <small>${esc(UI.ago(d.now - a.at))}${a.device_id ? ' · <bdi>' + esc(a.device_id) + '</bdi>' : ''}${a.agent ? ' · <bdi>' + esc(a.agent) + '</bdi>' : ''}</small></li>`).join('');
     box.dataset.level = k === 'ok' ? 'good' : k === 'none' || k === 'stopped' ? 'wait' : 'bad';
     box.innerHTML = `<h3>${DIAG_IC[k] || '⚠️'} ${esc(t('diag.' + k))}</h3><p>${esc(t('diag.' + k + 'T'))}</p>` +
-      (rows ? `<p class="caption">${esc(t('diag.recent'))}</p><ul class="diag-list">${rows}</ul>` : '');
+      (rows ? `<p class="caption">${esc(t('diag.recent'))}</p><ul class="diag-list">${rows}</ul>` : '') +
+      (S.isAdmin && rows ? `<button type="button" class="btn small ghost" id="diagClear">${esc(t('diag.clear'))}</button>` : '');
   }
+  document.addEventListener('click', async e => {
+    if (!e.target.closest('#diagClear')) return;
+    try { await post('/api/setup/attempts/clear', {}); pollSetup(); } catch (err) { toast(err.message, '', 'warn'); }
+  });
   $('#setupCopy').addEventListener('click', async () => {
     const line = `const char* SERVER_URL = "${$('#setupUrl').textContent}";`;
     try { await navigator.clipboard.writeText(line); toast(t('common.copied'), '', 'good'); } catch (err) { toast(line, '', 'info'); }
