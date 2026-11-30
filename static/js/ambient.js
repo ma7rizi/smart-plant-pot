@@ -70,10 +70,10 @@
     switch (p.k) {
       case 'fly': {   // a firefly: a soft glowing dot that breathes
         const glow = .35 + .65 * Math.max(0, Math.sin(t / 900 + p.phase));
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r * 6);
-        g.addColorStop(0, `rgba(${c},${.55 * glow})`); g.addColorStop(1, `rgba(${c},0)`);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r * 3.5);   // a small, quiet halo
+        g.addColorStop(0, `rgba(${c},${.28 * glow})`); g.addColorStop(1, `rgba(${c},0)`);
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, p.r * 6, 0, 6.29); ctx.fill();
-        ctx.fillStyle = `rgba(${c},${.9 * glow})`; ctx.beginPath(); ctx.arc(0, 0, p.r * .8, 0, 6.29); ctx.fill();
+        ctx.fillStyle = `rgba(${c},${.6 * glow})`; ctx.beginPath(); ctx.arc(0, 0, p.r * .6, 0, 6.29); ctx.fill();
         break;
       }
       case 'seed': {   // a dandelion seed: a thin stem with a little parachute
@@ -153,15 +153,14 @@
     frond(-10, H + 20, 1, fs); frond(W + 10, H + 20, -1, fs);
   }
 
-  // ---- the companion trees -------------------------------------------------------------------------
-  // One real-looking tree in each empty side, rooted in a small mound of soil. It grows with every point
-  // earned in the missions (not only at a new level): Seed is a sapling with two leaves, Sprout a young
-  // tree, Leaf a full green crown, Bloom adds white Omani jasmine, and the Mighty tree adds golden
-  // blossoms and butterflies. Branches sway in the breeze, bend away from the pointer and droop while
-  // your pot is offline. The shape is the same on every visit (a fixed seed per side).
-  let vineH = 0, vineTarget = .08, vigor = 1, vigorTarget = 1, shownLevel = null, flowers = [[], []];
+  // ---- the companion palms --------------------------------------------------------------------------
+  // One Omani date palm in each empty side, drawn like a botanical illustration: fine lines in a single
+  // muted ink, no fills and no glow. It draws itself in when the page opens and grows with every point
+  // earned in the missions: Seed is a seedling, Sprout a young palm with fronds from the ground, Leaf
+  // grows a trunk, Bloom adds green date bunches and the Mighty tree ripe amber dates and an offshoot.
+  // Fronds sway a little, bend away from the pointer and droop while your pot is offline.
+  let vineH = 0, vineTarget = .08, vigor = 1, vigorTarget = 1, shownLevel = null, inkStart = performance.now();
   const tops = [[0, 0], [0, 0]], boxes = [null, null];
-  const butterflies = [0, 1, 2, 3].map(i => ({ ph: i * 1.7, lane: i % 2, anchor: .35 + (i % 3) * .2, hue: i % 2 }));
   const STAGES = [.08, .28, .5, .74, 1];   // growth at the start of each level
   function targetFrac() {
     if (!window.Quest) return STAGES[0];
@@ -169,185 +168,126 @@
     return a + (b - a) * Math.min(1, L.pct / 100);
   }
   const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',');
-  function geom() {   // where the tree stands in the lane's own coordinates
-    const ground = 14, baseY = H - ground - 8;
-    return { baseY, ground, maxLen: Math.max(60, baseY - 40), x0: W * .5 };
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
+  function geom() {   // where the palm stands in the lane's own coordinates
+    const baseY = H - 22;
+    return { baseY, maxLen: Math.max(60, baseY - 40), x0: W * .5 };
   }
+  // fixed variety per frond and per side, so the palm looks the same on every visit
+  const JIT = [0, 1].map(li => Array.from({ length: 16 }, (_, i) => { const r = Math.sin((i + 1) * 12.9898 + li * 78.233) * 43758.5453; return r - Math.floor(r); }));
+  const SAND = [0, 1].map(li => Array.from({ length: 22 }, (_, i) => { const r = Math.sin((i + 3) * 91.17 + li * 7.7) * 9631.7; return r - Math.floor(r); }));
 
-  // The tree's skeleton, built once per side: segments with a relative angle, a length, a width share and
-  // the distance from the root where they start (b0) and end (b1), so growth can reveal them in order.
-  function rng(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function buildTree(seed) {
-    const r = rng(seed), R = (a, b) => a + r() * (b - a), nodes = [];
-    (function grow(parent, ang, len, w, depth, b0) {
-      const n = { parent, ang, len, w, depth, b0, b1: b0 + len, kids: [], ph: R(0, 6.28) };
-      const id = nodes.push(n) - 1;
-      if (parent >= 0) nodes[parent].kids.push(id);
-      if (depth >= 6 || len < .03) { n.tip = true; return; }
-      let kids;
-      if (depth === 0) kids = [[R(-.06, .06), .62, .74], [-R(.4, .52), .56, .58], [R(.4, .52), .54, .58]];
-      else if (depth === 1) kids = [[R(-.1, .1), .74, .7], [-R(.36, .5), .64, .6], [R(.36, .5), .64, .6]];
-      else { const s = R(.3, .48); kids = r() < .3 ? [[-s, .74, .6], [R(-.1, .1), .78, .62], [s, .74, .6]] : [[-s + R(-.07, .07), R(.7, .8), .64], [s + R(-.07, .07), R(.7, .8), .64]]; }
-      kids.forEach(([a, l, ww]) => grow(id, a, len * l, w * ww, depth + 1, n.b1));
-    })(-1, 0, .3, 1, 0, 0);
-    // measure the resting shape, then normalise it to a height of 1
-    let maxH = 0, minX = 0, maxX = 0;
-    const pos = [];
-    nodes.forEach((n, i) => {
-      const p = n.parent >= 0 ? pos[n.parent] : { x: 0, y: 0, a: 0 }, a = p.a + n.ang;
-      const x = p.x + Math.sin(a) * n.len, y = p.y + Math.cos(a) * n.len;
-      pos[i] = { x, y, a }; maxH = Math.max(maxH, y); minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-    });
-    nodes.forEach(n => { n.len /= maxH; n.b0 /= maxH; n.b1 /= maxH; });
-    return { nodes, half: Math.max(-minX, maxX) / maxH + .06, path: Math.max(...nodes.map(n => n.b1)) };
-  }
-  const trees = [buildTree(20260), buildTree(9137)];
-
-  function leaf(c, size, cDark, cLight, alpha) {   // one leaf: pointed oval, a midrib, lit from the top
-    const L = size * 1.7, w = size * .55;
-    const g = c.createLinearGradient(0, -w, 0, w);
-    g.addColorStop(0, `rgba(${cLight},${alpha})`); g.addColorStop(1, `rgba(${cDark},${alpha})`);
-    c.fillStyle = g;
-    c.beginPath(); c.moveTo(0, 0);
-    c.quadraticCurveTo(L * .45, -w * 1.25, L, 0); c.quadraticCurveTo(L * .45, w * 1.25, 0, 0); c.fill();
-    c.strokeStyle = `rgba(255,255,255,${alpha * .28})`; c.lineWidth = .7;
-    c.beginPath(); c.moveTo(L * .08, 0); c.lineTo(L * .86, 0); c.stroke();
-  }
-  function jasmine(c, r, open, gold) {   // Omani jasmine: five pointed white petals with a warm centre
-    for (let i = 0; i < 5; i++) {
-      c.save(); c.rotate(i * 1.2566 + .3);
-      c.fillStyle = gold ? 'rgba(255,205,95,.95)' : 'rgba(255,255,250,.96)';
-      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(r * .55 * open, -r * .45, r * open, 0); c.quadraticCurveTo(r * .55 * open, r * .45, 0, 0); c.fill();
-      c.restore();
-    }
-    c.fillStyle = gold ? 'rgba(255,140,40,.95)' : 'rgba(255,214,90,.95)'; c.beginPath(); c.arc(0, 0, r * .22, 0, 6.29); c.fill();
-  }
-  function ground(c, li, x, y, t, still, bw) {   // a mound of soil with roots and a few blades of grass
-    const rw = Math.min(W * .42, 46), dk = dark();
-    const sg = c.createLinearGradient(0, y - 8, 0, y + 12);
-    sg.addColorStop(0, dk ? 'rgb(96,70,48)' : 'rgb(140,100,66)'); sg.addColorStop(1, dk ? 'rgb(52,38,28)' : 'rgb(104,74,50)');
-    c.fillStyle = sg; c.beginPath(); c.ellipse(x, y + 4, rw, 9, 0, Math.PI, 0); c.lineTo(x + rw, y + 12); c.lineTo(x - rw, y + 12); c.fill();
-    // roots flaring into the soil
-    c.strokeStyle = dk ? 'rgb(78,54,38)' : 'rgb(96,66,44)'; c.lineCap = 'round';
-    [[-1, .9], [1, .85], [-1, .5], [1, .45]].forEach(([d, k], i) => {
-      c.lineWidth = Math.max(1, bw * (i < 2 ? .42 : .26));
-      c.beginPath(); c.moveTo(x + d * bw * .2, y - 2); c.quadraticCurveTo(x + d * rw * .35 * k, y + 1, x + d * rw * .8 * k, y + 6 + i); c.stroke();
-    });
-    // grass
-    c.strokeStyle = dk ? 'rgba(90,170,100,.8)' : 'rgba(60,140,70,.85)'; c.lineWidth = 1.1;
-    for (let i = 0; i < 9; i++) {
-      const gx = x - rw * .9 + (i / 8) * rw * 1.8, h = 5 + (i * 37 % 5), sw = still ? 0 : Math.sin(t / 900 + i + li) * 2;
-      c.beginPath(); c.moveTo(gx, y + 3); c.quadraticCurveTo(gx + sw * .5, y + 3 - h * .6, gx + sw, y + 3 - h); c.stroke();
-    }
-  }
-  function drawVine(li, t, still) {   // (kept the old name: it now draws the tree)
-    const c = lanes[li].ctx, g = geom(), T = trees[li], G = Math.max(.02, vineH);
-    // natural proportions: the grown tree is as tall as its crown can be wide in this side (a little slimmer at most)
-    const full = Math.min(g.maxLen * .8, (W * .5 - 10) / T.half * 2.3);
-    const scale = full * (.24 + .76 * G), reveal = (.1 + .9 * G) * T.path;
-    const xs = Math.min(1, (W * .5 - 10) / (T.half * scale));
-    const bw = Math.min(W * .12, 2.5 + full * .05 * G);   // trunk width at the base
-    const dk = dark(), al = dk ? .9 : .95;
-    const barkD = mix(dk ? [70, 48, 34] : [92, 62, 42], [96, 88, 70], 1 - vigor), barkL = dk ? '140,102,72' : '168,124,88';
-    const D = mix([34, 120, 66], [124, 108, 58], 1 - vigor), Lt = mix([118, 214, 128], [182, 160, 96], 1 - vigor);
-    const lx = pointer && !still ? pointer.x - lanes[li].left : null, ly = pointer && !still ? pointer.y - TOP : null;
-    const pos = [], leaves = [], tipsOut = [];
-    let minX = g.x0, maxX = g.x0, minY = g.baseY;
-    flowers[li] = [];
-    ground(c, li, g.x0, g.baseY, t, still, bw);
-    T.nodes.forEach((n, i) => {
-      const p = n.parent >= 0 ? pos[n.parent] : { x: g.x0, y: g.baseY, a: 0, on: true, w: bw };
-      if (!p || !p.on) { pos[i] = { on: false }; return; }
-      const vis = Math.max(0, Math.min(1, (reveal - n.b0) / Math.max(1e-4, n.b1 - n.b0)));
-      if (vis <= 0) { pos[i] = { on: false }; return; }
-      let a = p.a + n.ang;
-      if (!still) a += Math.sin(t / 2100 + n.ph + li * 2) * .022 * n.depth;   // the breeze moves the thin branches most
-      a += (1 - vigor) * .16 * n.depth * Math.sign(n.ang || (li ? -1 : 1));      // offline: branches droop
-      const L = n.len * scale * vis;
-      let x = p.x + Math.sin(a) * L * xs, y = p.y - Math.cos(a) * L;
-      if (lx !== null) {   // bend away from the pointer
-        const d = Math.hypot(lx - x, ly - y);
-        if (d < 90) { const k = (90 - d) / 90 * .06 * n.depth; a += lx > x ? -k : k; x = p.x + Math.sin(a) * L * xs; y = p.y - Math.cos(a) * L; }
-      }
-      const w0 = p.w, w1 = Math.max(.6, bw * n.w * .78);
-      // the branch: a tapered quad, then a lighter stripe on the lit side
-      const nx = Math.cos(a), ny = Math.sin(a);
-      c.fillStyle = `rgba(${barkD},${al})`;
-      c.beginPath();
-      c.moveTo(p.x - nx * w0 / 2, p.y - ny * w0 / 2); c.lineTo(x - nx * w1 / 2, y - ny * w1 / 2);
-      c.lineTo(x + nx * w1 / 2, y + ny * w1 / 2); c.lineTo(p.x + nx * w0 / 2, p.y + ny * w0 / 2); c.closePath(); c.fill();
-      c.beginPath(); c.arc(x, y, w1 / 2, 0, 6.29); c.fill();
-      if (w0 > 2.2) {
-        c.strokeStyle = `rgba(${barkL},${al * .55})`; c.lineWidth = Math.max(.6, w0 * .22); c.lineCap = 'round';
-        c.beginPath(); c.moveTo(p.x - nx * w0 * .22, p.y - ny * w0 * .22); c.lineTo(x - nx * w1 * .22, y - ny * w1 * .22); c.stroke();
-      }
-      if (n.depth === 0 && w0 > 5) {   // bark lines on the trunk
-        c.strokeStyle = `rgba(30,20,14,${al * .35})`; c.lineWidth = .8;
-        [-.18, .14].forEach(o => { c.beginPath(); c.moveTo(p.x + nx * w0 * o, p.y + ny * w0 * o - 4); c.lineTo(x + nx * w1 * o, y + ny * w1 * o + 6); c.stroke(); });
-      }
-      pos[i] = { x, y, a, on: vis >= 1, w: w1 };
-      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y);
-      // leaves grow on the outer branches, and a bud sits at the end of a branch that is still growing
-      const leafy = n.depth >= (level >= 2 ? 2 : 3) || n.tip;
-      if (leafy && vis > .25) leaves.push([x, y, a, n, Math.min(1, (vis - .25) / .5)]);
-      else if (vis < 1) tipsOut.push([x, y, a, n]);
-    });
-    // the crown: rounded clumps of foliage, lit from the top left, with single leaves on their edges
-    const clump = Math.max(5, full * .05), per = level >= 2 ? 4 : 3, size = 3.4 + Math.min(3, level * .8);
-    const shade = (x, y, r, k) => {
-      const rg = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
-      rg.addColorStop(0, `rgba(${Lt},${al})`); rg.addColorStop(.65, `rgba(${D},${al})`); rg.addColorStop(1, `rgba(${mix(D.split(',').map(Number), [10, 40, 24], .45)},${al * k})`);
-      c.fillStyle = rg; c.beginPath(); c.arc(x, y, r, 0, 6.29); c.fill();
-    };
-    if (level >= 1 || G > .2) leaves.forEach(([x, y, a, n, gr]) => {
-      const r = clump * gr * (level >= 2 ? 1 : .7) * (n.tip ? .9 : 1.1);
-      if (r < 1.5) return;
-      for (let j = 0; j < 3; j++) shade(x + Math.cos(n.ph + j * 2.1) * r * .55, y + Math.sin(n.ph + j * 2.1) * r * .45 - r * .2, r * (.7 + .12 * j), .95);
-    });
-    leaves.forEach(([x, y, a, n, gr], k) => {
-      for (let j = 0; j < per; j++) {
-        const flutter = still ? 0 : Math.sin(t / 1250 + n.ph + j) * .16;
-        let ang = a - Math.PI / 2 + (j - (per - 1) / 2) * (2.6 / per) + flutter;
-        ang += (1 - vigor) * .8 * (Math.cos(ang) > 0 ? 1 : -1);   // wilting leaves hang down
-        const off = level >= 1 ? clump * gr * .7 : 0;
-        c.save(); c.translate(x + Math.cos(ang) * off, y + Math.sin(ang) * off); c.rotate(ang);
-        leaf(c, size * gr * (.8 + .25 * Math.sin(n.ph * 3 + j)), D, Lt, al * (.7 + .3 * gr)); c.restore();
-      }
-      // flowers from Bloom: white jasmine; on the Mighty tree some turn golden
-      const flowerAt = level === 3 ? k % 5 === 2 : level >= 4 ? k % 4 === 1 : false;
-      if (flowerAt && gr > .6) {
-        const fx = x + Math.cos(n.ph) * clump * .5, fy = y - clump * .3, open = Math.max(.35, Math.min(1, (gr - .6) * 2.5) * vigor);
-        c.save(); c.translate(fx, fy); c.rotate(still ? 0 : Math.sin(t / 2100 + k) * .2); jasmine(c, 5.5, open, level >= 4 && k % 2 === 0); c.restore();
-        flowers[li].push([fx, fy]);
-      }
-    });
-    tipsOut.forEach(([x, y, a]) => {   // buds: two tiny new leaves
-      [-1, 1].forEach(d => { c.save(); c.translate(x, y); c.rotate(a - Math.PI / 2 + d * .6); leaf(c, 3.2, D, Lt, al); c.restore(); });
-    });
-    tops[li] = [g.x0, minY];
-    boxes[li] = { minX: minX - 12, maxX: maxX + 12, minY: minY - 14, maxY: g.baseY + 12 };
-  }
-  function drawButterflies(t) {   // from Bloom: butterflies visit the flowers
-    const n = level === 3 ? 2 : level >= 4 ? 4 : 0;
-    for (let i = 0; i < n; i++) {
-      const b = butterflies[i], f = flowers[b.lane];
-      if (!f.length) continue;
-      const [ax, ay] = f[Math.floor(b.anchor * f.length) % f.length];
-      const x = ax + Math.cos(t / 1700 + b.ph) * 26, y = ay + Math.sin(t / 1100 + b.ph * 1.3) * 16 - 8;
-      const flap = .25 + .75 * Math.abs(Math.sin(t / 85 + b.ph));
-      const c = lanes[b.lane].ctx, col = b.hue ? ['255,170,60', '255,120,40'] : ['120,190,255', '70,130,230'];
-      c.save(); c.translate(x, y); c.rotate(Math.cos(t / 1700 + b.ph) * .3);
-      [-1, 1].forEach(d => {
-        c.save(); c.scale(d * flap, 1);
-        c.fillStyle = `rgba(${col[0]},.9)`; c.beginPath(); c.ellipse(4.5, -3, 5, 3.6, -.4, 0, 6.29); c.fill();
-        c.fillStyle = `rgba(${col[1]},.9)`; c.beginPath(); c.ellipse(3.5, 2.5, 3.6, 2.6, .5, 0, 6.29); c.fill();
-        c.restore();
+  // A frond: an arching midrib with fine leaflets on both sides, pointing toward the tip.
+  function frond(c, x, y, ang, len, droop, prog, inkC, al) {
+    if (prog <= 0 || len < 2) return null;
+    const N = 20, pts = [];
+    for (let i = 0; i <= N; i++) { const s = i / N; pts.push([x + Math.sin(ang) * len * s, y - Math.cos(ang) * len * s + droop * len * s * s]); }
+    const upto = Math.max(1, Math.round(N * prog));
+    c.strokeStyle = `rgba(${inkC},${al})`; c.lineWidth = 1.15;
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i <= upto; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.stroke();
+    c.lineWidth = .75; c.strokeStyle = `rgba(${inkC},${al * .8})`;
+    c.beginPath();
+    for (let i = 3; i <= upto; i++) {
+      const s = i / N, [px, py] = pts[i], [qx, qy] = pts[i - 1];
+      const tx = px - qx, ty = py - qy, tl = Math.hypot(tx, ty) || 1, ux = tx / tl, uy = ty / tl;
+      const l = len * .24 * Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.05)), .7) * (1 - s * .35);
+      if (l < 1) continue;
+      [-1, 1].forEach(d => {   // leaflets lean forward about 40 degrees and hang slightly
+        const a = .72 * d, cx = ux * Math.cos(a) - uy * Math.sin(a), cy = ux * Math.sin(a) + uy * Math.cos(a);
+        c.moveTo(px, py); c.quadraticCurveTo(px + cx * l * .55, py + cy * l * .55, px + cx * l, py + cy * l + l * .18);
       });
-      c.fillStyle = 'rgba(40,30,20,.9)'; c.fillRect(-.8, -4, 1.6, 8);
-      c.restore();
+    }
+    c.stroke();
+    return pts[upto];
+  }
+  function dates(c, x, y, dir, n, ripe, inkC, accent, al, prog) {   // a bunch of dates hanging on fine strands
+    if (prog <= 0) return;
+    const ex = x + dir * 7, ey = y + 9, strands = 5, k = Math.round(n * prog);
+    c.strokeStyle = `rgba(${inkC},${al * .75})`; c.lineWidth = .7;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + dir * 7, y, ex, ey);
+    for (let s = 0; s < strands; s++) { const sx = ex + dir * (s - 2) * 1.6; c.moveTo(ex, ey); c.quadraticCurveTo(sx, ey + 4, sx + dir * s * .4, ey + 11 + (s % 2) * 2); }
+    c.stroke();
+    for (let i = 0; i < k; i++) {
+      const s = i % strands, r = Math.floor(i / strands), sx = ex + dir * (s - 2) * 1.6 + dir * s * .4 * (r + 1) / 3, sy = ey + 5 + r * 3.2 + (s % 2) * 1.2;
+      c.beginPath(); c.ellipse(sx, sy, 1.15, 1.7, 0, 0, 6.29);
+      if (ripe) { c.fillStyle = `rgba(${accent},${al * .85})`; c.fill(); }
+      else { c.strokeStyle = `rgba(${inkC},${al * .85})`; c.lineWidth = .6; c.stroke(); }
     }
   }
-  function nearVine(cx, cy) {   // is the pointer on one of the trees? (screen coordinates)
+  function drawVine(li, t, still) {   // (kept the old name: it now draws the palm)
+    const c = lanes[li].ctx, g = geom(), G = Math.max(.03, vineH), J = JIT[li], dk = dark();
+    const ink = still || reduced() ? 1 : ease((t - inkStart) / 2600);   // the drawing-in on page load
+    const inkC = mix(dk ? [196, 214, 192] : [48, 76, 58], dk ? [176, 160, 128] : [120, 100, 70], 1 - vigor);
+    const accent = dk ? '212,166,98' : '170,112,46', al = dk ? .6 : .7;
+    const side = li ? -1 : 1, lean = side * .05;
+    // the crown's size and the trunk's height follow the growth, in a real palm's proportions
+    const L = Math.min(W * .5, g.maxLen * .24) * (.38 + .62 * G);
+    const th = Math.min(g.maxLen - L * .9, L * 3.7) * ease((G - .22) / .78);
+    const wB = Math.max(2, Math.min(W * .1, L * .17));
+    // ground: a fine line with sand stipple and a few blades of grass
+    const gw = Math.min(W * .42, 40), gi = ease(ink / .15);
+    c.strokeStyle = `rgba(${inkC},${al * .7})`; c.lineWidth = .9;
+    c.beginPath(); c.moveTo(g.x0 - gw * gi, g.baseY); c.lineTo(g.x0 + gw * gi, g.baseY); c.stroke();
+    c.fillStyle = `rgba(${inkC},${al * .45})`;
+    SAND[li].forEach((r, i) => { if (i / 22 > gi) return; c.beginPath(); c.arc(g.x0 + (r - .5) * gw * 1.8, g.baseY + 2.5 + (i % 4) * 1.6, .55, 0, 6.29); c.fill(); });
+    // the trunk: two outlines and the crescent scars of old fronds
+    const ti = ease((ink - .1) / .35), top = th * ti;
+    const tx = s => g.x0 + lean * th * s * s, tw = s => wB * (1 - .28 * s);
+    let crownX = g.x0, crownY = g.baseY;
+    if (th > 3 && ti > 0) {
+      c.strokeStyle = `rgba(${inkC},${al})`; c.lineWidth = 1;
+      [-1, 1].forEach(d => {
+        c.beginPath(); c.moveTo(g.x0 + d * wB * .8, g.baseY);   // a slight flare at the base
+        for (let y = 0; y <= top; y += 4) { const s = y / th; c.lineTo(tx(s) + d * tw(s) / 2, g.baseY - y); }
+        c.stroke();
+      });
+      c.lineWidth = .7; c.strokeStyle = `rgba(${inkC},${al * .75})`;
+      c.beginPath();
+      for (let y = 6, k = 0; y < top - 3; y += 6.5, k++) {
+        const s = y / th, x = tx(s), w = tw(s) / 2, yy = g.baseY - y, h = Math.min(4, w * .9);
+        c.moveTo(x - w, yy + h * .5); c.lineTo(x, yy - h * .5); c.lineTo(x + w, yy + h * .5);   // a chevron
+        if (k % 2) { c.moveTo(x - w * .5, yy - h * .2); c.lineTo(x - w * .5, yy + h * .9); c.moveTo(x + w * .5, yy - h * .2); c.lineTo(x + w * .5, yy + h * .9); }
+      }
+      c.stroke();
+      // roots at the base
+      c.beginPath();
+      [-1, -.45, .4, 1].forEach(d => { c.moveTo(g.x0 + d * wB * .4, g.baseY - 2); c.lineTo(g.x0 + d * wB * 1.1, g.baseY + 1.5); });
+      c.stroke();
+      crownX = tx(ti); crownY = g.baseY - top;
+    }
+    // the fronds: the oldest hang low on the outside, the newest stand up in the middle
+    const n = Math.round(4 + 9 * G), fi = clamp01((ink - .35) / .65);
+    let minX = g.x0 - wB, maxX = g.x0 + wB, minY = crownY;
+    const lx = pointer && !still ? pointer.x - lanes[li].left : null, ly = pointer && !still ? pointer.y - TOP : null;
+    const young = 1 - ease((G - .1) / .4);   // a young palm's fronds rise from the ground like a vase
+    for (let i = 0; i < n; i++) {
+      const age = 1 - i / Math.max(1, n - 1), d = i % 2 ? 1 : -1;
+      let ang = d * (.12 + (1.25 - .55 * young) * age + J[i] * .12);
+      if (i === n - 1) ang = side * .05;
+      if (!still) ang += Math.sin(t / 2600 + J[i] * 6 + li * 2) * .028 * (1 + age);
+      if (lx !== null) { const dd = Math.hypot(lx - crownX, ly - crownY); if (dd < L * 1.3) ang += (lx > crownX ? -1 : 1) * (1 - dd / (L * 1.3)) * .12; }
+      const droop = (.06 + 1.2 * age * age) * (1 - .5 * young) + (1 - vigor) * .7;
+      const len = L * (.6 + .4 * age) * (.9 + .1 * J[(i + 5) % 16]);
+      const prog = ease((fi - (i / n) * .45) / .55);   // fronds draw in one after another
+      const end = frond(c, crownX, crownY, ang, len, droop, prog, inkC, al);
+      if (end) { minX = Math.min(minX, end[0]); maxX = Math.max(maxX, end[0]); minY = Math.min(minY, end[1]); }
+    }
+    // dates from Bloom (green, outlined) and ripe amber dates on the Mighty tree
+    if (level >= 3 && th > 20) {
+      const di = ease((ink - .8) / .2);
+      dates(c, crownX - 2, crownY + 3, -1, level >= 4 ? 14 : 9, level >= 4, inkC, accent, al, di);
+      dates(c, crownX + 2, crownY + 4, 1, level >= 4 ? 12 : 8, level >= 4, inkC, accent, al, di);
+    }
+    // an offshoot at the foot of the Mighty palm
+    if (level >= 4) [-1, 1].forEach(d => frond(c, g.x0 + side * wB * 1.6, g.baseY, side * .35 + d * .3, L * .3, .25, ease((ink - .85) / .15), inkC, al * .9));
+    tops[li] = [crownX, crownY];
+    boxes[li] = { minX: minX - 10, maxX: maxX + 10, minY: minY - 12, maxY: g.baseY + 10 };
+  }
+  function drawButterflies() { }   // (the palms keep the sides calm: no butterflies)
+  function nearVine(cx, cy) {   // is the pointer on one of the palms? (screen coordinates)
     if (W < 70) return false;
     const li = cx < W ? 0 : cx > SW - W ? 1 : -1, b = li < 0 ? null : boxes[li];
     if (!b) return false;
@@ -362,17 +302,17 @@
     shownLevel = L;
     if (!running) drawStatic();
   }
-  function burst() {   // a new level: golden sparkles rise from the tops of both trees
+  function burst() {   // a new level: a few golden specks rise from the crowns
     lanes.forEach((l, li) => {
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 8; i++) {
         const p = spawn('spark'); p.lane = li;
-        p.x = tops[li][0] + rnd(-W * .3, W * .3); p.y = tops[li][1] + rnd(-6, 20);
-        p.vx = rnd(-.8, .8); p.vy = rnd(-1.6, -.4); p.life = 1; p.r = rnd(1.5, 3);
+        p.x = tops[li][0] + rnd(-W * .25, W * .25); p.y = tops[li][1] + rnd(-6, 14);
+        p.vx = rnd(-.5, .5); p.vy = rnd(-1.1, -.3); p.life = 1; p.r = rnd(1, 2);
         parts.push(p);
       }
     });
   }
-  function drawStatic() {   // reduced motion or a hidden tab: one still picture of the vines
+  function drawStatic() {   // reduced motion or a hidden tab: one still picture of the palms
     if (W < 70) return;
     vineH = vineTarget; vigor = vigorTarget;
     lanes.forEach((l, li) => { l.ctx.setTransform(DPR, 0, 0, DPR, 0, 0); l.ctx.clearRect(0, 0, W, H); drawVine(li, 0, true); });
