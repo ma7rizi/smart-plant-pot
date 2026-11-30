@@ -17,7 +17,7 @@
   [still, ...lanes.map(l => l.cv)].reverse().forEach(c => (aurora ? aurora.after(c) : document.body.prepend(c)));
   let ctx = lanes[0].ctx;
   let SW = 0, SH = 0, W = 0, H = 0, TOP = 0, GUT = 0, DPR = 1, parts = [], sprouts = [], rainUntil = 0, mood = 'happy', running = false, raf = 0;
-  let pointer = null, level = 0, growth = 0, lastWatered = null;
+  let pointer = null, level = 0, lastWatered = null;
   const reduced = () => document.documentElement.classList.contains('reduce-motion');
   const dark = () => document.documentElement.dataset.theme !== 'light';
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -61,8 +61,8 @@
 
   // ---- colours by theme ----------------------------------------------------------------------
   const C = () => dark()
-    ? { pollen: '255,214,120', seed: '230,240,235', leaf: '95,214,140', fly: '190,255,140', dust: '214,170,100', drop: '120,190,240', frost: '200,235,255', warm: '255,150,90', rain: '140,200,245', vine: '60,150,95', frond: '120,200,150' }
-    : { pollen: '214,160,40', seed: '120,140,130', leaf: '47,158,94', fly: '120,190,60', dust: '170,120,60', drop: '60,140,200', frost: '90,160,210', warm: '230,110,50', rain: '70,140,200', vine: '47,140,85', frond: '40,110,70' };
+    ? { spark: '255,215,110', pollen: '255,214,120', seed: '230,240,235', leaf: '95,214,140', fly: '190,255,140', dust: '214,170,100', drop: '120,190,240', frost: '200,235,255', warm: '255,150,90', rain: '140,200,245', vine: '60,150,95', frond: '120,200,150' }
+    : { spark: '235,170,40', pollen: '214,160,40', seed: '120,140,130', leaf: '47,158,94', fly: '120,190,60', dust: '170,120,60', drop: '60,140,200', frost: '90,160,210', warm: '230,110,50', rain: '70,140,200', vine: '47,140,85', frond: '40,110,70' };
 
   function drawPart(p, t, col) {
     const c = col[p.k];
@@ -96,8 +96,8 @@
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(p.vx * 2, p.r); ctx.stroke();
         break;
       }
-      default: {   // pollen, dust, frost and warm motes: soft dots
-        const tw = p.k === 'pollen' ? .55 + .45 * Math.sin(t / 600 + p.phase) : .7;
+      default: {   // pollen, dust, frost, warm motes and sparkles: soft dots
+        const tw = p.k === 'pollen' ? .55 + .45 * Math.sin(t / 600 + p.phase) : p.k === 'spark' ? p.life * 1.6 : .7;
         ctx.fillStyle = `rgba(${c},${.5 * tw})`; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.29); ctx.fill();
       }
     }
@@ -116,6 +116,7 @@
     p.vx = Math.max(-maxV, Math.min(maxV, p.vx));
     if (p.k !== 'rain' && p.k !== 'drop') p.vy = Math.max(-.6, Math.min(.6, p.vy));
     p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.spin * dt;
+    if (p.k === 'spark') { p.life -= .018 * dt; if (p.life <= 0) p.dead = true; return; }
     const out = p.y > H + 30 || p.y < -50 || p.x < -50 || p.x > W + 50;
     if (out) {
       if (p.k === 'rain') { p.dead = true; return; }
@@ -124,18 +125,16 @@
     }
   }
 
-  // ---- vines on the two sides, and Omani palm fronds -------------------------------------------
-  const LEVEL_GROWTH = [.22, .4, .6, .8, 1];
+  // ---- Omani palm fronds in the bottom corners (a still canvas, redrawn only when needed) ---------------
   function drawStill() {
     const W = SW, H = SH;
     still.width = W * DPR; still.height = H * DPR; still.style.width = W + 'px'; still.style.height = H + 'px';
     sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     sctx.clearRect(0, 0, W, H);
     const col = C();
-    // palm fronds in the bottom corners (a quiet Omani touch)
     const frond = (x, y, dir, size) => {
       sctx.save(); sctx.translate(x, y); sctx.scale(dir, 1);
-      sctx.strokeStyle = `rgba(${col.frond},${dark() ? .09 : .1})`; sctx.fillStyle = sctx.strokeStyle; sctx.lineWidth = 2.2; sctx.lineCap = 'round';
+      sctx.strokeStyle = `rgba(${col.frond},${dark() ? .09 : .1})`; sctx.lineWidth = 2.2; sctx.lineCap = 'round';
       for (let f = 0; f < 4; f++) {
         const ang = -1.05 - f * .32, len = size * (1 - f * .13);
         const ex = Math.cos(ang) * len, ey = Math.sin(ang) * len;
@@ -152,37 +151,164 @@
     };
     const fs = Math.min(260, W * .2);
     frond(-10, H + 20, 1, fs); frond(W + 10, H + 20, -1, fs);
-    // vines climb only where the screen has empty sides
-    const side = GUT;   // the width of the empty sides
-    if (side < 70) return;
-    const g = LEVEL_GROWTH[level] * growth;
-    [[side * .45, 1], [W - side * .45, -1]].forEach(([x0, dir], vi) => {
-      const top = H - (H - 90) * g, seg = 26;
-      sctx.strokeStyle = `rgba(${col.vine},${dark() ? .45 : .5})`; sctx.lineWidth = 2.4; sctx.lineCap = 'round';
-      sctx.beginPath();
-      const pts = [];
-      for (let y = H + 10; y >= top; y -= seg) {
-        const x = x0 + Math.sin(y / 70 + vi * 2) * Math.min(26, side * .18) * dir;
-        pts.push([x, y]); y === H + 10 ? sctx.moveTo(x, y) : sctx.lineTo(x, y);
-      }
-      sctx.stroke();
-      pts.forEach(([x, y], i) => {
-        if (i % 2) return;
-        const s = i % 4 ? 1 : -1, size = 8 + (i % 3) * 2;
-        sctx.save(); sctx.translate(x, y); sctx.rotate(s * .9 - .2);
-        sctx.fillStyle = `rgba(${col.leaf},${dark() ? .45 : .5})`;
-        sctx.beginPath(); sctx.moveTo(0, 0); sctx.quadraticCurveTo(size * .6, -size * .5, size * 1.4, 0); sctx.quadraticCurveTo(size * .6, size * .5, 0, 0); sctx.fill();
-        sctx.restore();
-        if (level >= 3 && i % 6 === 0 && i > 0) {   // Bloom and Mighty tree: flowers open on the vine
-          sctx.fillStyle = level >= 4 ? 'rgba(255,190,90,.75)' : 'rgba(255,170,200,.7)';
-          for (let k = 0; k < 5; k++) { sctx.beginPath(); sctx.arc(x + Math.cos(k * 1.26) * 3.6, y + Math.sin(k * 1.26) * 3.6, 2.6, 0, 6.29); sctx.fill(); }
-          sctx.fillStyle = 'rgba(255,240,170,.9)'; sctx.beginPath(); sctx.arc(x, y, 1.8, 0, 6.29); sctx.fill();
-        }
+  }
+
+  // ---- the companion vines -------------------------------------------------------------------------
+  // One in each empty side, planted in a little clay pot. They grow a little with every point earned in
+  // the missions (not only at a new level), show what level you are at (Seed: a seedling; Sprout: a stem;
+  // Leaf: thick mint leaves; Bloom: white Omani jasmine; Mighty tree: jasmine, golden blossoms and butterflies),
+  // sway in the breeze, lean away from the pointer, and wilt while your pot is offline.
+  const STAGES = [.08, .28, .5, .74, 1];   // share of the side's height at the start of each level
+  let vineH = 0, vineTarget = .08, vigor = 1, vigorTarget = 1, shownLevel = null, flowers = [[], []];
+  const butterflies = [0, 1, 2, 3].map(i => ({ ph: i * 1.7, lane: i % 2, anchor: .35 + (i % 3) * .2, hue: i % 2 }));
+  function targetFrac() {
+    if (!window.Quest) return STAGES[0];
+    const L = Quest.level(), a = STAGES[L.i], b = L.to ? STAGES[L.i + 1] : 1;
+    return a + (b - a) * Math.min(1, L.pct / 100);
+  }
+  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',');
+  function geom() {   // the stem's base and length in the lane's own coordinates
+    const potH = 30, baseY = H - 16 - potH;
+    return { potH, baseY, maxLen: Math.max(40, baseY - 36), x0: W * .5, amp: Math.min(16, W * .12) };
+  }
+  function stemX(li, s, t, g, still) {   // where the stem is at height s (px above the base)
+    const k = s / g.maxLen;
+    const sway = still ? 0 : Math.sin(t / 1900 + s / 120 + li * 2) * 7 * k;
+    const droop = (1 - vigor) * k * k * 28 * (li ? -1 : 1);
+    let push = 0;
+    if (pointer && !still) {
+      const lx = pointer.x - lanes[li].left, ly = pointer.y - TOP, y = g.baseY - s, d = Math.hypot(lx - g.x0, ly - y);
+      if (d < 110) push = (g.x0 - lx > 0 ? 1 : -1) * (110 - d) / 110 * 10 * k;
+    }
+    return g.x0 + Math.sin(s / 64 + li * 2) * g.amp * Math.min(1, s / 60) + sway + droop + push;
+  }
+  function mintLeaf(c, size, cDark, cLight, alpha) {   // a mint leaf: rounded, toothed edge, a midrib and side veins
+    const L = size * 1.6, w = size * .62, n = 9;
+    const g = c.createLinearGradient(0, 0, L, 0);
+    g.addColorStop(0, `rgba(${cDark},${alpha})`); g.addColorStop(1, `rgba(${cLight},${alpha})`);
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(0, 0);
+    for (let i = 1; i <= n; i++) { const u = i / n, ww = Math.sin(Math.PI * Math.pow(u, .8)) * w + (i % 2 ? w * .1 : 0); c.lineTo(u * L, -ww); }
+    for (let i = n - 1; i >= 1; i--) { const u = i / n, ww = Math.sin(Math.PI * Math.pow(u, .8)) * w + (i % 2 ? w * .1 : 0); c.lineTo(u * L, ww); }
+    c.closePath(); c.fill();
+    c.strokeStyle = `rgba(255,255,255,${alpha * .32})`; c.lineWidth = .8;
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(L * .92, 0);
+    for (let i = 1; i <= 3; i++) { const u = i / 4; c.moveTo(u * L, 0); c.lineTo(u * L + L * .12, -w * .55); c.moveTo(u * L, 0); c.lineTo(u * L + L * .12, w * .55); }
+    c.stroke();
+  }
+  function jasmine(c, r, open, gold) {   // Omani jasmine: five pointed white petals with a warm centre
+    for (let i = 0; i < 5; i++) {
+      c.save(); c.rotate(i * 1.2566 + .3);
+      c.fillStyle = gold ? 'rgba(255,205,95,.95)' : 'rgba(255,255,250,.96)';
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(r * .55 * open, -r * .45, r * open, 0); c.quadraticCurveTo(r * .55 * open, r * .45, 0, 0); c.fill();
+      c.restore();
+    }
+    c.fillStyle = gold ? 'rgba(255,140,40,.95)' : 'rgba(255,214,90,.95)'; c.beginPath(); c.arc(0, 0, r * .22, 0, 6.29); c.fill();
+  }
+  function pot(c, x, y, potH) {   // a small terracotta pot, like Minty's feet
+    const top = 26, bot = 18;
+    c.fillStyle = 'rgb(200,113,74)';
+    c.beginPath(); c.moveTo(x - top / 2, y - potH + 6); c.lineTo(x + top / 2, y - potH + 6); c.lineTo(x + bot / 2, y); c.lineTo(x - bot / 2, y); c.closePath(); c.fill();
+    c.fillStyle = 'rgb(222,135,92)'; c.fillRect(x - top / 2 - 3, y - potH, top + 6, 7);
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(x - top / 2 + 3, y - potH + 9, 3, potH - 14);
+    c.fillStyle = 'rgb(92,62,44)'; c.beginPath(); c.ellipse(x, y - potH + 1, top / 2, 3, 0, 0, 6.29); c.fill();
+  }
+  function drawVine(li, t, still) {
+    const c = lanes[li].ctx, g = geom(), len = vineH * g.maxLen, side = li ? -1 : 1;
+    const al = dark() ? .82 : .9;
+    const D = mix([38, 140, 80], [120, 112, 62], 1 - vigor), Lt = mix([110, 222, 150], [176, 164, 104], 1 - vigor);
+    flowers[li] = [];
+    // the stem, thicker at the base
+    let prev = [stemX(li, 0, t, g, still), g.baseY];
+    for (let s = 6; s <= len; s += 6) {
+      const x = stemX(li, s, t, g, still), y = g.baseY - s;
+      c.strokeStyle = `rgba(${D},${al})`; c.lineWidth = 3.2 - 1.8 * (s / g.maxLen); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(prev[0], prev[1]); c.lineTo(x, y); c.stroke();
+      prev = [x, y];
+    }
+    // the curling tip (a tendril)
+    if (len > 20) {
+      c.strokeStyle = `rgba(${Lt},${al})`; c.lineWidth = 1.3;
+      c.beginPath(); c.arc(prev[0] + 5 * side, prev[1], 5, Math.PI, Math.PI * 2.5, side < 0); c.stroke();
+    }
+    // leaves at every node; each new leaf unfurls as the vine grows past it
+    const gap = level >= 2 ? 22 : 28;
+    for (let s = 14, k = 0; s < len - 4; s += gap, k++) {
+      const grow = Math.min(1, (len - s) / 34);
+      const x = stemX(li, s, t, g, still), y = g.baseY - s;
+      const both = level >= 2 && k % 2 === 0;
+      [k % 2 ? 1 : -1].concat(both ? [k % 2 ? -1 : 1] : []).forEach(d => {
+        const size = (level >= 2 ? 11 : 9) * grow * (.85 + .15 * Math.sin(k * 2.1));
+        const flutter = still ? 0 : Math.sin(t / 1300 + k * .9 + li) * .14;
+        let ang = d > 0 ? -.55 : Math.PI + .55;
+        ang += flutter * d + (1 - vigor) * .9 * d;   // wilting leaves hang down
+        c.save(); c.translate(x, y); c.rotate(ang); mintLeaf(c, size, D, Lt, al * (.75 + .25 * grow)); c.restore();
       });
-      // the tip curls
-      const [tx, ty] = pts[pts.length - 1] || [x0, H];
-      sctx.beginPath(); sctx.arc(tx + 6 * dir, ty, 6, Math.PI, Math.PI * 2.4, dir < 0); sctx.stroke();
+      // flowers from Bloom: white jasmine; on the Mighty tree some turn golden
+      const flowerAt = level === 3 ? k % 4 === 2 : level >= 4 ? k % 3 === 1 : false;
+      if (flowerAt && grow > .5) {
+        const fx = x + 9 * (k % 2 ? -1 : 1), fy = y - 4, open = Math.min(1, (grow - .5) * 2) * vigor;
+        c.save(); c.translate(fx, fy); c.rotate(still ? 0 : Math.sin(t / 2100 + k) * .2); jasmine(c, 7, Math.max(.35, open), level >= 4 && k % 2 === 0); c.restore();
+        flowers[li].push([fx, fy]);
+      }
+    }
+    // Seed level: a seedling with two round baby leaves on top
+    if (level === 0 && len > 6) {
+      [-1, 1].forEach(d => { c.save(); c.translate(prev[0], prev[1]); c.rotate(d > 0 ? -.4 : Math.PI + .4); c.scale(1, 1.25); mintLeaf(c, 6, D, Lt, al); c.restore(); });
+    }
+    pot(c, g.x0, H - 16, g.potH);
+  }
+  function drawButterflies(t) {   // from Bloom: butterflies visit the flowers
+    const n = level === 3 ? 2 : level >= 4 ? 4 : 0;
+    for (let i = 0; i < n; i++) {
+      const b = butterflies[i], f = flowers[b.lane];
+      if (!f.length) continue;
+      const [ax, ay] = f[Math.floor(b.anchor * f.length) % f.length];
+      const x = ax + Math.cos(t / 1700 + b.ph) * 26, y = ay + Math.sin(t / 1100 + b.ph * 1.3) * 16 - 8;
+      const flap = .25 + .75 * Math.abs(Math.sin(t / 85 + b.ph));
+      const c = lanes[b.lane].ctx, col = b.hue ? ['255,170,60', '255,120,40'] : ['120,190,255', '70,130,230'];
+      c.save(); c.translate(x, y); c.rotate(Math.cos(t / 1700 + b.ph) * .3);
+      [-1, 1].forEach(d => {
+        c.save(); c.scale(d * flap, 1);
+        c.fillStyle = `rgba(${col[0]},.9)`; c.beginPath(); c.ellipse(4.5, -3, 5, 3.6, -.4, 0, 6.29); c.fill();
+        c.fillStyle = `rgba(${col[1]},.9)`; c.beginPath(); c.ellipse(3.5, 2.5, 3.6, 2.6, .5, 0, 6.29); c.fill();
+        c.restore();
+      });
+      c.fillStyle = 'rgba(40,30,20,.9)'; c.fillRect(-.8, -4, 1.6, 8);
+      c.restore();
+    }
+  }
+  function nearVine(cx, cy) {   // is the pointer on one of the vines? (screen coordinates)
+    if (W < 70) return false;
+    const li = cx < W ? 0 : cx > SW - W ? 1 : -1;
+    if (li < 0) return false;
+    const g = geom(), lx = cx - lanes[li].left, ly = cy - TOP, s = g.baseY - ly;
+    if (ly > H - 10 || s > vineH * g.maxLen + 20) return false;
+    return Math.abs(lx - stemX(li, Math.max(0, s), performance.now(), g, false)) < 34;
+  }
+  function updateTarget(celebrate) {
+    vineTarget = targetFrac();
+    const L = window.Quest ? Quest.level().i : 0;
+    if (shownLevel !== null && L > shownLevel && celebrate) burst();
+    if (L !== level) level = L;
+    shownLevel = L;
+    if (!running) drawStatic();
+  }
+  function burst() {   // a new level: golden sparkles rise from the tips of both vines
+    const g = geom();
+    lanes.forEach((l, li) => {
+      for (let i = 0; i < 14; i++) {
+        const p = spawn('spark'); p.lane = li;
+        p.x = stemX(li, vineH * g.maxLen, performance.now(), g, true) + rnd(-12, 12); p.y = g.baseY - vineH * g.maxLen + rnd(-10, 10);
+        p.vx = rnd(-.8, .8); p.vy = rnd(-1.6, -.4); p.life = 1; p.r = rnd(1.5, 3);
+        parts.push(p);
+      }
     });
+  }
+  function drawStatic() {   // reduced motion or a hidden tab: one still picture of the vines
+    if (W < 70) return;
+    vineH = vineTarget; vigor = vigorTarget;
+    lanes.forEach((l, li) => { l.ctx.setTransform(DPR, 0, 0, DPR, 0, 0); l.ctx.clearRect(0, 0, W, H); drawVine(li, 0, true); });
   }
 
   // ---- sprouts where you click ----------------------------------------------------------------------
@@ -207,9 +333,11 @@
   function frame(t) {
     if (!running) return;
     const dt = Math.min(3, (t - lastT) / 16.7 || 1); lastT = t;
-    if (growth < 1) { growth = Math.min(1, growth + .012 * dt); drawStill(); }
     const col = C();
-    lanes.forEach(l => { l.ctx.setTransform(DPR, 0, 0, DPR, 0, 0); l.ctx.clearRect(0, 0, W, H); });
+    vineH += (vineTarget - vineH) * Math.min(1, .025 * dt);
+    vigor += (vigorTarget - vigor) * Math.min(1, .02 * dt);
+    lanes.forEach((l, li) => { l.ctx.setTransform(DPR, 0, 0, DPR, 0, 0); l.ctx.clearRect(0, 0, W, H); drawVine(li, t, false); });
+    drawButterflies(t);
     if (t < rainUntil && Math.random() < .6 * dt) parts.push(spawn('rain', true));
     parts = parts.filter(p => !p.dead);
     for (const p of parts) { step(p, dt, t); ctx = lanes[p.lane].ctx; drawPart(p, t, col); }
@@ -219,10 +347,11 @@
   }
   function start() {
     cancelAnimationFrame(raf);
-    running = W >= 70 && !reduced() && !document.hidden && !document.body.classList.contains('tv-mode');
-    lanes.forEach(l => { l.cv.hidden = !running; });
+    const show = W >= 70 && !document.body.classList.contains('tv-mode');
+    running = show && !reduced() && !document.hidden;
+    lanes.forEach(l => { l.cv.hidden = !show; });
     if (running) { lastT = performance.now(); raf = requestAnimationFrame(frame); }
-    else if (growth < 1) { growth = 1; drawStill(); }   // still frame: only the vines and fronds
+    else if (show) drawStatic();
   }
   function resize() {
     DPR = Math.min(1.5, window.devicePixelRatio || 1);
@@ -247,20 +376,40 @@
     if (m !== mood) { mood = m; parts.forEach((p, i) => { if (i % 2 === 0) Object.assign(p, spawn(kind(), true)); }); }
     if (d.last_watered && lastWatered && d.last_watered > lastWatered) rainUntil = performance.now() + 4500;   // watered: a short rain
     if (d.last_watered) lastWatered = d.last_watered;
+    vigorTarget = S.user ? (d.online ? 1 : .25) : 1;
+    if (!running) drawStatic();
   });
-  function readLevel(animate) {
-    const L = window.Quest ? Quest.level().i : 0;
-    if (L !== level) { level = L; growth = animate ? .55 : 1; drawStill(); }
+  document.addEventListener('sprout:xp', () => updateTarget(true));
+  const BUSY = 'a, button, input, textarea, select, label, summary, canvas:not(.ambient), svg, img, video, [contenteditable], .mb, .mb-panel, .modal, .chat-panel, .card, .qx-hud';
+  // Hover a vine: a small card says what it is, your level and how many points to the next one.
+  const tip = document.createElement('div');
+  tip.className = 'amb-tip'; tip.hidden = true; tip.setAttribute('role', 'status');
+  document.body.appendChild(tip);
+  function showTip(x, y) {
+    const t = window.I18N ? I18N.t : k => k, L = window.Quest ? Quest.level() : null;
+    if (!L) return;
+    const name = t('qx.lvl.' + L.key);
+    tip.textContent = (L.to ? t('amb.tip', { e: L.emoji, l: name, xp: L.xp, to: L.to }) : t('amb.tipMax', { e: L.emoji, l: name, xp: L.xp }))
+      + (vigorTarget < 1 ? ' ' + t('amb.wilt') : '');
+    tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    tip.style.left = Math.min(SW - r.width - 8, Math.max(8, x - r.width / 2)) + 'px';
+    tip.style.top = Math.max(TOP + 4, y - r.height - 16) + 'px';
   }
-  document.addEventListener('sprout:xp', () => readLevel(true));
-  addEventListener('pointermove', e => { pointer = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }; }, { passive: true });
+  addEventListener('pointermove', e => {
+    pointer = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY };
+    const on = pointer && nearVine(e.clientX, e.clientY) && !e.target.closest(BUSY);
+    if (on) showTip(e.clientX, e.clientY); else tip.hidden = true;
+    document.documentElement.classList.toggle('on-vine', !!on);
+  }, { passive: true });
   document.addEventListener('pointerleave', () => { pointer = null; });
   // A click on an empty spot makes a seed sprout. It waits a moment, so a double-click (which moves Minty) is left alone.
-  const BUSY = 'a, button, input, textarea, select, label, summary, canvas:not(.ambient), svg, img, video, [contenteditable], .mb, .mb-panel, .modal, .chat-panel, .card, .qx-hud';
   let pending = null;
   addEventListener('click', e => {
     const el = e.target;
-    if (!el || el.closest(BUSY) || [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || reduced()) return;
+    if (!el || el.closest(BUSY)) return;
+    if (nearVine(e.clientX, e.clientY)) { tip.hidden = true; location.hash = '#explore'; return; }   // the vine leads to the missions
+    if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || reduced()) return;
     clearTimeout(pending);
     const lane = e.clientX < W ? 0 : e.clientX > SW - W ? 1 : -1;
     if (lane < 0 || e.clientY < TOP || !running) return;
@@ -271,8 +420,10 @@
   document.addEventListener('sprout:page', () => requestAnimationFrame(resize));   // the content column is known once a page shows
   document.addEventListener('visibilitychange', start);
   new MutationObserver(() => { drawStill(); start(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
-  new MutationObserver(start).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  setInterval(() => { readLevel(false); }, 5000);
-  readLevel(false);
+  let relayout = 0;   // a panel opening or closing moves the content column: measure the sides again
+  new MutationObserver(() => { cancelAnimationFrame(relayout); relayout = requestAnimationFrame(resize); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setInterval(() => updateTarget(false), 4000);
+  updateTarget(false);
   resize();
+  S.ambient = { state: () => ({ level, vineH: +vineH.toFixed(3), vineTarget: +vineTarget.toFixed(3), vigor: +vigor.toFixed(2), vigorTarget, running, sides: W }) };
 })();
