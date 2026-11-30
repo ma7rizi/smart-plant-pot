@@ -69,21 +69,111 @@
   }
   addEventListener('resize', place);
 
-  // ---- speech bubble, typed out ------------------------------------------------------------
-  let sayTimer = null, typeTimer = null;
-  function say(text, ms) {
-    if (!text || P.hidden) return;
+
+  // ---- Minty's voice: a boy of about 10 to 15, in Arabic and English --------------------------
+  // Browsers have no children's voices, so Minty takes a male voice where there is one and raises its
+  // pitch (a female voice gets a smaller lift). The words appear in step with the speech: the browser
+  // reports each word as it says it, and where it does not, the text follows a measured speaking pace.
+  // With the voice button on, everything Minty says is spoken, on every page.
+  const canSpeak = 'speechSynthesis' in window;
+  let voiceOn = false, voices = [], speakId = 0, cpsSeen = {};
+  try { voiceOn = localStorage.getItem('sprout-minty-voice') === '1'; } catch (err) { }
+  const speechLang = l => (l || I18N.lang()) === 'ar' ? 'ar-OM' : 'en-US';
+  const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch (err) { voices = []; } };
+  if (canSpeak) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (err) { speechSynthesis.onvoiceschanged = loadVoices; } }
+  const MALE = /\b(male|man|boy|david|mark|guy|james|george|daniel|alex|fred|tom|aaron|arthur|oliver|ryan|eric|christopher|andrew|brian|roger|thomas|rishi|reed|hamed|naayf|fahed|shakir|majed|maged|tarik|hamdan|bassel|omar|zayd|saleh|moaz|taim|abdullah)\b/i;
+  const FEMALE = /\b(female|woman|girl|zira|hazel|susan|samantha|victoria|karen|moira|tessa|fiona|aria|jenny|libby|sonia|hoda|salma|laila|zariyah|amina|mariam|fatima|sana|layla|nora|google)\b/i;
+  function pickVoice(lang) {
+    const two = lang.slice(0, 2), list = voices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(two));
+    const score = v => (MALE.test(v.name) && !FEMALE.test(v.name) ? 4 : FEMALE.test(v.name) ? 0 : 2)
+      + (v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase() ? 1 : 0) + (v.localService ? .5 : 0);
+    const v = list.sort((a, b) => score(b) - score(a))[0] || null;
+    return { v, male: !!v && MALE.test(v.name) && !FEMALE.test(v.name), known: !!v && (MALE.test(v.name) || FEMALE.test(v.name)) };
+  }
+  const plain = text => String(text).replace(/[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}☀-➿️‍]/gu, '').replace(/\s+/g, ' ').trim();
+  function chunks(text) {   // short pieces: long utterances stall in some browsers
+    const out = [];
+    text.split(/(?<=[.!?؟…:\n])\s+/).forEach(s => {
+      while (s.length > 170) { let k = s.lastIndexOf(s.includes('،') ? '،' : ',', 170); if (k < 60) k = s.lastIndexOf(' ', 170); if (k < 30) k = 170; out.push(s.slice(0, k + 1)); s = s.slice(k + 1).trim(); }
+      if (s) out.push(s);
+    });
+    return out;
+  }
+  // Speak text and report how much of it has been said (0..1). Resolves true when it was spoken,
+  // false when the browser could not speak (no voice, or no tap on the page yet).
+  function speakSync(text, l, onShare) {
+    if (!canSpeak) return Promise.resolve(false);
+    const id = ++speakId, lang = speechLang(l), clean = plain(text);
+    if (!clean) return Promise.resolve(false);
+    try { speechSynthesis.cancel(); } catch (err) { }
+    const pv = pickVoice(lang), pitch = pv.male ? 1.55 : pv.known ? 1.3 : 1.4, rate = lang.startsWith('ar') ? 1.0 : 1.08;
+    const parts = chunks(clean), total = clean.length;
+    let base = 0, started = false;
+    const report = n => { if (id === speakId && onShare) onShare(Math.min(1, n / total)); };
+    return new Promise(done => {
+      const keep = [];
+      const finish = ok => { if (id === speakId) root.classList.remove('talking'); done(ok); };
+      const startGuard = setTimeout(() => { if (!started && id === speakId) { try { speechSynthesis.cancel(); } catch (err) { } speakId++; finish(false); } }, 2500);
+      const sayPart = k => {
+        if (id !== speakId) return finish(true);
+        if (k >= parts.length) { report(total); return finish(true); }
+        const part = parts[k], u = new SpeechSynthesisUtterance(part);
+        keep.push(u);
+        u.lang = lang; u.pitch = pitch; u.rate = rate;
+        try { if (pv.v) u.voice = pv.v; } catch (err) { }
+        let t0 = 0, timer = null, bounds = false;
+        const cps = (cpsSeen[lang] || (lang.startsWith('ar') ? 12.5 : 14.5)) * rate;
+        u.onstart = () => {
+          started = true; clearTimeout(startGuard); t0 = performance.now();
+          if (id === speakId) root.classList.add('talking');
+          timer = setInterval(() => { if (!bounds) report(base + Math.min(part.length, (performance.now() - t0) / 1000 * cps)); }, 60);
+        };
+        u.onboundary = e => {
+          if (e.name && e.name !== 'word') return;
+          bounds = true;
+          const rest = part.slice(e.charIndex), m = rest.match(/^\S+/);
+          report(base + e.charIndex + (e.charLength || (m ? m[0].length : 1)));
+        };
+        u.onend = () => {
+          clearInterval(timer);
+          const secs = (performance.now() - t0) / 1000;
+          if (secs > .6 && part.length > 12) cpsSeen[lang] = (part.length / secs) / rate;   // learn this voice's pace
+          base += part.length + 1; report(base); sayPart(k + 1);
+        };
+        u.onerror = e => { clearInterval(timer); clearTimeout(startGuard); finish(started || e.error === 'interrupted' || e.error === 'canceled'); };
+        try { speechSynthesis.speak(u); } catch (err) { clearTimeout(startGuard); finish(false); }
+      };
+      sayPart(0);
+    });
+  }
+  const shutUp = () => { speakId++; if (canSpeak) try { speechSynthesis.cancel(); } catch (err) { } root.classList.remove('talking'); };
+  // how much of the original text (with its emoji) to show for a share of the spoken words
+  const upto = (text, share) => { if (share >= 1) return text; let n = Math.round(text.length * share); const sp = text.indexOf(' ', n); return text.slice(0, sp < 0 ? text.length : sp); };
+  // ---- speech bubble, typed out (and spoken, with the voice on) ----------------------------------
+  let sayTimer = null, typeTimer = null, chatSpeaking = false;
+  function say(text, ms, opts) {
+    if (!text || P.hidden) return Promise.resolve();
+    const o = opts || {};
     clearTimeout(sayTimer); clearInterval(typeTimer);
     sayBox.hidden = false; sayBox.classList.remove('pop'); void sayBox.offsetWidth; sayBox.classList.add('pop');
     sayBox.classList.toggle('left', root.getBoundingClientRect().left > innerWidth / 2);
-    if (reduced()) sayBox.textContent = text;
-    else {
+    const hideLater = d => { if (ms !== 60000) sayTimer = setTimeout(() => { sayBox.hidden = true; }, d); };
+    const typeOut = () => new Promise(done => {
+      if (reduced()) { sayBox.textContent = text; hideLater(ms || Math.max(3800, 2200 + text.length * 55)); return done(); }
       let i = 0; sayBox.textContent = '';
-      typeTimer = setInterval(() => { i += 2; sayBox.textContent = text.slice(0, i); if (i >= text.length) clearInterval(typeTimer); }, 22);
+      typeTimer = setInterval(() => { i += 2; sayBox.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(typeTimer); done(); } }, 22);
+      hideLater(ms || Math.max(3800, 2200 + text.length * 55));
+    });
+    if ((voiceOn || o.voice) && !chatSpeaking) {
+      sayBox.textContent = '';
+      return speakSync(text, o.lang, share => { sayBox.textContent = upto(text, share); }).then(ok => {
+        if (!ok) return typeOut();
+        sayBox.textContent = text; hideLater(1800); return true;
+      });
     }
-    sayTimer = setTimeout(() => { sayBox.hidden = true; }, ms || Math.max(3800, 2200 + text.length * 55));
+    return typeOut();
   }
-  const hush = () => { clearTimeout(sayTimer); clearInterval(typeTimer); sayBox.hidden = true; };
+  const hush = () => { clearTimeout(sayTimer); clearInterval(typeTimer); sayBox.hidden = true; if (!chatSpeaking) shutUp(); };
 
   // ---- eyes follow the pointer; activity, naps --------------------------------------------
   let last = Date.now(), napping = false;
@@ -192,6 +282,7 @@
 
   // ---- what Minty can point at on each page -------------------------------------------------
   const MARK = {
+    landing: { intro: '#mintyIntro', demo: '.land-demo', how: '.how3', features: '#featGrid', team: '#landTeam', start: '.land-cta', play: '.qx-play-btn' },
     dashboard: { weather: '#weatherCard', scene: '#scene', health: '#ringBox', oled: '#oledBtn', headline: '#headline', 'sensor-soil': '#s-soil', 'sensor-temp': '#s-temp',
       'sensor-light': '#s-light', 'sensor-humidity': '#s-humidity', watered: '#factWater', today: '#todayCard', challenge: '#challengeCard', why: '#whyBtn' },
     history: { inspect: '#inspectCard', charts: '#charts', range: '#rangeSeg', compare: '#compareCard', calendar: '#calendar', csv: '#csvBtn' },
@@ -309,26 +400,13 @@
 
   // ---- Minty's voice: ask by speaking, and hear the answers (the browser's own speech, where it has it) ----
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const canSpeak = 'speechSynthesis' in window;
-  let voiceOn = false, rec = null;
-  try { voiceOn = localStorage.getItem('sprout-minty-voice') === '1'; } catch (err) { }
-  const speechLang = l => (l || I18N.lang()) === 'ar' ? 'ar-OM' : 'en-US';
-  function speak(text, l) {
-    if (!canSpeak) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, ''));
-    u.lang = speechLang(l);
-    const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
-    if (v) u.voice = v;
-    u.onstart = () => root.classList.add('talking');
-    u.onend = u.onerror = () => root.classList.remove('talking');
-    speechSynthesis.speak(u);
-  }
+  let rec = null;
   panel.querySelector('#mbVoice').addEventListener('click', () => {
     voiceOn = !voiceOn;
     try { localStorage.setItem('sprout-minty-voice', voiceOn ? '1' : '0'); } catch (err) { }
-    if (!voiceOn && canSpeak) speechSynthesis.cancel();
+    if (!voiceOn) shutUp();
     paintPanel();
+    if (voiceOn) say(t('mb.voiceHi'), 0, { voice: true });
   });
   if (Rec) {
     const mic = panel.querySelector('#mbMic');
@@ -370,14 +448,14 @@
     line('assistant', S.user ? t('mb.helloUser') : t('mb.hello'));
     history.forEach(h => line(h.role, h.text, { mode: h.mode }));
   }
-  // The answer appears word by word while Minty talks (instantly with reduced motion).
-  function typeLine(text, meta) {
-    const li = line('assistant', reduced() ? text : '', meta), p = li.querySelector('p');
-    if (reduced()) return Promise.resolve();
-    root.classList.add('talking'); panel.classList.add('talking');
-    const words = text.split(/(\s+)/);
-    let i = 0;
-    return new Promise(done => {
+  // The answer appears word by word while Minty talks. With the voice on, the words follow the speech.
+  function typeLine(text, meta, lang) {
+    const li = line('assistant', reduced() && !voiceOn ? text : '', meta), p = li.querySelector('p');
+    const typeOut = from => new Promise(done => {
+      if (reduced()) { p.textContent = text; return done(); }
+      root.classList.add('talking'); panel.classList.add('talking');
+      const words = text.split(/(\s+)/);
+      let i = Math.max(0, words.findIndex((w, k) => words.slice(0, k + 1).join('').length >= from));
       const step = () => {
         i += 2; p.textContent = words.slice(0, i).join(''); log.scrollTop = log.scrollHeight;
         if (i < words.length) setTimeout(step, 45);
@@ -385,6 +463,10 @@
       };
       step();
     });
+    if (!voiceOn) return typeOut(0);
+    chatSpeaking = true; panel.classList.add('talking'); hush();
+    return speakSync(text, lang, share => { p.textContent = upto(text, share); log.scrollTop = log.scrollHeight; })
+      .then(ok => { panel.classList.remove('talking'); chatSpeaking = false; return ok ? (p.textContent = text, null) : typeOut(p.textContent.length); });
   }
   // A mood-shaped burst around Minty: sparkles when excited, hearts when happy, a sweat drop when worried…
   const FX = { excited: ['✨', '🎉', '⭐'], happy: ['💚', '🌿'], worried: ['💦'], thinking: ['💭'], unsure: ['❓'] };
@@ -433,8 +515,7 @@
       setMood(m, 7000); if (act) minty.react(act);
       headMinty.setMood(m); if (act) headMinty.react(act);
       feel(d.mood);
-      if (voiceOn) speak(d.answer, d.lang);
-      await typeLine(d.answer, { mode: d.mode });
+      await typeLine(d.answer, { mode: d.mode }, d.lang);
       if (d.point_to) pointAt(d.point_to);
       if (d.follow_up) offer(d.follow_up);
       document.dispatchEvent(new CustomEvent('sprout:minty-asked'));
@@ -563,8 +644,9 @@
     L.push({ text: t('mb.p.end'), target: 'why' });
     return L;
   }
-  function present(custom) {
+  function present(custom, opts) {
     if (!custom && page() !== 'dashboard') return;
+    const o = opts || {};
     closePanel(); wake();
     if (P.hidden) { P.hidden = false; save(); paintSettings(); }
     const lines = Array.isArray(custom) ? custom : presentLines();
@@ -574,10 +656,11 @@
       if (!presenting) return;
       if (i >= lines.length) { stopPresent(); return; }
       const l = lines[i++];
-      say(l.text, 60000);
+      const said = say(l.text, 60000, { voice: o.voice });
       if (l.target) pointAt(l.target);
       minty.react(i === 1 ? 'hello' : i === lines.length ? 'dance' : 'wow');
-      presTimer = setTimeout(next, Math.max(2600, 1400 + l.text.length * 60));
+      // with the voice, the next line waits until this one has been said; otherwise there is time to read it
+      said.then(ok => { if (presenting) presTimer = setTimeout(next, ok === true ? 650 : Math.max(1300, l.text.length * 55)); });
     };
     next();
   }
@@ -592,5 +675,15 @@
   async function loadStatus() { try { status = await api('/api/minty'); } catch (err) { } if (panelOpen()) paintPanel(); }
   I18N.onChange(() => { paintSettings(); if (panelOpen()) paintPanel(); log.innerHTML = ''; if (panelOpen()) restoreLog(); });
   paintSettings(); loadStatus(); plan();
-  S.minty = { say, ask, present, stopPresent, openPanel, react: k => minty.react(k) };
+  // ---- "Meet Minty": Minty introduces itself and the whole site, out loud ---------------------------
+  // Prepared lines (not AI), so the tour is the same every time and works with the AI switched off.
+  function introLines() {
+    const at = { landing: ['intro', 'demo', 'how', 'demo', 'features', 'play', 'start', 'team'],
+      dashboard: ['scene', 'scene', 'health', 'oled', 'sensor-soil', 'challenge', 'why', 'scene'] }[page()] || [];
+    return [1, 2, 3, 4, 5, 6, 7, 8].map((n, k) => ({ text: t('mb.intro.' + n), target: at[k] }));
+  }
+  function intro() { stopPresent(); present(introLines(), { voice: true }); }
+  document.querySelectorAll('[data-minty-intro]').forEach(b => b.addEventListener('click', () => (presenting ? stopPresent() : intro())));
+
+  S.minty = { say, ask, present, stopPresent, openPanel, intro, react: k => minty.react(k) };
 })();

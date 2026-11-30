@@ -1384,6 +1384,11 @@ body.mb-on .fabs { bottom: calc(128px + var(--sab, 0px)); }
 .mb-news li span:last-child { display: grid; } .mb-news b { font-weight: 600; font-size: 14px; } .mb-news small { color: var(--ink-3); font-size: 11.5px; }
 .mb-news-e { font-size: 20px; }
 .minty-present { justify-self: start; align-self: flex-start; width: auto; margin-top: 6px; }
+.hero-info .minty-intro { justify-self: start; align-self: flex-start; width: auto; margin-top: 6px; }
+/* "Meet Minty": a mint-green button with a soft ring that breathes, so visitors notice it */
+.land-cta .minty-intro { background: linear-gradient(135deg, #34c77b, #1fa3a0); color: #fff; border-color: transparent; position: relative; box-shadow: 0 6px 20px rgba(52,199,123,.35); }
+.land-cta .minty-intro::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid rgba(52,199,123,.55); animation: intro-ring 2.4s ease-out infinite; pointer-events: none; }
+@keyframes intro-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
 @media (max-width: 600px) {
   .mb { width: 72px; height: 83px; } .mb[data-size="small"] { width: 54px; height: 62px; }
   .mb-panel { inset-inline: 8px; width: auto; bottom: calc(96px + var(--sab, 0px)); max-height: calc(100vh - 130px); }
