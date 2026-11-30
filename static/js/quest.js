@@ -35,6 +35,7 @@
     Q.xp += n; save();
     floatXP(n, from);
     paintHud(true); paintLevel();
+    document.dispatchEvent(new CustomEvent('sprout:xp', { detail: { n, xp: Q.xp } }));
     const L = level();
     if (L.i <= before) return;
     // In the middle of a quiz the celebration waits for the result screen, so it never hides a question.
@@ -545,6 +546,12 @@
     $$('#defense details').forEach(d => { d.open = show; });
     $('#defOpenAll').textContent = t(show ? 'def.practice' : 'def.showAll');
   });
+
+  // For Minty's panel: the missions with their progress, and the level.
+  window.Quest = {
+    missions: () => MISSIONS.map(m => { const [a, b] = m.p(); return { k: m.k, emoji: m.emoji, href: m.href, a: Math.min(a, b), b, done: a >= b }; }),
+    level: () => ({ ...level(), xp: Q.xp, pct: levelPct(level()) }),
+  };
 
   // ---- wiring ---------------------------------------------------------------------------
   document.addEventListener('sprout:page', e => {

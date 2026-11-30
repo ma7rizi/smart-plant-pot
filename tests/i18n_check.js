@@ -6,6 +6,7 @@ global.document = { documentElement: { lang: 'en' }, addEventListener() {}, quer
 global.window = {};
 eval(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8'));
 eval(fs.readFileSync(path.join(dir, 'js/i18n-content.js'), 'utf8'));
+eval(fs.readFileSync(path.join(dir, 'js/i18n-minty.js'), 'utf8'));
 const { en, ar } = window.I18N.dict;
 const used = new Set();
 const files = ['index.html', ...fs.readdirSync(path.join(dir, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
@@ -38,6 +39,9 @@ const withT = { badge: 'first_watering first_reading readings_1000 happy_7 perfe
   scn: 'perfect drought overwatered heatwave cold closet night',
   exc: 'lab quiz challenge compare story oman glossary defense library pots tv report setup',
   'qx.m': 'quiz happy faces glossary story oman defense perfect' };
+fam['mb.tab'] = 'ask missions news';
+fam['mb.chips'] = 'default landing dashboard history plant explore lab quiz glossary story oman defense help settings';
+fam['mb.n'] = 'summer winter spring';
 const R = n => Array.from({ length: n }, (_, i) => i + 1);
 R(10).forEach(i => ['q', 'a', 'why'].forEach(f => used.add(`quiz.${i}.${f}`)));
 R(9).forEach(i => ['t', 'd'].forEach(f => used.add(`story.${i}.${f}`)));

@@ -1,0 +1,547 @@
+// Minty, the site's little guide (like VEX in the team's analog project): a leaf robot in the corner of every
+// page. It blinks, its eyes follow the pointer, it listens while you type and thinks while it waits.
+// Tap it to open Ask Minty (AI replies with a mood and the page element they are about), the missions and the news.
+// Calm by design: it stays where it is and only moves when you ask (double-click an empty spot, or carry it).
+// It naps when nobody moves, gets dizzy if you shake it or poke it too much, and says a word about each page.
+// It can present the dashboard line by line (the dashboard's own text, not AI).
+(function () {
+  const { $, $$, esc, post, api, icon, toast } = UI;
+  const { t } = I18N;
+  const S = window.Sprout;
+  if (!window.Mascot) return;
+
+  // ---- settings kept in this browser -------------------------------------------------------
+  const KEY = 'sprout-minty';
+  let P = { size: 'normal', hidden: false, free: true, pos: null };
+  try { P = Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (err) { }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (err) { } };
+  const reduced = () => document.documentElement.classList.contains('reduce-motion');
+  const pick = (key, recent = []) => {
+    const lines = t(key).split('|').filter(Boolean);
+    const fresh = lines.filter(l => !recent.includes(l));
+    const pool = fresh.length ? fresh : lines;
+    return pool[Math.floor(Math.random() * pool.length)] || '';
+  };
+  const page = () => document.body.dataset.page || 'landing';
+
+  // ---- the buddy ------------------------------------------------------------------------
+  const root = document.createElement('div');
+  root.className = 'mb';
+  root.innerHTML = `
+    <p class="mb-say" id="mbSay" hidden aria-live="polite"></p>
+    <button type="button" class="mb-body" id="mbBody" aria-haspopup="dialog" aria-expanded="false" aria-controls="mbPanel"><span class="mb-zzz" aria-hidden="true">z<i>z</i><b>Z</b></span></button>`;
+  document.body.appendChild(root);
+  const showBtn = document.createElement('button');
+  showBtn.type = 'button'; showBtn.className = 'mb-show'; showBtn.textContent = '🌱';
+  document.body.appendChild(showBtn);
+  const body = root.querySelector('#mbBody'), sayBox = root.querySelector('#mbSay');
+  const minty = Mascot.create(body, { mood: 'happy', label: 'Minty' });
+  document.body.classList.add('mb-on');
+
+  let base = 'happy', moodTimer = null;
+  function setMood(m, ms) {
+    clearTimeout(moodTimer); moodTimer = null;
+    minty.setMood(m);
+    if (ms) moodTimer = setTimeout(() => { moodTimer = null; if (!napping) minty.setMood(base); }, ms);
+  }
+  const AI_MOOD = { happy: ['happy', 'love'], excited: ['love', 'dance'], worried: ['sad', null], thinking: ['think', null], unsure: ['dark', null] };
+
+  function paintSettings() {
+    root.dataset.size = P.size;
+    root.hidden = P.hidden;
+    showBtn.hidden = !P.hidden;
+    showBtn.setAttribute('aria-label', t('mb.show'));
+    body.setAttribute('aria-label', t('mb.open'));
+    place();
+  }
+  const dims = () => ({ w: root.offsetWidth || 92, h: root.offsetHeight || 106 });
+  function clampPos(x, y) {
+    const { w, h } = dims();
+    return { x: Math.min(innerWidth - w - 6, Math.max(6, x)), y: Math.min(innerHeight - h - 6, Math.max(60, y)) };
+  }
+  function place() {
+    if (P.pos && P.free && !reduced()) {
+      const p = clampPos(P.pos.x, P.pos.y);
+      root.style.left = p.x + 'px'; root.style.top = p.y + 'px'; root.classList.add('free');
+    } else {
+      root.style.left = root.style.top = ''; root.classList.remove('free');
+    }
+  }
+  addEventListener('resize', place);
+
+  // ---- speech bubble, typed out ------------------------------------------------------------
+  let sayTimer = null, typeTimer = null;
+  function say(text, ms) {
+    if (!text || P.hidden) return;
+    clearTimeout(sayTimer); clearInterval(typeTimer);
+    sayBox.hidden = false; sayBox.classList.remove('pop'); void sayBox.offsetWidth; sayBox.classList.add('pop');
+    sayBox.classList.toggle('left', root.getBoundingClientRect().left > innerWidth / 2);
+    if (reduced()) sayBox.textContent = text;
+    else {
+      let i = 0; sayBox.textContent = '';
+      typeTimer = setInterval(() => { i += 2; sayBox.textContent = text.slice(0, i); if (i >= text.length) clearInterval(typeTimer); }, 22);
+    }
+    sayTimer = setTimeout(() => { sayBox.hidden = true; }, ms || Math.max(3800, 2200 + text.length * 55));
+  }
+  const hush = () => { clearTimeout(sayTimer); clearInterval(typeTimer); sayBox.hidden = true; };
+
+  // ---- eyes follow the pointer; activity, naps --------------------------------------------
+  let last = Date.now(), napping = false;
+  function wake() {
+    last = Date.now();
+    if (!napping) return;
+    napping = false; root.classList.remove('nap');
+    setMood(base);
+    say(pick('mb.wake'), 2600);
+  }
+  addEventListener('pointermove', e => {
+    wake();
+    if (e.pointerType !== 'mouse' || reduced()) return;
+    const r = body.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1;
+    minty.el.style.setProperty('--lx', (dx / d * Math.min(3, d / 60)).toFixed(2) + 'px');
+    minty.el.style.setProperty('--ly', (dy / d * Math.min(2.5, d / 60)).toFixed(2) + 'px');
+  }, { passive: true });
+  ['keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, wake, { passive: true }));
+  setInterval(() => {
+    if (napping || panelOpen() || presenting || dragging || document.hidden) return;
+    if (Date.now() - last > 35000) {
+      napping = true; root.classList.add('nap'); hush();
+      minty.setMood('sleeping');
+    }
+  }, 2000);
+
+  // ---- carry it, poke it, shake it ---------------------------------------------------------
+  let dragging = false, down = null, pokes = [], shakes = [], lastVx = 0, justDragged = false;
+  function dizzy() {
+    root.classList.add('dizzy'); setMood('dizzy', 2600);
+    say(pick('mb.dizzy'), 2600);
+    setTimeout(() => root.classList.remove('dizzy'), 2600);
+  }
+  body.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const r = root.getBoundingClientRect();
+    down = { x: e.clientX, y: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, px: e.clientX, t: Date.now() };
+    shakes = []; lastVx = 0;
+  });
+  addEventListener('pointermove', e => {
+    if (!down) return;
+    if (!dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8 && P.free && !reduced()) {
+      dragging = true; root.classList.add('drag', 'free'); hush();
+      try { body.setPointerCapture(e.pointerId); } catch (err) { }
+      setMood('wow');
+      say(pick('mb.carry'), 2000);
+    }
+    if (!dragging) return;
+    const p = clampPos(e.clientX - down.ox, e.clientY - down.oy);
+    root.style.left = p.x + 'px'; root.style.top = p.y + 'px';
+    const vx = e.clientX - down.px; down.px = e.clientX;
+    if (Math.abs(vx) > 10 && Math.sign(vx) !== Math.sign(lastVx)) { shakes.push(Date.now()); lastVx = vx; }
+    shakes = shakes.filter(s => Date.now() - s < 900);
+    if (shakes.length >= 6) { shakes = []; dizzy(); }
+  });
+  addEventListener('pointerup', () => {
+    if (!down) return;
+    if (dragging) {
+      const r = root.getBoundingClientRect();
+      P.pos = { x: r.left, y: r.top }; save();
+      dragging = false; root.classList.remove('drag');
+      justDragged = true; setTimeout(() => { justDragged = false; }, 50);
+      if (!root.classList.contains('dizzy')) setMood(base);
+    }
+    down = null;
+  });
+  body.addEventListener('click', () => {
+    if (justDragged) return;
+    wake();
+    const now = Date.now();
+    pokes = pokes.filter(p => now - p < 3000).concat(now);
+    if (pokes.length >= 5) { pokes = []; closePanel(); dizzy(); return; }
+    if (presenting) { stopPresent(); return; }
+    togglePanel();
+  });
+
+  // Double-click (or double-tap) an empty spot of the page: Minty goes there and stays.
+  const BUSY = 'a, button, input, textarea, select, label, summary, canvas, svg, img, video, [contenteditable], .mb, .mb-panel, .modal, .chat-panel, .card';
+  function emptySpot(el) {
+    if (!el || el.closest(BUSY)) return false;
+    return ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+  }
+  function goTo(x, y) {
+    if (!P.free || reduced() || P.hidden) return;
+    const { w, h } = dims(), p = clampPos(x - w / 2, y - h / 2);
+    root.classList.add('free', 'fly');
+    root.style.left = p.x + 'px'; root.style.top = p.y + 'px';
+    P.pos = p; save();
+    setTimeout(() => root.classList.remove('fly'), 700);
+    minty.react('hello');
+    say(pick('mb.landed'), 2600);
+  }
+  addEventListener('dblclick', e => {
+    if (!emptySpot(e.target)) return;
+    const sel = getSelection(); if (sel) sel.removeAllRanges();
+    goTo(e.clientX, e.clientY);
+  });
+  let lastTap = null;
+  addEventListener('pointerup', e => {
+    if (e.pointerType !== 'touch') return;
+    const now = Date.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30 && emptySpot(e.target)) { goTo(e.clientX, e.clientY); lastTap = null; return; }
+    lastTap = { t: now, x: e.clientX, y: e.clientY };
+  });
+
+  // ---- what Minty can point at on each page -------------------------------------------------
+  const MARK = {
+    dashboard: { scene: '#scene', health: '#ringBox', oled: '#oledBtn', headline: '#headline', 'sensor-soil': '#s-soil', 'sensor-temp': '#s-temp',
+      'sensor-light': '#s-light', 'sensor-humidity': '#s-humidity', watered: '#factWater', today: '#todayCard', challenge: '#challengeCard', why: '#whyBtn' },
+    history: { charts: '#charts', range: '#rangeSeg', compare: '#compareCard', calendar: '#calendar', csv: '#csvBtn' },
+    plant: { name: '#nameForm', badges: '#badges', care: '#care', diary: '#diaryForm', accessories: '#accs', stickers: '#stickers' },
+    explore: { level: '#qxLevel', missions: '#qxPath' },
+    lab: { presets: '#labPresets', faces: '#labFaces', oled: '#labOled', goal: '#labGoal', sliders: '#labSliders' },
+    quiz: { question: '#qsBubble', answers: '#qsOpts', hint: '#qsHelp' },
+    help: { search: '#helpSearch', faq: '#faq', support: '#supportCard' },
+    settings: { alerts: '#alertsForm', profile: '#profileForm' },
+    glossary: { cards: '#glossary' }, story: { story: '#story', wiring: '#wiring' }, oman: { plants: '#omanPlants' }, defense: { deck: '#defDeck' },
+  };
+  function targets() {
+    const m = MARK[page()] || {};
+    return Object.keys(m).filter(k => { const el = document.querySelector(m[k]); return el && el.offsetParent !== null; });
+  }
+  function pointAt(id) {
+    const sel = (MARK[page()] || {})[id], el = sel && document.querySelector(sel);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 60 || r.bottom > innerHeight) el.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+    $$('.mb-glow').forEach(n => n.classList.remove('mb-glow'));
+    el.classList.add('mb-glow');
+    setTimeout(() => el.classList.remove('mb-glow'), 4500);
+  }
+  // Small facts from the page for context (never sensor readings: the server has those).
+  function pageInfo() {
+    const p = page(), info = { title: document.title.slice(0, 120) };
+    if (p === 'quiz' && $('#qsQ')) info.quiz_question = $('#qsQ').textContent;
+    if (p === 'lab') ['soil', 'temp', 'humidity', 'hour'].forEach(k => { const el = document.getElementById('lab-' + k); if (el) info['lab_' + k] = +(+el.value).toFixed(1); });
+    if (p === 'lab' && $('#labHead')) info.lab_result = $('#labHead').textContent;
+    if (window.Quest) { const L = Quest.level(); info.visitor_level = L.key; info.visitor_xp = L.xp; }
+    return info;
+  }
+
+  // ---- the panel: Ask Minty, missions, news ---------------------------------------------------
+  const panel = document.createElement('div');
+  panel.className = 'mb-panel card';
+  panel.id = 'mbPanel';
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.innerHTML = `
+    <div class="mb-head"><div class="mb-head-minty" id="mbHeadMinty"></div>
+      <div class="mb-title"><b>${esc(t('mb.name'))}</b><small id="mbSub"></small></div>
+      <button type="button" class="icon-btn small" id="mbSize"></button>
+      <button type="button" class="icon-btn small" id="mbFree" aria-pressed="true">✈️</button>
+      <button type="button" class="icon-btn small" id="mbHide">🙈</button>
+      <button type="button" class="icon-btn small" id="mbClose">✕</button></div>
+    <div class="seg mb-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="ask"></button><button type="button" role="tab" data-tab="missions"></button><button type="button" role="tab" data-tab="news"></button></div>
+    <div class="mb-tab" data-tab="ask">
+      <ol class="mb-log" id="mbLog" role="log" aria-live="polite"></ol>
+      <div class="chips mb-chips" id="mbChips"></div>
+      <form class="chat-form mb-form" id="mbForm"><textarea id="mbIn" rows="1" maxlength="500"></textarea>
+        <button type="submit" class="icon-btn send" id="mbSend">${icon('send')}</button></form>
+      <p class="caption mb-foot" id="mbFoot"></p>
+    </div>
+    <div class="mb-tab" data-tab="missions" hidden><div id="mbMissions"></div></div>
+    <div class="mb-tab" data-tab="news" hidden><ul class="mb-news" id="mbNews"></ul></div>`;
+  document.body.appendChild(panel);
+  const headMinty = Mascot.create(panel.querySelector('#mbHeadMinty'), { mood: 'happy' });
+  const log = panel.querySelector('#mbLog'), input = panel.querySelector('#mbIn');
+  let tab = 'ask', status = { enabled: false };
+  const panelOpen = () => !panel.hidden;
+
+  function paintPanel() {
+    panel.setAttribute('aria-label', t('mb.name'));
+    panel.querySelector('#mbSub').textContent = status.enabled ? t('mb.aiOn') : t('mb.basic');
+    const b = (id, label) => { const el = panel.querySelector(id); el.setAttribute('aria-label', label); el.title = label; };
+    b('#mbSize', t(P.size === 'small' ? 'mb.bigger' : 'mb.smaller')); panel.querySelector('#mbSize').textContent = P.size === 'small' ? '🔍' : '🔎';
+    b('#mbFree', t('mb.free')); panel.querySelector('#mbFree').setAttribute('aria-pressed', P.free); panel.querySelector('#mbFree').classList.toggle('on', P.free);
+    b('#mbHide', t('mb.hide')); b('#mbClose', t('common.close'));
+    panel.querySelectorAll('.mb-tabs [data-tab]').forEach(x => { x.textContent = t('mb.tab.' + x.dataset.tab); x.classList.toggle('on', x.dataset.tab === tab); x.setAttribute('aria-selected', x.dataset.tab === tab); });
+    panel.querySelectorAll('.mb-tab').forEach(x => { x.hidden = x.dataset.tab !== tab; });
+    input.placeholder = t('mb.ph'); input.setAttribute('aria-label', t('mb.ph'));
+    panel.querySelector('#mbSend').setAttribute('aria-label', t('chat.send'));
+    panel.querySelector('#mbFoot').textContent = t('mb.foot');
+    const chips = (t('mb.chips.' + page()) !== 'mb.chips.' + page() ? t('mb.chips.' + page()) : t('mb.chips.default')).split('|');
+    panel.querySelector('#mbChips').innerHTML = chips.map(c => `<button type="button" class="chip-btn">${esc(c)}</button>`).join('');
+    if (tab === 'missions') paintMissions();
+    if (tab === 'news') paintNews();
+  }
+  function openPanel(t0) {
+    if (P.hidden) return;
+    if (t0) tab = t0;
+    hush();
+    panel.hidden = false; body.setAttribute('aria-expanded', 'true');
+    root.classList.add('open'); document.body.classList.add('mb-panel-open');
+    paintPanel(); restoreLog();
+    headMinty.react('hello');
+    if (tab === 'ask') setTimeout(() => input.focus(), 40);
+  }
+  function closePanel() {
+    panel.hidden = true; body.setAttribute('aria-expanded', 'false');
+    root.classList.remove('open', 'listen'); document.body.classList.remove('mb-panel-open');
+  }
+  const togglePanel = () => (panelOpen() ? closePanel() : openPanel());
+  panel.querySelector('#mbClose').addEventListener('click', () => { closePanel(); body.focus(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (presenting) stopPresent();
+    else if (panelOpen()) { closePanel(); body.focus(); }
+  });
+  panel.querySelector('.mb-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; paintPanel(); } });
+  panel.querySelector('#mbSize').addEventListener('click', () => { P.size = P.size === 'small' ? 'normal' : 'small'; save(); paintSettings(); paintPanel(); });
+  panel.querySelector('#mbFree').addEventListener('click', () => { P.free = !P.free; if (!P.free) P.pos = null; save(); paintSettings(); paintPanel(); });
+  panel.querySelector('#mbHide').addEventListener('click', () => { P.hidden = true; save(); closePanel(); paintSettings(); toast(t('mb.hidden'), '', 'info', 'leaf'); });
+  showBtn.addEventListener('click', () => { P.hidden = false; save(); paintSettings(); minty.react('hello'); say(pick('mb.back'), 2600); });
+
+  // chat history for this visit only (the AI keeps nothing)
+  const HKEY = 'sprout-minty-chat';
+  let history = [];
+  try { history = JSON.parse(sessionStorage.getItem(HKEY) || '[]'); } catch (err) { }
+  const saveHistory = () => { try { sessionStorage.setItem(HKEY, JSON.stringify(history.slice(-20))); } catch (err) { } };
+  function line(role, text, meta) {
+    const li = document.createElement('li');
+    li.className = 'msg ' + role + (meta && meta.cls ? ' ' + meta.cls : '');
+    const p = document.createElement('p'); p.textContent = text; p.dir = 'auto'; li.appendChild(p);
+    if (role === 'assistant' && meta && meta.mode) {
+      const m = document.createElement('div'); m.className = 'msg-meta';
+      m.innerHTML = `<span class="tag ${meta.mode === 'basic' ? 'basic' : 'ai'}">${esc(t(meta.mode === 'basic' ? 'ai.basic' : 'mb.aiTag'))}</span>`;
+      li.appendChild(m);
+    }
+    log.appendChild(li); log.scrollTop = log.scrollHeight;
+    return li;
+  }
+  function restoreLog() {
+    if (log.childElementCount) return;
+    line('assistant', S.user ? t('mb.helloUser') : t('mb.hello'));
+    history.forEach(h => line(h.role, h.text, { mode: h.mode }));
+  }
+  // The answer appears word by word while Minty talks (instantly with reduced motion).
+  function typeLine(text, meta) {
+    const li = line('assistant', reduced() ? text : '', meta), p = li.querySelector('p');
+    if (reduced()) return Promise.resolve();
+    root.classList.add('talking'); panel.classList.add('talking');
+    const words = text.split(/(\s+)/);
+    let i = 0;
+    return new Promise(done => {
+      const step = () => {
+        i += 2; p.textContent = words.slice(0, i).join(''); log.scrollTop = log.scrollHeight;
+        if (i < words.length) setTimeout(step, 45);
+        else { root.classList.remove('talking'); panel.classList.remove('talking'); done(); }
+      };
+      step();
+    });
+  }
+  // A mood-shaped burst around Minty: sparkles when excited, hearts when happy, a sweat drop when worried…
+  const FX = { excited: ['✨', '🎉', '⭐'], happy: ['💚', '🌿'], worried: ['💦'], thinking: ['💭'], unsure: ['❓'] };
+  function feel(mood) {
+    root.dataset.feel = mood;
+    root.classList.remove('feel'); void root.offsetWidth; root.classList.add('feel');
+    setTimeout(() => root.classList.remove('feel'), 1600);
+    if (reduced() || P.hidden) return;
+    const chars = FX[mood] || FX.thinking, n = mood === 'excited' ? 8 : 4;
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span');
+      s.className = 'mb-fx'; s.textContent = chars[i % chars.length];
+      s.style.setProperty('--a', (i / n * 360 + Math.random() * 30) + 'deg');
+      s.style.setProperty('--r', (55 + Math.random() * 35) + 'px');
+      s.style.animationDelay = (i * 60) + 'ms';
+      root.appendChild(s);
+      setTimeout(() => s.remove(), 1500 + i * 60);
+    }
+  }
+  // The AI's suggested next question, as a button under the answer.
+  function offer(q) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip-btn mb-follow'; b.textContent = '💬 ' + q;
+    b.addEventListener('click', () => ask(q));
+    const li = document.createElement('li'); li.className = 'msg follow'; li.appendChild(b);
+    log.appendChild(li); log.scrollTop = log.scrollHeight;
+  }
+  let sending = false;
+  async function ask(q) {
+    q = (q || '').trim();
+    if (!q || sending) return;
+    sending = true;
+    log.querySelectorAll('.msg.follow').forEach(n => n.remove());
+    openPanel('ask');
+    line('user', q);
+    input.value = ''; root.classList.remove('listen');
+    const typing = line('assistant', '…', { cls: 'typing' });
+    root.classList.add('think'); setMood('think');
+    try {
+      const d = await post('/api/minty/ask', { question: q, lang: I18N.lang(), page: page(), targets: targets(), info: pageInfo(),
+        history: history.slice(-6).map(h => ({ role: h.role, text: h.text })) });
+      typing.remove();
+      history.push({ role: 'user', text: q }, { role: 'assistant', text: d.answer, mode: d.mode }); saveHistory();
+      // Minty acts out the AI's mood while it "speaks" the answer, then points at what it talked about.
+      const [m, act] = AI_MOOD[d.mood] || AI_MOOD.thinking;
+      setMood(m, 7000); if (act) minty.react(act);
+      headMinty.setMood(m); if (act) headMinty.react(act);
+      feel(d.mood);
+      await typeLine(d.answer, { mode: d.mode });
+      if (d.point_to) pointAt(d.point_to);
+      if (d.follow_up) offer(d.follow_up);
+      document.dispatchEvent(new CustomEvent('sprout:minty-asked'));
+    } catch (err) {
+      typing.remove();
+      line('assistant', err.message === 'Failed to fetch' ? t('err.offline') : err.message, { cls: 'error' });
+      setMood('sad', 3000);
+    } finally { sending = false; root.classList.remove('think'); }
+  }
+  panel.querySelector('#mbForm').addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(input.value); } });
+  input.addEventListener('input', () => {
+    input.style.height = 'auto'; input.style.height = Math.min(110, input.scrollHeight) + 'px';
+    root.classList.toggle('listen', !!input.value);   // Minty leans in while you type
+  });
+  panel.querySelector('#mbChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
+
+  function paintMissions() {
+    const box = panel.querySelector('#mbMissions');
+    if (!window.Quest) { box.innerHTML = ''; return; }
+    const L = Quest.level(), list = Quest.missions();
+    box.innerHTML = `<div class="mb-lvl"><span class="qx-lvl-chip">${L.emoji} ${esc(t('qx.lvl.' + L.key))}</span><span class="qx-xpbar"><i style="width:${L.pct}%"></i></span><small>${L.xp} XP</small></div>
+      <ul class="mb-missions">${list.map(m => `<li class="${m.done ? 'done' : ''}"><a href="${m.href}"><span>${m.done ? '✅' : m.emoji}</span><b>${esc(t('qx.m.' + m.k))}</b><small>${m.b > 1 ? `${m.a}/${m.b}` : m.done ? '' : '→'}</small></a></li>`).join('')}</ul>
+      <a class="btn small primary" href="#explore">🗺️ ${esc(t('qx.missions'))}</a>`;
+  }
+  panel.querySelector('#mbMissions').addEventListener('click', e => { if (e.target.closest('a')) closePanel(); });
+
+  // News: worked out here from the site's own data and today's date. No AI writes these.
+  function news() {
+    const out = [], live = S.live;
+    if (S.user && live) {
+      if (live.reading) out.push({ e: live.online ? '🟢' : '🔴', text: live.online ? t('mb.n.online', { a: UI.ago(live.age) }) : t('mb.n.offline', { a: UI.ago(live.age) }), src: t('mb.src.pot') });
+      else out.push({ e: '📡', text: t('mb.n.waiting'), src: t('mb.src.pot') });
+      if (live.eval) out.push({ e: '💚', text: t('mb.n.health', { s: live.eval.score, st: t('state.' + (live.eval.mood === 'sleeping' ? 'sleeping' : live.eval.state)) }), src: t('mb.src.rules') });
+      if (live.last_watered) out.push({ e: '💧', text: t('mb.n.watered', { a: UI.ago(live.now - live.last_watered) }), src: t('mb.src.pot') });
+    }
+    if (window.Quest) {
+      const left = Quest.missions().filter(m => !m.done);
+      out.push({ e: '🗺️', text: left.length ? t('mb.n.missions', { n: left.length, m: t('qx.m.' + left[0].k) }) : t('qx.allDone'), src: t('mb.src.device') });
+    }
+    const mo = new Date().getMonth() + 1;
+    out.push({ e: mo >= 5 && mo <= 9 ? '☀️' : mo >= 11 || mo <= 2 ? '🌤️' : '🌱', text: t(mo >= 5 && mo <= 9 ? 'mb.n.summer' : mo >= 11 || mo <= 2 ? 'mb.n.winter' : 'mb.n.spring'), src: t('mb.src.tips') });
+    const facts = t('mb.facts').split('|'), day = Math.floor(Date.now() / 864e5);
+    out.push({ e: '💡', text: facts[day % facts.length], src: t('mb.src.project') });
+    return out;
+  }
+  function paintNews() {
+    panel.querySelector('#mbNews').innerHTML = news().map(n => `<li><span class="mb-news-e">${n.e}</span><span><b>${esc(n.text)}</b><small>${esc(n.src)}</small></span></li>`).join('');
+  }
+
+  // ---- talk: a word about each page, and small talk now and then -------------------------------
+  const seen = new Set(), recent = [];
+  let chatter = null;
+  function plan() {
+    clearTimeout(chatter);
+    chatter = setTimeout(() => {
+      if (!panelOpen() && !napping && !presenting && !dragging && !document.hidden && !P.hidden) {
+        const pool = Math.random() < 0.5 ? news().map(n => n.text) : t('mb.facts').split('|');
+        const l = pool.filter(x => !recent.includes(x));
+        const text = (l.length ? l : pool)[Math.floor(Math.random() * (l.length || pool.length))];
+        recent.push(text); if (recent.length > 6) recent.shift();
+        say(text);
+      }
+      plan();
+    }, 60000 + Math.random() * 40000);
+  }
+  document.addEventListener('sprout:page', e => {
+    const p = e.detail.page;
+    if (presenting) stopPresent();
+    if (panelOpen()) paintPanel();
+    $$('.mb-glow').forEach(n => n.classList.remove('mb-glow'));
+    root.classList.toggle('tv-hide', p === 'tv');
+    if (seen.has(p) || napping) return;
+    seen.add(p);
+    const key = 'mb.page.' + p;
+    if (t(key) !== key) setTimeout(() => { if (!panelOpen() && page() === p) say(pick(key)); }, 900);
+  });
+  let lastLive = null;
+  document.addEventListener('sprout:live', e => {
+    const d = e.detail;
+    base = d.eval ? d.eval.mood : 'happy';
+    if (!napping && !moodTimer && !dragging) minty.setMood(base);
+    // The plant's mood changed (real readings): Minty says how it feels now.
+    if (d.eval && lastLive && lastLive !== d.eval.mood && !panelOpen() && !presenting) {
+      wake(); minty.react(d.eval.mood === 'happy' ? 'dance' : 'wow');
+      say(pick('tap.' + d.eval.mood));
+    }
+    if (d.eval) lastLive = d.eval.mood;
+  });
+  let cheerAt = 0;
+  document.addEventListener('sprout:xp', e => {
+    if (napping) wake();
+    minty.react('love');
+    if (Date.now() - cheerAt > 9000 && !panelOpen() && !presenting) { cheerAt = Date.now(); say(pick('mb.cheer') + ' +' + e.detail.n + ' XP', 2400); }
+  });
+  // On the quiz, a player who has been stuck for a while gets a friendly nudge.
+  let stuckTimer = null;
+  const watchQuiz = () => {
+    clearTimeout(stuckTimer);
+    if (page() !== 'quiz') return;
+    stuckTimer = setTimeout(() => {
+      const open = document.querySelector('#qsOpts .qs-opt:not([disabled])');
+      if (page() === 'quiz' && open && !panelOpen()) { minty.react('wow'); say(pick('mb.quizNudge')); }
+    }, 25000);
+  };
+  document.addEventListener('click', e => { if (e.target.closest('#quiz')) watchQuiz(); });
+  document.addEventListener('sprout:page', watchQuiz);
+  document.addEventListener('sprout:asked', () => minty.react('wow'));
+
+  // ---- Minty presents the dashboard (the dashboard's own words, not AI) ----------------------
+  let presenting = false, presTimer = null;
+  function presentLines() {
+    const live = S.live, L = [];
+    if (!live || !live.eval) return [{ text: t('mb.p.noData'), target: 'headline' }];
+    L.push({ text: t('mb.p.intro', { name: live.display_name || 'Sprout' }), target: 'scene' });
+    L.push({ text: $('#headline').textContent + '. ' + $('#subline').textContent, target: 'headline' });
+    L.push({ text: t('mb.p.health', { s: live.eval.score }), target: 'health' });
+    L.push({ text: t('mb.p.face', { f: t('face.' + (live.eval.display && Oled.faces.includes(live.eval.display) ? live.eval.display : 'HAPPY')) }), target: 'oled' });
+    const lv = live.eval.levels;
+    const bad = ['soil', 'temp', 'light', 'humidity'].filter(k => lv[k].level !== 'good');
+    ['soil', 'temp', 'light', 'humidity'].sort((a, b) => bad.includes(b) - bad.includes(a)).forEach(k => {
+      const v = live.reading[k], val = UI.num(v, k === 'temp' ? 1 : 0) + (k === 'temp' ? ' °C' : k === 'light' ? ' ' + t('unit.lux') : '%');
+      L.push({ text: t(lv[k].level === 'good' ? 'mb.p.good' : 'mb.p.watch', { s: t('sensor.' + k), v: val }), target: 'sensor-' + k });
+    });
+    if (live.last_watered) L.push({ text: t('mb.n.watered', { a: UI.ago(live.now - live.last_watered) }), target: 'watered' });
+    L.push({ text: t('mb.p.end'), target: 'why' });
+    return L;
+  }
+  function present() {
+    if (page() !== 'dashboard') return;
+    closePanel(); wake();
+    if (P.hidden) { P.hidden = false; save(); paintSettings(); }
+    const lines = presentLines();
+    presenting = true; root.classList.add('presenting');
+    let i = 0;
+    const next = () => {
+      if (!presenting) return;
+      if (i >= lines.length) { stopPresent(); return; }
+      const l = lines[i++];
+      say(l.text, 60000);
+      if (l.target) pointAt(l.target);
+      minty.react(i === 1 ? 'hello' : i === lines.length ? 'dance' : 'wow');
+      presTimer = setTimeout(next, Math.max(2600, 1400 + l.text.length * 60));
+    };
+    next();
+  }
+  function stopPresent() {
+    presenting = false; clearTimeout(presTimer); root.classList.remove('presenting'); hush();
+    $$('.mb-glow').forEach(n => n.classList.remove('mb-glow'));
+  }
+  const presBtn = $('#mintyPresent');
+  if (presBtn) presBtn.addEventListener('click', () => (presenting ? stopPresent() : present()));
+
+  // ---- start ---------------------------------------------------------------------------------
+  async function loadStatus() { try { status = await api('/api/minty'); } catch (err) { } if (panelOpen()) paintPanel(); }
+  I18N.onChange(() => { paintSettings(); if (panelOpen()) paintPanel(); log.innerHTML = ''; if (panelOpen()) restoreLog(); });
+  paintSettings(); loadStatus(); plan();
+  S.minty = { say, ask, present, stopPresent, openPanel, react: k => minty.react(k) };
+})();

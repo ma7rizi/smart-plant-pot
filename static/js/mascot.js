@@ -9,6 +9,7 @@
     thirsty: ['tired', 'open', 'drop', 'y'], drowning: ['spin', 'o', 'bubbles', 'b'], hot: ['line', 'open', 'sweat', 'r'],
     cold: ['dot', 'zigzag', 'snow', 'b'], dark: ['look', 'o', 'question', 'g'], dazzled: ['squint', 'wavy', 'sun', 'y'],
     sleeping: ['closed', 'small', 'zzz', 'g'], love: ['heart', 'smile', null, 'g'], wow: ['big', 'o', null, 'g'],
+    dizzy: ['spin', 'wavy', null, 'g'], think: ['look', 'flat', 'question', 'g'],
   };
   const TINTS = { g: ['#5fd68c', '#2f9e5e'], y: ['#c9d66a', '#8f9e35'], r: ['#f0a070', '#c8603a'], b: ['#7fc9e0', '#3d8fb0'] };
   let uid = 0;

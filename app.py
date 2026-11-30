@@ -795,8 +795,8 @@ def not_found(err):
 
 
 # The upgrade's features live in their own files; each gets this module to reach the database and accounts.
-import assistant, garden, helpdesk, accounts, practical, explore  # noqa: E402,E401
-for _mod in (assistant, garden, helpdesk, accounts, practical, explore):
+import assistant, garden, helpdesk, accounts, practical, explore, minty  # noqa: E402,E401
+for _mod in (assistant, garden, helpdesk, accounts, practical, explore, minty):
     app.register_blueprint(_mod.make_api(sys.modules[__name__]))
 
 

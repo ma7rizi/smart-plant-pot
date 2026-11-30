@@ -90,6 +90,49 @@ def _claude(cfg, system, turns, image, max_tokens):
     return text
 
 
+def call_json(system, turns, schema, max_tokens=700):
+    """Like call(), but the model must answer with JSON that matches `schema` (a JSON Schema object).
+    Gemini: responseMimeType + responseSchema. Claude: structured outputs (output_config.format).
+    Returns the parsed dict; raises AIError when the reply is not valid JSON."""
+    cfg = config()
+    if cfg["provider"] == "off":
+        raise AIError("AI is off")
+    while turns and turns[0][0] != "user":
+        turns = turns[1:]
+    if cfg["provider"] == "gemini":
+        def g(x):   # JSON Schema -> Gemini's OpenAPI-style schema (upper-case types, no additionalProperties)
+            out = {"type": x["type"].upper()}
+            if "enum" in x:
+                out["enum"] = x["enum"]
+            if "properties" in x:
+                out["properties"] = {k: g(v) for k, v in x["properties"].items()}
+                out["required"] = x.get("required", [])
+            return out
+        body = {"system_instruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "model" if r == "assistant" else "user", "parts": [{"text": t}]} for r, t in turns],
+                "generationConfig": {"maxOutputTokens": max_tokens, "responseMimeType": "application/json", "responseSchema": g(schema)}}
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg['model']}:generateContent"
+        d = _post(url, {"x-goog-api-key": cfg["key"]}, body, cfg["timeout"])
+        try:
+            text = "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"] if not p.get("thought")).strip()
+        except (KeyError, IndexError, TypeError):
+            raise AIError("empty answer")
+    else:
+        body = {"model": cfg["model"], "max_tokens": max_tokens, "system": system,
+                "messages": [{"role": r, "content": [{"type": "text", "text": t}]} for r, t in turns],
+                "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": schema}}}
+        d = _post("https://api.anthropic.com/v1/messages",
+                  {"x-api-key": cfg["key"], "anthropic-version": "2023-06-01"}, body, cfg["timeout"])
+        if d.get("stop_reason") == "refusal":
+            raise AIError("refused")
+        text = "".join(b.get("text", "") for b in d.get("content", []) if b.get("type") == "text").strip()
+    try:
+        m = re.search(r"\{[\s\S]*\}", text)
+        return json.loads(m.group(0) if m else text)
+    except (ValueError, AttributeError) as e:
+        raise AIError("not JSON") from e
+
+
 def call(system, turns, image=None, max_tokens=1024):
     """turns: [(role, text)] with role 'user' or 'assistant', ending with the user's message."""
     cfg = config()
