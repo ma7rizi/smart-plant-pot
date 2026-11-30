@@ -70,26 +70,33 @@
   addEventListener('resize', place);
 
 
-  // ---- Minty's voice: a boy of about 10 to 15, in Arabic and English --------------------------
-  // Browsers have no children's voices, so Minty takes a male voice where there is one and raises its
-  // pitch (a female voice gets a smaller lift). The words appear in step with the speech: the browser
-  // reports each word as it says it, and where it does not, the text follows a measured speaking pace.
-  // With the voice button on, everything Minty says is spoken, on every page.
+  // ---- Minty's voice: a child of about 10 to 15, in Arabic and English --------------------------
+  // Where the device has a child's voice (e.g. "Junior" on Apple, "Ana" in Edge) Minty uses it as it is.
+  // Otherwise it takes an adult voice and raises its pitch a lot and speaks a little faster, which
+  // sounds like a child: a female voice needs less lift than a male one.
+  // The words appear in step with the speech: the browser reports each word as it says it, and where it
+  // does not, the text follows a measured speaking pace. With the voice button on, everything Minty says
+  // is spoken, on every page.
   const canSpeak = 'speechSynthesis' in window;
   let voiceOn = false, voices = [], speakId = 0, cpsSeen = {};
   try { voiceOn = localStorage.getItem('sprout-minty-voice') === '1'; } catch (err) { }
   const speechLang = l => (l || I18N.lang()) === 'ar' ? 'ar-OM' : 'en-US';
   const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch (err) { voices = []; } };
   if (canSpeak) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (err) { speechSynthesis.onvoiceschanged = loadVoices; } }
-  const MALE = /\b(male|man|boy|david|mark|guy|james|george|daniel|alex|fred|tom|aaron|arthur|oliver|ryan|eric|christopher|andrew|brian|roger|thomas|rishi|reed|hamed|naayf|fahed|shakir|majed|maged|tarik|hamdan|bassel|omar|zayd|saleh|moaz|taim|abdullah)\b/i;
-  const FEMALE = /\b(female|woman|girl|zira|hazel|susan|samantha|victoria|karen|moira|tessa|fiona|aria|jenny|libby|sonia|hoda|salma|laila|zariyah|amina|mariam|fatima|sana|layla|nora|google)\b/i;
+  const CHILD = /\b(junior|child|kid|kids|boy|girl|ana|ana online|maisie|xiaoyou|xiaoshuang)\b/i;
+  const MALE = /\b(male|man|david|mark|guy|james|george|daniel|alex|fred|tom|aaron|arthur|oliver|ryan|eric|christopher|andrew|brian|roger|thomas|rishi|reed|hamed|naayf|fahed|shakir|majed|maged|tarik|hamdan|bassel|omar|zayd|saleh|moaz|taim|abdullah)\b/i;
+  const FEMALE = /\b(female|woman|zira|hazel|susan|samantha|victoria|karen|moira|tessa|fiona|aria|jenny|libby|sonia|hoda|salma|laila|zariyah|amina|mariam|fatima|sana|layla|nora|google)\b/i;
+  const kindOf = v => !v ? 'none' : CHILD.test(v.name) ? 'child' : FEMALE.test(v.name) ? 'female' : MALE.test(v.name) ? 'male' : 'other';
   function pickVoice(lang) {
     const two = lang.slice(0, 2), list = voices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(two));
-    const score = v => (MALE.test(v.name) && !FEMALE.test(v.name) ? 4 : FEMALE.test(v.name) ? 0 : 2)
-      + (v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase() ? 1 : 0) + (v.localService ? .5 : 0);
+    // a child's voice first; then a female voice (closer to a child's when raised); then any
+    const rank = { child: 6, female: 4, other: 3, male: 2 };
+    const score = v => rank[kindOf(v)] + (v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase() ? .5 : 0) + (v.localService ? .25 : 0);
     const v = list.sort((a, b) => score(b) - score(a))[0] || null;
-    return { v, male: !!v && MALE.test(v.name) && !FEMALE.test(v.name), known: !!v && (MALE.test(v.name) || FEMALE.test(v.name)) };
+    return { v, kind: kindOf(v) };
   }
+  // how much to raise the pitch and speed for each kind of voice (pitch goes from 0 to 2; 1 is normal)
+  const KID = { child: [1.1, 1.05], female: [1.6, 1.1], other: [1.7, 1.1], male: [1.95, 1.12], none: [1.7, 1.1] };
   const plain = text => String(text).replace(/[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}☀-➿️‍]/gu, '').replace(/\s+/g, ' ').trim();
   function chunks(text) {   // short pieces: long utterances stall in some browsers
     const out = [];
@@ -106,7 +113,7 @@
     const id = ++speakId, lang = speechLang(l), clean = plain(text);
     if (!clean) return Promise.resolve(false);
     try { speechSynthesis.cancel(); } catch (err) { }
-    const pv = pickVoice(lang), pitch = pv.male ? 1.55 : pv.known ? 1.3 : 1.4, rate = lang.startsWith('ar') ? 1.0 : 1.08;
+    const pv = pickVoice(lang), [pitch, r0] = KID[pv.kind], rate = lang.startsWith('ar') ? r0 - .04 : r0;
     const parts = chunks(clean), total = clean.length;
     let base = 0, started = false;
     const report = n => { if (id === speakId && onShare) onShare(Math.min(1, n / total)); };
