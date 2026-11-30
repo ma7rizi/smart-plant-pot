@@ -13,11 +13,11 @@
   const reduced = () => document.documentElement.classList.contains('reduce-motion');
   const pick = key => { const l = t(key).split('|'); return l[Math.floor(Math.random() * l.length)]; };
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const PLAY = ['explore', 'lab', 'quiz', 'story', 'oman', 'glossary', 'defense'];
+  const PLAY = ['explore', 'lab', 'quiz', 'story', 'oman', 'glossary', 'defense', 'forest', 'map', 'water', 'palm', 'photo', 'lightmeter', 'identify'];
 
   // ---- progress on this device ---------------------------------------------------------
   const KEY = 'sprout-quest';
-  const blank = () => ({ xp: 0, done: {}, faces: [], flips: [], plants: [], def: {}, quizBest: 0, games: 0 });
+  const blank = () => ({ xp: 0, done: {}, faces: [], flips: [], plants: [], def: {}, quizBest: 0, games: 0, planted: {} });
   let Q = blank();
   try { Q = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (err) { }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Q)); } catch (err) { } };
@@ -50,6 +50,7 @@
     floatXP(n, from);
     paintHud(true); paintLevel();
     document.dispatchEvent(new CustomEvent('sprout:xp', { detail: { n, xp: Q.xp } }));
+    setTimeout(plantCheck, 600);
     const L = level();
     if (L.i <= before) return;
     // In the middle of a quiz the celebration waits for the result screen, so it never hides a question.
@@ -104,7 +105,27 @@
     { k: 'oman', href: '#oman', emoji: '🌴', xp: 16, p: () => [Q.plants.length, 8] },
     { k: 'defense', href: '#defense', emoji: '🎤', xp: 36, p: () => [Object.keys(Q.def).length, 12] },
     { k: 'perfect', href: '#quiz', emoji: '🏆', xp: 30, p: () => [Q.quizBest >= 10 ? 1 : 0, 1] },
+    { k: 'water', href: '#water', emoji: '💧', xp: 15, p: () => [Q.done.water ? 1 : 0, 1] },
+    { k: 'palm', href: '#palm', emoji: '🌴', xp: 20, p: () => [Q.done.palm ? 1 : 0, 1] },
+    { k: 'photo', href: '#photo', emoji: '☀️', xp: 20, p: () => [Q.done.photo ? 1 : 0, 1] },
+    { k: 'identify', href: '#identify', emoji: '📷', xp: 15, p: () => [Q.done.identify ? 1 : 0, 1] },
   ];
+  // Every finished mission plants one tree in the Sprout forest (once per mission, in the visitor's region).
+  function plantCheck() {
+    if (!S.plantTree) return;
+    const fresh = MISSIONS.filter(m => isDone(m) && !Q.planted[m.k]);
+    if (!fresh.length) return;
+    fresh.forEach(m => { Q.planted[m.k] = true; }); save();
+    S.plantTree(fresh.length);
+  }
+  // A page reports a finished mission (water, palm, photo, identify).
+  function mark(k) {
+    if (Q.done[k]) return;
+    Q.done[k] = true; save();
+    const m = MISSIONS.find(x => x.k === k);
+    award(m ? m.xp : 10, null);
+    toast(t('qx.missionDone'), t('qx.m.' + k), 'good', 'star');
+  }
   const isDone = m => { const [a, b] = m.p(); return a >= b; };
   let heroMinty = null;
   const TAPS = ['hello', 'dance', 'love', 'wow'];
@@ -141,7 +162,60 @@
       `<button type="button" class="qx-tool" data-share-site>${icon('share')}<span><b>${esc(t('share.btn'))}</b><small>${esc(t('share.cardT'))}</small></span></button></div>`;
     $('#qxNote').textContent = S.user ? t('qx.savedHere') : t('qx.visitorNote');
     paintHonour($('#qxHonour'), 5);
+    const OMAN = [['forest', '🌳'], ['map', '🗺️'], ['water', '💧'], ['palm', '🌴'], ['photo', '☀️'], ['lightmeter', '📷'], ['identify', '🔍']];
+    $('#qxOman').innerHTML = OMAN.map(([k, e], i) => `<a class="qx-tool om-card" href="#${k}" style="--d:${i * 50}ms"><span class="om-e" aria-hidden="true">${e}</span><span><b>${esc(t('om.' + k))}</b><small>${esc(t('om.' + k + 'T'))}</small></span></a>`).join('');
+    paintCode();
+    plantCheck();
+    let toured = false;
+    try { toured = localStorage.getItem('sprout-toured') === '1'; } catch (err) { }
+    if (!toured && S.minty && !reduced()) setTimeout(() => { if (document.body.dataset.page === 'explore') tour(); }, 1800);
   }
+  // Minty's guided tour of the missions page.
+  function tour() {
+    try { localStorage.setItem('sprout-toured', '1'); } catch (err) { }
+    if (!S.minty) return;
+    S.minty.present([
+      { text: t('tour.1'), target: 'hero' }, { text: t('tour.2'), target: 'level' }, { text: t('tour.3'), target: 'missions' },
+      { text: t('tour.4'), target: 'oman' }, { text: t('tour.5'), target: 'honour' }, { text: t('tour.6'), target: 'code' }, { text: t('tour.7') },
+    ]);
+  }
+  $('#qxTour').addEventListener('click', tour);
+
+  // ---- the garden code: carry your points and missions to another device (no account) ----------
+  const CODE = 'SPR1-';
+  function encode() {
+    const json = JSON.stringify(Q), b64 = btoa(unescape(encodeURIComponent(json)));
+    let h = 0; for (const ch of b64) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return CODE + b64 + '-' + (h % 9973);
+  }
+  function decode(code) {
+    const m = String(code).trim().match(/^SPR1-([A-Za-z0-9+/=]+)-(\d+)$/);
+    if (!m) return null;
+    let h = 0; for (const ch of m[1]) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    if (h % 9973 !== +m[2]) return null;
+    try { return JSON.parse(decodeURIComponent(escape(atob(m[1])))); } catch (err) { return null; }
+  }
+  function paintCode() {
+    $('#gardenCode').innerHTML = `<h3>🔑 ${esc(t('code.title'))}</h3><p class="caption">${esc(t('code.sub'))}</p>
+      <div class="code-row"><button type="button" class="btn small" id="codeCopy">📋 ${esc(t('code.copy'))}</button>
+      <input id="codeIn" dir="ltr" placeholder="SPR1-…" aria-label="${esc(t('code.paste'))}"><button type="button" class="btn small primary" id="codeUse">${esc(t('code.use'))}</button></div>`;
+  }
+  document.addEventListener('click', async e => {
+    if (e.target.closest('#codeCopy')) {
+      const code = encode();
+      try { await navigator.clipboard.writeText(code); toast(t('code.copied'), '', 'good', 'link'); } catch (err) { window.prompt(t('code.copy'), code); }
+    }
+    if (e.target.closest('#codeUse')) {
+      const q = decode($('#codeIn').value);
+      if (!q || typeof q.xp !== 'number') { toast(t('code.bad'), '', 'warn'); return; }
+      // merge: keep the best of both devices, never lose progress
+      Q.xp = Math.max(Q.xp, q.xp); Q.quizBest = Math.max(Q.quizBest, q.quizBest || 0); Q.games = Math.max(Q.games, q.games || 0);
+      ['faces', 'flips', 'plants'].forEach(k => { Q[k] = [...new Set([...(Q[k] || []), ...((q[k] || []).slice(0, 40))])]; });
+      Object.assign(Q.done, q.done || {}); Object.assign(Q.def, q.def || {}); Object.assign(Q.planted, q.planted || {});
+      save(); paintHub(); paintHud(true);
+      toast(t('code.done'), '', 'good', 'star'); UI.confetti();
+    }
+  });
   async function paintHonour(box, n) {
     if (!box) return;
     let d;
@@ -590,6 +664,7 @@
   window.Quest = {
     missions: () => MISSIONS.map(m => { const [a, b] = m.p(); return { k: m.k, emoji: m.emoji, href: m.href, a: Math.min(a, b), b, done: a >= b }; }),
     level: () => ({ ...level(), xp: shownXP(), pct: levelPct(level()), preview: previewLevel() }),
+    mark,
   };
 
   // ---- admin: preview any level of the vines ----------------------------------------------------

@@ -31,6 +31,8 @@
    Do instead: install `axe-core` in the scratchpad and run Playwright with `bypassCSP: true`; fix every serious/critical issue on Arabic+dark and English+light.
 5. **[2026-11-30] Free PythonAnywhere: uploads hit 429 and the reload can hang**
    Do instead: upload only changed files with the Files API uploader (retries on 429), then call the webapp reload endpoint; check the live file afterwards.
+6. **[2026-11-30] open-meteo answers 429 from this sandbox, so the weather card shows its fallback in local tests**
+   Do instead: treat "weather unavailable" locally as expected; the visitor's browser calls open-meteo directly (CSP connect-src allows it). Run the i18n check as `node tests/i18n_check.js static`.
 
 ## Domain Behavior Guardrails
 1. **[2026-11-30] The plant's state comes only from rules.py on real readings**

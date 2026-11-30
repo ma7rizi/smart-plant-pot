@@ -90,7 +90,7 @@ def _claude(cfg, system, turns, image, max_tokens):
     return text
 
 
-def call_json(system, turns, schema, max_tokens=700):
+def call_json(system, turns, schema, max_tokens=700, image=None):
     """Like call(), but the model must answer with JSON that matches `schema` (a JSON Schema object).
     Gemini: responseMimeType + responseSchema. Claude: structured outputs (output_config.format).
     Returns the parsed dict; raises AIError when the reply is not valid JSON."""
@@ -108,8 +108,10 @@ def call_json(system, turns, schema, max_tokens=700):
                 out["properties"] = {k: g(v) for k, v in x["properties"].items()}
                 out["required"] = x.get("required", [])
             return out
-        body = {"system_instruction": {"parts": [{"text": system}]},
-                "contents": [{"role": "model" if r == "assistant" else "user", "parts": [{"text": t}]} for r, t in turns],
+        contents = [{"role": "model" if r == "assistant" else "user", "parts": [{"text": t}]} for r, t in turns]
+        if image:
+            contents[-1]["parts"].insert(0, {"inline_data": {"mime_type": image["mime"], "data": image["data"]}})
+        body = {"system_instruction": {"parts": [{"text": system}]}, "contents": contents,
                 "generationConfig": {"maxOutputTokens": max_tokens, "responseMimeType": "application/json", "responseSchema": g(schema)}}
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg['model']}:generateContent"
         d = _post(url, {"x-goog-api-key": cfg["key"]}, body, cfg["timeout"])
@@ -118,8 +120,10 @@ def call_json(system, turns, schema, max_tokens=700):
         except (KeyError, IndexError, TypeError):
             raise AIError("empty answer")
     else:
-        body = {"model": cfg["model"], "max_tokens": max_tokens, "system": system,
-                "messages": [{"role": r, "content": [{"type": "text", "text": t}]} for r, t in turns],
+        messages = [{"role": r, "content": [{"type": "text", "text": t}]} for r, t in turns]
+        if image:
+            messages[-1]["content"].insert(0, {"type": "image", "source": {"type": "base64", "media_type": image["mime"], "data": image["data"]}})
+        body = {"model": cfg["model"], "max_tokens": max_tokens, "system": system, "messages": messages,
                 "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": schema}}}
         d = _post("https://api.anthropic.com/v1/messages",
                   {"x-api-key": cfg["key"], "anthropic-version": "2023-06-01"}, body, cfg["timeout"])

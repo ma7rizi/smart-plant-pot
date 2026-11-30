@@ -194,6 +194,7 @@ NEW_TABLES = """
     CREATE TABLE IF NOT EXISTS challenges (week TEXT PRIMARY KEY, key TEXT, done_at REAL);
     CREATE TABLE IF NOT EXISTS pot_attempts (
         id INTEGER PRIMARY KEY AUTOINCREMENT, at REAL, status INTEGER, reason TEXT, device_id TEXT, agent TEXT);
+    CREATE TABLE IF NOT EXISTS forest (id INTEGER PRIMARY KEY AUTOINCREMENT, region TEXT, created_at REAL);
     CREATE TABLE IF NOT EXISTS honour_board (
         id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT, score INTEGER, created_at REAL);
 """
@@ -807,7 +808,7 @@ def no_cache(resp):
 
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; "
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com; "
        "worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 
 
@@ -819,8 +820,8 @@ def not_found(err):
 
 
 # The upgrade's features live in their own files; each gets this module to reach the database and accounts.
-import assistant, garden, helpdesk, accounts, practical, explore, minty  # noqa: E402,E401
-for _mod in (assistant, garden, helpdesk, accounts, practical, explore, minty):
+import assistant, garden, helpdesk, accounts, practical, explore, minty, oman  # noqa: E402,E401
+for _mod in (assistant, garden, helpdesk, accounts, practical, explore, minty, oman):
     app.register_blueprint(_mod.make_api(sys.modules[__name__]))
 
 

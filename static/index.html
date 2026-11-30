@@ -205,7 +205,7 @@
           </div>
         </div>
       </div>
-      <div class="card pad today-card" id="todayCard">
+        <div class="card pad today-card" id="todayCard">
         <h2><span data-ic="calendar"></span><span data-i18n="dash.today"></span><span class="tag basic" id="todayMode" hidden data-i18n="ai.basic"></span></h2>
         <p id="todayText" class="sk-lines"></p>
         <div class="today-row">
@@ -215,6 +215,8 @@
         <div class="care-due" id="careDue" hidden></div>
       </div>
       </div>
+
+      <div class="card pad weather-card" id="weatherCard"></div>
 
       <div class="card pad challenge" id="challengeCard" hidden>
         <h2><span data-ic="trophy"></span><span data-i18n="ch.title"></span><span class="push-end caption" id="chEnds"></span></h2>
@@ -275,6 +277,7 @@
       <div class="card pad" id="tableWrap" hidden>
         <div class="table-scroll"><table id="histTable"></table></div>
       </div>
+      <div class="card pad inspect-card" id="inspectCard" hidden aria-live="polite"></div>
       <div class="card pad compare" id="compareCard">
         <h2><span data-ic="chart"></span><span data-i18n="cmp.title"></span><span class="push-end caption" id="cmpRange"></span></h2>
         <div class="compare-grid" id="compare"></div>
@@ -616,13 +619,17 @@
           <h1 data-i18n="ex.title"></h1>
           <p class="subline" data-i18n="ex.sub"></p>
           <div class="qx-level" id="qxLevel"></div>
+          <button class="btn small ghost qx-tour" type="button" id="qxTour">🧭 <span data-i18n="tour.btn"></span></button>
         </div>
       </div>
       <h2 class="section" data-i18n="qx.missions"></h2>
       <ol class="qx-path" id="qxPath"></ol>
+      <h2 class="section">🇴🇲 <span data-i18n="qx.oman"></span></h2>
+      <div class="qx-tools qx-oman" id="qxOman"></div>
       <h2 class="section">🏅 <span data-i18n="hb.title"></span></h2>
       <ol class="honour card pad" id="qxHonour"></ol>
       <div id="qxTools"></div>
+      <div class="card pad garden-code" id="gardenCode"></div>
       <p class="caption qx-note" id="qxNote"></p>
     </section>
 
@@ -699,6 +706,88 @@
         <button class="btn small" type="button" id="defOpenAll" data-i18n="def.showAll"></button></div>
       <div class="def-deck" id="defDeck"></div>
       <div class="card pad faq defense" id="defense" hidden></div>
+    </section>
+
+
+    <!-- ================= SPROUT FOR OMAN ================= -->
+    <section class="page" id="page-forest" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <div class="page-head"><div><h1 data-i18n="forest.title"></h1><p class="subline" data-i18n="forest.sub"></p></div></div>
+      <div class="forest-wrap">
+        <div class="card pad forest-map"><div class="oman-map" id="forestMap"></div><p class="caption" data-i18n="map.rough"></p></div>
+        <div class="forest-side">
+          <div class="card pad forest-count"><span class="forest-num" id="forestNum">0</span><b data-i18n="forest.trees"></b><small id="forestToday"></small></div>
+          <div class="card pad"><h3 data-i18n="forest.myRegion"></h3><div class="seg wrap forest-regions" id="forestRegions"></div><p class="caption" data-i18n="forest.howT"></p></div>
+          <div class="card pad forest-national"><h3>🇴🇲 <span data-i18n="forest.natTitle"></span></h3><p data-i18n="forest.natT"></p>
+            <a class="btn small ghost" href="https://ea.gov.om/en/knowledge-center/projects-initiatives/the-national-initiative-to-plant-10-million-trees" target="_blank" rel="noopener" data-i18n="forest.natLink"></a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-map" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <div class="page-head"><div><h1 data-i18n="map.title"></h1><p class="subline" data-i18n="map.sub"></p></div></div>
+      <div class="map-wrap">
+        <div class="card pad"><div class="oman-map" id="omanMap"></div><p class="caption" data-i18n="map.rough"></p></div>
+        <div class="card pad map-info" id="mapInfo" aria-live="polite"></div>
+      </div>
+      <h2 class="section">🗓️ <span data-i18n="cal.title"></span></h2>
+      <div class="season-cal" id="seasonCal"></div>
+    </section>
+
+    <section class="page" id="page-water" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <div class="page-head"><div><h1 data-i18n="water.title"></h1><p class="subline" data-i18n="water.sub"></p></div></div>
+      <div class="card falaj-card"><svg class="falaj" id="falajSvg" viewBox="0 0 800 300" role="img" data-i18n-attr="aria-label:water.svgLabel"></svg></div>
+      <ol class="falaj-steps" id="falajSteps"></ol>
+      <div class="card pad water-saved" id="waterSaved"></div>
+      <div class="card pad"><h3>💡 <span data-i18n="water.tipsTitle"></span></h3><ul id="waterTips"></ul></div>
+      <div class="story-end" id="waterEnd"></div>
+    </section>
+
+    <section class="page" id="page-palm" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <div class="page-head"><div><h1 data-i18n="palm.title"></h1><p class="subline" data-i18n="palm.sub"></p></div></div>
+      <div class="palm-cards" id="palmCards"></div>
+      <div class="card pad palm-quiz" id="palmQuiz"></div>
+      <p class="caption palm-note" data-i18n="palm.note"></p>
+    </section>
+
+    <section class="page" id="page-photo" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <div class="page-head"><div><h1 data-i18n="photo.title"></h1><p class="subline" data-i18n="photo.sub"></p></div></div>
+      <div class="photo-lab">
+        <div class="card photo-stage"><svg class="photo-svg" id="photoSvg" viewBox="0 0 520 380" role="img" data-i18n-attr="aria-label:photo.title"></svg></div>
+        <div class="card pad photo-controls">
+          <div class="sliders" id="photoSliders"></div>
+          <div class="photo-rate"><span data-i18n="photo.rate"></span><div class="qx-xpbar"><i id="photoBar"></i></div><b id="photoPct">0%</b></div>
+          <p class="lab-why" id="photoWhy"></p>
+          <p class="caption" data-i18n="photo.eq"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-lightmeter" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <div class="page-head"><div><h1 data-i18n="lm.title"></h1><p class="subline" data-i18n="lm.sub"></p></div></div>
+      <div class="lm-wrap">
+        <div class="card lm-cam"><video id="lmVideo" playsinline muted></video><canvas id="lmCanvas" width="64" height="48" hidden></canvas>
+          <button class="btn primary" type="button" id="lmStart">📷 <span data-i18n="lm.start"></span></button></div>
+        <div class="card pad lm-result" aria-live="polite"><div class="lab-mascot" id="lmMascot"></div><h2 id="lmBand"></h2><p class="subline" id="lmText"></p>
+          <div class="lm-meter"><i id="lmNeedle"></i></div><p class="caption" data-i18n="lm.note"></p></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-identify" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <div class="page-head"><div><h1 data-i18n="id.title"></h1><p class="subline" data-i18n="id.sub"></p></div></div>
+      <div class="id-wrap">
+        <div class="card pad id-pick"><label class="btn primary" for="idFile">📷 <span data-i18n="id.pick"></span></label>
+          <input id="idFile" type="file" accept="image/*" capture="environment" hidden>
+          <img id="idPreview" alt="" hidden><button class="btn" type="button" id="idSend" disabled data-i18n="id.send"></button>
+          <p class="caption" data-i18n="id.privacy"></p></div>
+        <div class="card pad id-result" id="idResult" aria-live="polite" hidden></div>
+      </div>
     </section>
 
     <!-- ================= MY POTS ================= -->
@@ -821,9 +910,12 @@ const char* API_KEY    = "…";</pre>
   <script src="js/buddy.js"></script>
   <script src="js/i18n-content.js"></script>
   <script src="js/i18n-minty.js"></script>
+  <script src="js/i18n-oman.js"></script>
   <script src="js/explore.js"></script>
   <script src="js/quest.js"></script>
   <script src="js/minty.js"></script>
   <script src="js/ambient.js"></script>
+  <script src="js/oman.js"></script>
+  <script src="js/labs.js"></script>
 </body>
 </html>

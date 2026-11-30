@@ -192,11 +192,14 @@
 
   // ---- what Minty can point at on each page -------------------------------------------------
   const MARK = {
-    dashboard: { scene: '#scene', health: '#ringBox', oled: '#oledBtn', headline: '#headline', 'sensor-soil': '#s-soil', 'sensor-temp': '#s-temp',
+    dashboard: { weather: '#weatherCard', scene: '#scene', health: '#ringBox', oled: '#oledBtn', headline: '#headline', 'sensor-soil': '#s-soil', 'sensor-temp': '#s-temp',
       'sensor-light': '#s-light', 'sensor-humidity': '#s-humidity', watered: '#factWater', today: '#todayCard', challenge: '#challengeCard', why: '#whyBtn' },
-    history: { charts: '#charts', range: '#rangeSeg', compare: '#compareCard', calendar: '#calendar', csv: '#csvBtn' },
+    history: { inspect: '#inspectCard', charts: '#charts', range: '#rangeSeg', compare: '#compareCard', calendar: '#calendar', csv: '#csvBtn' },
     plant: { name: '#nameForm', badges: '#badges', care: '#care', diary: '#diaryForm', accessories: '#accs', stickers: '#stickers' },
-    explore: { level: '#qxLevel', missions: '#qxPath' },
+    explore: { hero: '#qxMinty', level: '#qxLevel', missions: '#qxPath', oman: '#qxOman', honour: '#qxHonour', code: '#gardenCode' },
+    forest: { map: '#forestMap', count: '.forest-count', regions: '#forestRegions' }, map: { map: '#omanMap', info: '#mapInfo', calendar: '#seasonCal' },
+    water: { falaj: '#falajSvg', saved: '#waterSaved' }, palm: { cards: '#palmCards', quiz: '#palmQuiz' }, photo: { lab: '#photoSvg', sliders: '#photoSliders' },
+    lightmeter: { camera: '.lm-cam', result: '.lm-result' }, identify: { photo: '.id-pick', result: '#idResult' },
     lab: { presets: '#labPresets', faces: '#labFaces', oled: '#labOled', goal: '#labGoal', sliders: '#labSliders' },
     quiz: { question: '#qsBubble', answers: '#qsOpts', hint: '#qsHelp' },
     help: { search: '#helpSearch', faq: '#faq', support: '#supportCard' },
@@ -560,11 +563,11 @@
     L.push({ text: t('mb.p.end'), target: 'why' });
     return L;
   }
-  function present() {
-    if (page() !== 'dashboard') return;
+  function present(custom) {
+    if (!custom && page() !== 'dashboard') return;
     closePanel(); wake();
     if (P.hidden) { P.hidden = false; save(); paintSettings(); }
-    const lines = presentLines();
+    const lines = Array.isArray(custom) ? custom : presentLines();
     presenting = true; root.classList.add('presenting');
     let i = 0;
     const next = () => {
