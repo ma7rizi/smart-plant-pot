@@ -78,6 +78,7 @@
         <div class="land-cta">
           <button class="btn primary big" type="button" data-auth="signup" data-i18n="land.start"></button>
           <button class="btn big" type="button" data-auth="login" data-i18n="auth.signin"></button>
+          <a class="btn big qx-play-btn" href="#explore">🎮 <span data-i18n="qx.playCta"></span></a>
           <button class="btn big ghost" type="button" data-share-site><span data-ic="share"></span><span data-i18n="share.btn"></span></button>
         </div>
         <p class="caption" data-i18n="land.demoNote"></p>
@@ -598,31 +599,31 @@
       </div>
     </section>
 
-    <!-- ================= EXPLORE (hub) ================= -->
+    <!-- ================= EXPLORE: Minty's missions ================= -->
     <section class="page" id="page-explore" hidden>
-      <div class="page-head"><div><h1 data-i18n="ex.title"></h1><p class="subline" data-i18n="ex.sub"></p></div></div>
-      <h2 class="section" data-i18n="ex.play"></h2>
-      <div class="explore-grid" id="exPlay"></div>
-      <h2 class="section" data-i18n="ex.learn"></h2>
-      <div class="explore-grid" id="exLearn"></div>
-      <h2 class="section" data-i18n="ex.tools"></h2>
-      <div class="explore-grid" id="exTools"></div>
+      <div class="qx-hero card">
+        <div class="qx-hero-minty" id="qxMinty" role="button" tabindex="0" data-i18n-attr="aria-label:qx.tapMinty"></div>
+        <div class="qx-hero-text">
+          <p class="qx-bubble" id="qxBubble" aria-live="polite"></p>
+          <h1 data-i18n="ex.title"></h1>
+          <p class="subline" data-i18n="ex.sub"></p>
+          <div class="qx-level" id="qxLevel"></div>
+        </div>
+      </div>
+      <h2 class="section" data-i18n="qx.missions"></h2>
+      <ol class="qx-path" id="qxPath"></ol>
+      <div id="qxTools"></div>
+      <p class="caption qx-note" id="qxNote"></p>
     </section>
 
     <!-- ================= WHAT IF? LAB ================= -->
     <section class="page" id="page-lab" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
       <div class="page-head"><div><h1 data-i18n="lab.title"></h1><p class="subline" data-i18n="lab.sub"></p></div></div>
-      <div class="lab">
-        <div class="card pad lab-controls">
-          <div class="field"><label for="labProfile" data-i18n="nav.profile"></label><select id="labProfile"></select></div>
-          <div class="sliders" id="labSliders"></div>
-          <div class="row-btns"><button class="btn small" type="button" id="labNow" data-i18n="lab.useNow"></button>
-            <button class="btn small ghost" type="button" id="labRandom" data-i18n="lab.random"></button></div>
-          <p class="caption" data-i18n="lab.note"></p>
-        </div>
-        <div class="card pad lab-result" aria-live="polite">
-          <div class="lab-top"><div class="lab-mascot" id="labMascot"></div>
-            <div><span class="state-pill" id="labState"></span><h2 id="labHead"></h2><p class="subline" id="labSub"></p></div></div>
+      <div class="lab-stage card">
+        <div class="lab-minty-wrap"><div class="lab-mascot" id="labMascot"></div><p class="qx-bubble lab-bubble" id="labBubble" aria-live="polite"></p></div>
+        <div class="lab-readout" aria-live="polite">
+          <span class="state-pill" id="labState"></span><h2 id="labHead"></h2><p class="subline" id="labSub"></p>
           <div class="hero-row">
             <div class="ring small-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="50"/><circle class="ring-fg" id="labRing" cx="60" cy="60" r="50" transform="rotate(-90 60 60)"/></svg>
               <div class="ring-num"><b id="labScore">--</b><span data-i18n="dash.health"></span></div></div>
@@ -631,41 +632,63 @@
           <p class="lab-why" id="labWhy"></p>
         </div>
       </div>
+      <div class="lab-goals card pad">
+        <div class="lab-goal" id="labGoal"></div>
+        <h3 data-i18n="lab.facesTitle"></h3>
+        <div class="lab-faces" id="labFaces"></div>
+      </div>
+      <div class="lab-controls card pad">
+        <h3 data-i18n="lab.presets"></h3>
+        <div class="lab-presets" id="labPresets"></div>
+        <div class="sliders" id="labSliders"></div>
+        <div class="row-btns">
+          <div class="field inline"><label for="labProfile" data-i18n="nav.profile"></label><select id="labProfile"></select></div>
+          <button class="btn small" type="button" id="labNow" data-i18n="lab.useNow"></button>
+          <button class="btn small ghost" type="button" id="labRandom">🎲 <span data-i18n="lab.random"></span></button>
+        </div>
+        <p class="caption" data-i18n="lab.note"></p>
+      </div>
     </section>
 
-    <!-- ================= QUIZ ================= -->
+    <!-- ================= QUIZ: Minty's game show ================= -->
     <section class="page" id="page-quiz" hidden>
-      <div class="page-head"><div><h1 data-i18n="quiz.title"></h1><p class="subline" data-i18n="quiz.sub"></p></div></div>
-      <div class="card pad quiz" id="quiz" aria-live="polite"></div>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <div class="quiz-show" id="quiz"></div>
     </section>
 
     <!-- ================= HOW WE BUILT SPROUT ================= -->
     <section class="page" id="page-story" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
       <div class="about-hero"><span class="eyebrow" data-i18n="story.eyebrow"></span><h1 data-i18n="story.title"></h1><p class="lead" data-i18n="story.lead"></p></div>
       <ol class="story" id="story"></ol>
       <h2 class="section" data-i18n="story.wiring"></h2>
       <div class="card pad"><div class="table-scroll"><table id="wiring"></table></div></div>
+      <div class="story-end" id="storyEnd"></div>
     </section>
 
     <!-- ================= PLANTS FOR OMAN ================= -->
     <section class="page" id="page-oman" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
       <div class="page-head"><div><h1 data-i18n="oman.title"></h1><p class="subline" data-i18n="oman.sub"></p></div></div>
+      <div class="oman-plants" id="omanPlants"></div>
       <div class="card pad oman-tips"><h2><span data-ic="sun"></span><span data-i18n="oman.tipsTitle"></span></h2><ul id="omanTips"></ul></div>
-      <div class="library" id="omanPlants"></div>
     </section>
 
     <!-- ================= GLOSSARY ================= -->
     <section class="page" id="page-glossary" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
       <div class="page-head"><div><h1 data-i18n="gl.title"></h1><p class="subline" data-i18n="gl.sub"></p></div></div>
-      <input class="search" id="glSearch" type="search" data-i18n-attr="placeholder:gl.search;aria-label:gl.search">
-      <dl class="glossary" id="glossary"></dl>
+      <div class="gl-bar"><input class="search" id="glSearch" type="search" data-i18n-attr="placeholder:gl.search;aria-label:gl.search"><span class="gl-count" id="glCount"></span></div>
+      <div class="glossary" id="glossary"></div>
     </section>
 
     <!-- ================= DEFENSE Q&A ================= -->
     <section class="page" id="page-defense" hidden>
+      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
       <div class="page-head"><div><h1 data-i18n="def.title"></h1><p class="subline" data-i18n="def.sub"></p></div>
-        <button class="btn small" type="button" id="defOpenAll" data-i18n="def.openAll"></button></div>
-      <div class="card pad faq defense" id="defense"></div>
+        <button class="btn small" type="button" id="defOpenAll" data-i18n="def.showAll"></button></div>
+      <div class="def-deck" id="defDeck"></div>
+      <div class="card pad faq defense" id="defense" hidden></div>
     </section>
 
     <!-- ================= MY POTS ================= -->
@@ -741,6 +764,11 @@ const char* API_KEY    = "…";</pre>
   </aside>
 
   <!-- ================= FLOATING: Ask Sprout, WhatsApp ================= -->
+  <a class="qx-hud" id="qxHud" href="#explore" hidden></a>
+  <div class="qx-levelup" id="qxLevelUp" role="dialog" aria-modal="true" aria-labelledby="qxLvTitle" hidden>
+    <div class="qx-levelup-card card"><div class="qx-levelup-minty" id="qxLvMinty"></div><p class="eyebrow" data-i18n="qx.levelUp"></p>
+      <h2 id="qxLvTitle"></h2><p class="subline" id="qxLvText"></p><button class="btn primary" type="button" id="qxLvOk" data-i18n="qx.yay"></button></div>
+  </div>
   <div class="fabs">
     <a class="fab wa" id="waFab" hidden target="_blank" rel="noopener" data-i18n-attr="aria-label:wa.label;title:wa.label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm4.6 12.6c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1a9 9 0 0 1-4.9-4.3c-.4-.6-.8-1.5-.8-2.3 0-.8.4-1.3.6-1.5.2-.2.4-.3.6-.3h.4c.1 0 .3 0 .5.4l.7 1.6c.1.1.1.3 0 .4l-.3.5-.3.4c-.1.1-.2.3-.1.5.2.3.7 1.1 1.4 1.7.9.8 1.6 1 1.9 1.1.2.1.4.1.5-.1l.6-.8c.2-.2.3-.2.5-.1l1.6.8c.2.1.4.2.4.3.1.1.1.6-.1 1.2z"/></svg></a>
     <button class="fab ask" id="askFab" type="button" aria-expanded="false" aria-controls="chatPanel" data-i18n-attr="aria-label:nav.ask;title:nav.ask"><span data-ic="chat"></span></button>
@@ -777,5 +805,6 @@ const char* API_KEY    = "…";</pre>
   <script src="js/buddy.js"></script>
   <script src="js/i18n-content.js"></script>
   <script src="js/explore.js"></script>
+  <script src="js/quest.js"></script>
 </body>
 </html>

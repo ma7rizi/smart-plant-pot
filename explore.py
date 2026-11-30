@@ -7,7 +7,7 @@ The lab only runs rules.py on numbers the user picks; nothing it computes is sto
 import time
 from datetime import datetime, timedelta
 
-from flask import Blueprint, jsonify, session
+from flask import Blueprint, jsonify, request, session
 
 import insights
 import lang
@@ -100,10 +100,11 @@ def make_api(core):
     db, lock = core.db, core.lock
 
     @bp.post("/api/lab/evaluate")
-    @core.login_required
     def lab():
-        """'What if?': run the plant rules on numbers the user chooses. Nothing is stored."""
-        if limited(f"lab:{session['uid']}", 120, 60):
+        """'What if?': run the plant rules on numbers the user chooses. Nothing is stored.
+        Open to visitors too (the Explore missions work without an account), so it is rate-limited per visitor."""
+        who = session.get("uid") or request.headers.get("X-Real-IP") or request.remote_addr
+        if limited(f"lab:{who}", 120, 60):
             return too_many()
         d = body()
         try:

@@ -23,7 +23,7 @@ const fam = {
   status: 'open in_progress answered closed all', survey: 'easy useful recommend', theme: 'auto light dark',
   tap: 'happy neutral sad thirsty drowning hot cold dark dazzled sleeping', title: 'history ask plant library report help about settings admin 404 setup explore lab quiz story oman glossary defense pots tv',
   ch: 'no_thirst diary ask care', cmp: 'score healthy soil_min temp waterings', acc: 'none cap glasses flower massar grad',
-  wire: 'soil dht bh oled', quiz: 'next finish perfect good tryAgainT',
+  wire: 'soil dht bh oled', 'qx.lvl': 'seed sprout leaf bloom tree', 'lab.p': 'perfect noon thirsty flood ac night', quiz: 'next finish perfect good tryAgainT',
   'buddy.mood': 'happy love wow thirsty hot cold sleeping sad drowning dazzled',
   fault: 'soil_zero soil_full temp_stuck temp_error humidity_stuck light_zero',
   topic: 'question hardware website feedback other', plantName: 'mint basil rosemary peace_lily pot',
@@ -36,7 +36,8 @@ const withT = { badge: 'first_watering first_reading readings_1000 happy_7 perfe
   feat: 'ask doctor anim badges diary family alerts help', flow: 'sensors esp wifi api db web', part: 'esp soil dht bh oled flask',
   step: 'measure decide send show', team: 'leader hardware analyst database web tester', test: 'water wet hot cold dark watered', tour: 'profile alerts ask sim plant',
   scn: 'perfect drought overwatered heatwave cold closet night',
-  exc: 'lab quiz challenge compare story oman glossary defense library pots tv report setup' };
+  exc: 'lab quiz challenge compare story oman glossary defense library pots tv report setup',
+  'qx.m': 'quiz happy faces glossary story oman defense perfect' };
 const R = n => Array.from({ length: n }, (_, i) => i + 1);
 R(10).forEach(i => ['q', 'a', 'why'].forEach(f => used.add(`quiz.${i}.${f}`)));
 R(9).forEach(i => ['t', 'd'].forEach(f => used.add(`story.${i}.${f}`)));

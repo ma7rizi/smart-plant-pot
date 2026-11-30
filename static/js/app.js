@@ -627,7 +627,7 @@
   renderAbout();
 
   // ---- pages ----------------------------------------------------------------
-  const PUBLIC = ['about', 'help', 'story', 'glossary', 'oman'];   // readable without an account
+  const PUBLIC = ['about', 'help', 'explore', 'lab', 'quiz', 'story', 'glossary', 'oman', 'defense'];   // open without an account
   const PAGES = ['dashboard', 'history', 'ask', 'plant', 'library', 'report', 'help', 'about', 'settings', 'setup',
     'explore', 'lab', 'quiz', 'story', 'oman', 'glossary', 'defense', 'pots', 'tv'];
   function route() {

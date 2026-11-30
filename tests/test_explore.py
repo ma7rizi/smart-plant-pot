@@ -11,10 +11,10 @@ def count_readings():
     return sprout.db.execute("SELECT COUNT(*) FROM readings").fetchone()[0]
 
 
-def test_lab_needs_login_and_stores_nothing(client):
-    assert client.post("/api/lab/evaluate", json=LAB).status_code == 401
-    signup(client)
+def test_lab_is_open_to_visitors_and_stores_nothing(client):
     before = count_readings()
+    assert client.post("/api/lab/evaluate", json=LAB).status_code == 200   # the Explore missions work without an account
+    signup(client)
     d = client.post("/api/lab/evaluate", json=LAB).get_json()
     assert d["explain"]["pot_face"] == "THIRSTY" and d["eval"]["state"] != "healthy"
     assert d["local"]["headline"]                         # Arabic text from lang.py
