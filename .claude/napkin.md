@@ -1,0 +1,51 @@
+# Napkin Runbook
+
+## Curation Rules
+- Re-prioritize on every read.
+- Keep recurring, high-value notes only.
+- Max 10 items per category.
+- Each item includes date + "Do instead".
+
+## Execution & Validation (Highest Priority)
+1. **[2026-11-30] Every change needs tests + translation check + browser check**
+   Do instead: run `python -m pytest -q tests`, `node tests/i18n_check.js static`, `node --check` on edited JS, then a Playwright run in Arabic and English, desktop and phone, and look at the screenshots.
+2. **[2026-11-30] New UI text must exist in both languages**
+   Do instead: add keys to `static/js/i18n-content.js` or `static/js/i18n-minty.js` (EN and AR together); add dynamic key families to `tests/i18n_check.js`.
+3. **[2026-11-30] Installed apps keep old files**
+   Do instead: bump `CACHE` in `static/sw.js` (sprout-vN) whenever static files change.
+4. **[2026-11-30] Measuring layout before the app starts gives zero sizes**
+   Do instead: measure on `sprout:page` (and on body class changes); the page is hidden while `body.checking`.
+5. **[2026-11-30] Animating behind `backdrop-filter` cards is very slow**
+   Do instead: keep moving canvases in the empty side gutters only; put still art on a canvas that is redrawn only on change.
+6. **[2026-11-30] Playwright: a hash-only `goto` does not reload, and bouncing buttons never become "stable"**
+   Do instead: `page.reload()` after logging in; click animated buttons with `{ force: true }`; close `#qxLevelUp` before clicking.
+
+## Shell & Command Reliability
+1. **[2026-11-30] Inline scripts containing `.remove(` or `rm` get blocked by the safety check**
+   Do instead: write test scripts with the Write tool and edit JS with the Edit tool, not shell heredocs.
+2. **[2026-11-30] `origin` is reset to the team repo (ma7rizi), where pushes are refused**
+   Do instead: push with `git -c push.negotiate=true push mine New-update` (`mine` = saeedsami559-prog/smart-plant-pot-sprout); check with `git ls-remote mine refs/heads/New-update`.
+3. **[2026-11-30] Port 5000 may already be in use locally**
+   Do instead: start test servers with `PORT=505x SPROUT_DB=<scratch db> python app.py`; stop them with `pkill -f "python app.py"`.
+4. **[2026-11-30] Free PythonAnywhere: uploads hit 429 and the reload can hang**
+   Do instead: upload only changed files with the Files API uploader (retries on 429), then call the webapp reload endpoint; check the live file afterwards.
+
+## Domain Behavior Guardrails
+1. **[2026-11-30] The plant's state comes only from rules.py on real readings**
+   Do instead: AI explains (Ask Sprout, Minty) but never decides; never show made-up readings (the live site runs REAL_POT mode).
+2. **[2026-11-30] Never touch `main` of ma7rizi/smart-plant-pot; work only on `New-update`**
+   Do instead: deliver through pull request #23 from the fork.
+3. **[2026-11-30] No secrets in the repo (API keys, passwords, WhatsApp number, secrets.h, plant.db)**
+   Do instead: secrets live in the WSGI file / environment; grep the diff for keys before committing.
+4. **[2026-11-30] Minty AI replies are structured {answer, mood, point_to, follow_up}**
+   Do instead: validate on the server (`minty.parse_reply`); point_to only to ids the page offered; quiz page gives hints, never answers.
+5. **[2026-11-30] Visitors (no account) use Explore, lab, quiz, defense and Minty**
+   Do instead: keep these endpoints open but rate-limited per visitor; never send the owner's plant data to a visitor's AI question.
+
+## User Directives
+1. **[2026-11-30] Reply in Arabic, short and clear; give direct links**
+   Do instead: answer in Arabic with the live link (tinyurl.com/smartplantpot) and what changed.
+2. **[2026-11-30] Keep the current design; add interaction inspired by ideas, never copy other projects**
+   Do instead: build new effects on Minty and the plant theme; reduced motion must stop them.
+3. **[2026-11-30] Use the user's skills (prompt-master, council, napkin) when asked**
+   Do instead: open with the 🎯 one-line understanding (prompt-master general mode) and plan before building.
