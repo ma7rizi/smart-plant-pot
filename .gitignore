@@ -22,3 +22,6 @@ uploads/
 
 # Test caches
 .pytest_cache/
+
+# Minty's voice clips (made on the server)
+tts_cache/

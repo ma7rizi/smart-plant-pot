@@ -70,13 +70,12 @@
   addEventListener('resize', place);
 
 
-  // ---- Minty's voice: a child of about 10 to 15, in Arabic and English --------------------------
-  // Where the device has a child's voice (e.g. "Junior" on Apple, "Ana" in Edge) Minty uses it as it is.
-  // Otherwise it takes an adult voice and raises its pitch a lot and speaks a little faster, which
-  // sounds like a child: a female voice needs less lift than a male one.
-  // The words appear in step with the speech: the browser reports each word as it says it, and where it
-  // does not, the text follows a measured speaking pace. With the voice button on, everything Minty says
-  // is spoken, on every page.
+  // ---- Minty's voice: a cheerful child of about 11, in Arabic and English --------------------------
+  // As in the team's VEX project: the voice is Gemini's text to speech (the "Leda" voice, asked to read as a
+  // young child) through /api/tts, played whole so it flows without breaks, and the words follow the sound as
+  // it plays. Lines are cut only at the end of a sentence, and only when long. When the natural voice is not
+  // available (no key, the free quota used up, no network) the browser's own voice speaks, tuned young.
+  // With the voice button on, everything Minty says is spoken, on every page.
   const canSpeak = 'speechSynthesis' in window;
   let voiceOn = false, voices = [], speakId = 0, cpsSeen = {};
   try { voiceOn = localStorage.getItem('sprout-minty-voice') === '1'; } catch (err) { }
@@ -98,23 +97,101 @@
   // how much to raise the pitch and speed for each kind of voice (pitch goes from 0 to 2; 1 is normal)
   const KID = { child: [1.1, 1.05], female: [1.6, 1.1], other: [1.7, 1.1], male: [1.95, 1.12], none: [1.7, 1.1] };
   const plain = text => String(text).replace(/[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}☀-➿️‍]/gu, '').replace(/\s+/g, ' ').trim();
-  function chunks(text) {   // short pieces: long utterances stall in some browsers
+  // One natural take per line sounds smooth, so a line is spoken whole. Only long answers are cut, and only at
+  // the end of a sentence, into a few large pieces (never at commas).
+  function splitSpeech(text, max) {
+    max = max || 300;
+    if (text.length <= max) return [text];
+    const sentences = (text.match(/[^.!?؟…\n]+[.!?؟…]*\s*/g) || [text]).map(x => x.trim()).filter(Boolean);
     const out = [];
-    text.split(/(?<=[.!?؟…:\n])\s+/).forEach(s => {
-      while (s.length > 170) { let k = s.lastIndexOf(s.includes('،') ? '،' : ',', 170); if (k < 60) k = s.lastIndexOf(' ', 170); if (k < 30) k = 170; out.push(s.slice(0, k + 1)); s = s.slice(k + 1).trim(); }
-      if (s) out.push(s);
-    });
+    let cur = '';
+    sentences.forEach(x => { if (cur && (cur + ' ' + x).length > max) { out.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; });
+    if (cur) out.push(cur);
     return out;
   }
-  // Speak text and report how much of it has been said (0..1). Resolves true when it was spoken,
+  // ---- the natural voice: Gemini text to speech through /api/tts, kept per sentence for this visit ----
+  let serverOk = null, audio = null, endNow = null;   // serverOk: null = not tried, false = not available now
+  const clips = new Map();
+  function serverClip(text, two) {
+    const k = two + '|' + text;
+    if (clips.has(k)) return clips.get(k);
+    if (serverOk === false) return Promise.resolve(null);
+    const pause = r => { serverOk = false; if (!r || r.status !== 503) setTimeout(() => { serverOk = null; }, 180000); clips.delete(k); return null; };
+    const job = (async () => {
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+      try {
+        const r = await fetch('/api/tts?lang=' + two + '&text=' + encodeURIComponent(text), { signal: ctl.signal });
+        if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) return pause(r);
+        serverOk = true;
+        return URL.createObjectURL(await r.blob());
+      } catch (err) { return pause(null); } finally { clearTimeout(tm); }
+    })();
+    clips.set(k, job);
+    return job;
+  }
+  function preloadVoice(text, l) {   // fetch a line's voice ahead of time (the next line of a presentation)
+    const c = plain(text || ''), two = (l || I18N.lang()) === 'ar' ? 'ar' : 'en';
+    if (c && serverOk !== false) splitSpeech(c).forEach(x => serverClip(x, two));
+  }
+  function playClip(url, id, onFrac) {   // resolves true when played to the end (or stopped), false when it could not play
+    return new Promise(res => {
+      if (id !== speakId) return res(true);
+      const a = audio = new Audio(url);
+      // a touch younger: slightly faster with the pitch following (about one semitone up), as in VEX
+      a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = 1.07;
+      let raf = 0, over = false;
+      const end = ok => { if (over) return; over = true; cancelAnimationFrame(raf); if (endNow === stop) endNow = null; res(ok); };
+      const stop = () => { a.pause(); end(true); };
+      const tick = () => { if (a.duration > 0 && isFinite(a.duration)) onFrac(Math.min(1, a.currentTime / a.duration)); raf = requestAnimationFrame(tick); };
+      endNow = stop;
+      a.onplaying = () => { cancelAnimationFrame(raf); tick(); };
+      a.onended = () => { onFrac(1); end(true); };
+      a.onerror = () => end(false);
+      a.play().catch(() => end(false));
+    });
+  }
+  function stopSound() {
+    if (audio) { try { audio.pause(); } catch (err) { } audio = null; }
+    if (endNow) { const f = endNow; endNow = null; f(); }
+    if (canSpeak) try { speechSynthesis.cancel(); } catch (err) { }
+  }
+  // Speak text and report how much of it has been said (0..1). Resolves true when it was spoken (or stopped),
+  // false when nothing could speak it (the caller then types it out).
+  async function speakSync(text, l, onShare) {
+    const id = ++speakId, two = (l || I18N.lang()) === 'ar' ? 'ar' : 'en', clean = plain(text);
+    stopSound();
+    if (!clean) return false;
+    const pieces = splitSpeech(clean), total = pieces.reduce((n, x) => n + x.length, 0);
+    const report = n => { if (id === speakId && onShare) onShare(Math.min(1, n / total)); };
+    if (serverOk !== false) {
+      const urls = pieces.map(x => serverClip(x, two));   // all requested at once
+      const first = await Promise.race([urls[0], new Promise(r => setTimeout(() => r(null), 15000))]);
+      if (id !== speakId) return true;
+      if (first) {
+        root.classList.add('talking');
+        let base = 0, ok = true;
+        for (let i = 0; i < pieces.length && ok && id === speakId; i++) {
+          const u = i ? await urls[i] : first, b = base;
+          ok = !!u && await playClip(u, id, f => report(b + f * pieces[i].length));
+          if (ok) base += pieces[i].length;
+        }
+        if (id === speakId) root.classList.remove('talking');
+        if (ok || id !== speakId) { report(total); return true; }
+        if (base > 0) return false;   // it stopped half way: the rest is typed
+      }
+    }
+    if (id !== speakId) return true;
+    return browserSync(clean, two, onShare);
+  }
+  // The browser's own voice, tuned young (the fallback). Resolves true when it was spoken,
   // false when the browser could not speak (no voice, or no tap on the page yet).
-  function speakSync(text, l, onShare) {
+  function browserSync(text, l, onShare) {
     if (!canSpeak) return Promise.resolve(false);
     const id = ++speakId, lang = speechLang(l), clean = plain(text);
     if (!clean) return Promise.resolve(false);
     try { speechSynthesis.cancel(); } catch (err) { }
     const pv = pickVoice(lang), [pitch, r0] = KID[pv.kind], rate = lang.startsWith('ar') ? r0 - .04 : r0;
-    const parts = chunks(clean), total = clean.length;
+    const parts = splitSpeech(clean), total = clean.length;
     let base = 0, started = false;
     const report = n => { if (id === speakId && onShare) onShare(Math.min(1, n / total)); };
     return new Promise(done => {
@@ -153,7 +230,7 @@
       sayPart(0);
     });
   }
-  const shutUp = () => { speakId++; if (canSpeak) try { speechSynthesis.cancel(); } catch (err) { } root.classList.remove('talking'); };
+  const shutUp = () => { speakId++; stopSound(); root.classList.remove('talking'); };
   // how much of the original text (with its emoji) to show for a share of the spoken words
   const upto = (text, share) => { if (share >= 1) return text; let n = Math.round(text.length * share); const sp = text.indexOf(' ', n); return text.slice(0, sp < 0 ? text.length : sp); };
   // ---- speech bubble, typed out (and spoken, with the voice on) ----------------------------------
@@ -172,7 +249,7 @@
       hideLater(ms || Math.max(3800, 2200 + text.length * 55));
     });
     if ((voiceOn || o.voice) && !chatSpeaking) {
-      sayBox.textContent = '';
+      sayBox.textContent = '…';
       return speakSync(text, o.lang, share => { sayBox.textContent = upto(text, share); }).then(ok => {
         if (!ok) return typeOut();
         sayBox.textContent = text; hideLater(1800); return true;
@@ -471,9 +548,9 @@
       step();
     });
     if (!voiceOn) return typeOut(0);
-    chatSpeaking = true; panel.classList.add('talking'); hush();
+    chatSpeaking = true; panel.classList.add('talking'); hush(); p.textContent = '…';
     return speakSync(text, lang, share => { p.textContent = upto(text, share); log.scrollTop = log.scrollHeight; })
-      .then(ok => { panel.classList.remove('talking'); chatSpeaking = false; return ok ? (p.textContent = text, null) : typeOut(p.textContent.length); });
+      .then(ok => { panel.classList.remove('talking'); chatSpeaking = false; if (ok) { p.textContent = text; return null; } const shown = p.textContent === '…' ? 0 : p.textContent.length; return typeOut(shown); });
   }
   // A mood-shaped burst around Minty: sparkles when excited, hearts when happy, a sweat drop when worried…
   const FX = { excited: ['✨', '🎉', '⭐'], happy: ['💚', '🌿'], worried: ['💦'], thinking: ['💭'], unsure: ['❓'] };
@@ -663,6 +740,7 @@
       if (!presenting) return;
       if (i >= lines.length) { stopPresent(); return; }
       const l = lines[i++];
+      if (voiceOn || o.voice) preloadVoice((lines[i] || {}).text);   // the next line, while this one plays
       const said = say(l.text, 60000, { voice: o.voice });
       if (l.target) pointAt(l.target);
       minty.react(i === 1 ? 'hello' : i === lines.length ? 'dance' : 'wow');
@@ -689,7 +767,7 @@
       dashboard: ['scene', 'scene', 'health', 'oled', 'sensor-soil', 'challenge', 'why', 'scene'] }[page()] || [];
     return [1, 2, 3, 4, 5, 6, 7, 8].map((n, k) => ({ text: t('mb.intro.' + n), target: at[k] }));
   }
-  function intro() { stopPresent(); present(introLines(), { voice: true }); }
+  function intro() { stopPresent(); const L = introLines(); preloadVoice(L[0].text); present(L, { voice: true }); }
   document.querySelectorAll('[data-minty-intro]').forEach(b => b.addEventListener('click', () => (presenting ? stopPresent() : intro())));
 
   S.minty = { say, ask, present, stopPresent, openPanel, intro, react: k => minty.react(k) };

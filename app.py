@@ -809,7 +809,7 @@ def no_cache(resp):
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
        "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com; "
-       "worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+       "media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 
 
 @app.errorhandler(404)
@@ -820,8 +820,8 @@ def not_found(err):
 
 
 # The upgrade's features live in their own files; each gets this module to reach the database and accounts.
-import assistant, garden, helpdesk, accounts, practical, explore, minty, oman  # noqa: E402,E401
-for _mod in (assistant, garden, helpdesk, accounts, practical, explore, minty, oman):
+import assistant, garden, helpdesk, accounts, practical, explore, minty, oman, tts  # noqa: E402,E401
+for _mod in (assistant, garden, helpdesk, accounts, practical, explore, minty, oman, tts):
     app.register_blueprint(_mod.make_api(sys.modules[__name__]))
 
 
