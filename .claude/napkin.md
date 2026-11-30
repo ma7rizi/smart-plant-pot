@@ -25,9 +25,11 @@
    Do instead: write test scripts with the Write tool and edit JS with the Edit tool, not shell heredocs.
 2. **[2026-11-30] `origin` is reset to the team repo (ma7rizi), where pushes are refused**
    Do instead: push with `git -c push.negotiate=true push mine New-update` (`mine` = saeedsami559-prog/smart-plant-pot-sprout); check with `git ls-remote mine refs/heads/New-update`.
-3. **[2026-11-30] Port 5000 may already be in use locally**
-   Do instead: start test servers with `PORT=505x SPROUT_DB=<scratch db> python app.py`; stop them with `pkill -f "python app.py"`.
-4. **[2026-11-30] Free PythonAnywhere: uploads hit 429 and the reload can hang**
+3. **[2026-11-30] Port 5000 may be busy; Chrome refuses ports 5060/5061 (ERR_UNSAFE_PORT)**
+   Do instead: start test servers on 5055-5059 or 5062 with `PORT=… SPROUT_DB=<scratch db> python app.py`; stop with `pkill -f "python app.py"`.
+4. **[2026-11-30] axe-core cannot be injected under the site's CSP**
+   Do instead: install `axe-core` in the scratchpad and run Playwright with `bypassCSP: true`; fix every serious/critical issue on Arabic+dark and English+light.
+5. **[2026-11-30] Free PythonAnywhere: uploads hit 429 and the reload can hang**
    Do instead: upload only changed files with the Files API uploader (retries on 429), then call the webapp reload endpoint; check the live file afterwards.
 
 ## Domain Behavior Guardrails
@@ -39,7 +41,9 @@
    Do instead: secrets live in the WSGI file / environment; grep the diff for keys before committing.
 4. **[2026-11-30] Minty AI replies are structured {answer, mood, point_to, follow_up}**
    Do instead: validate on the server (`minty.parse_reply`); point_to only to ids the page offered; quiz page gives hints, never answers.
-5. **[2026-11-30] Visitors (no account) use Explore, lab, quiz, defense and Minty**
+5. **[2026-11-30] Local mode runs the simulator (drawer open, readings flowing)**
+   Do instead: close `body.sim-open` in tests that measure layout, and remember the live site is REAL_POT (no simulator, pot attempts logged for the setup diagnosis).
+6. **[2026-11-30] Visitors (no account) use Explore, lab, quiz, defense and Minty**
    Do instead: keep these endpoints open but rate-limited per visitor; never send the owner's plant data to a visitor's AI question.
 
 ## User Directives

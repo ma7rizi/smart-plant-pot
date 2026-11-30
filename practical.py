@@ -227,6 +227,21 @@ def make_api(core):
                        device_id=live["device_id"], key_required=bool(core.API_KEY), server_url=url,
                        simulator=core.SIM is not None)
 
+    @bp.get("/api/setup/attempts")
+    @core.login_required
+    def setup_attempts():
+        """What reached the server from the pot, newest first, and a plain diagnosis."""
+        with lock:
+            rows = [dict(r) for r in db.execute("SELECT at, status, reason, device_id, agent FROM pot_attempts ORDER BY id DESC LIMIT 12")]
+        last = rows[0] if rows else None
+        if not last:
+            diagnosis = "none"
+        elif last["status"] == 200:
+            diagnosis = "ok" if time.time() - last["at"] < core.OFFLINE_AFTER else "stopped"
+        else:
+            diagnosis = last["reason"].split(":")[0]
+        return jsonify(attempts=rows, diagnosis=diagnosis, now=time.time())
+
     @bp.get("/api/admin/backup")
     @core.admin_required
     def backup():

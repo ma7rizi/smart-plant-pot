@@ -303,3 +303,20 @@ def test_download_my_data(client):
     assert d["feedback"][0]["ref"] == "m1"
     client.post("/api/logout")
     assert client.get("/api/account/export").status_code == 401
+
+
+def test_pot_attempts_are_logged_for_the_setup_diagnosis(client, monkeypatch):
+    sprout.db.execute("DELETE FROM pot_attempts"); sprout.db.commit()
+    signup(client)
+    assert client.get("/api/setup/attempts").get_json()["diagnosis"] == "none"
+    monkeypatch.setattr(sprout, "API_KEY", "right-key")
+    client.post("/api/readings", json={"soil_moisture": 40}, headers={"X-Api-Key": "nope"})
+    d = client.get("/api/setup/attempts").get_json()
+    assert d["diagnosis"] == "wrong_key" and d["attempts"][0]["status"] == 401
+    assert "right-key" not in str(d) and "nope" not in str(d)          # the key is never stored or shown
+    client.post("/api/readings", json={"soil_moisture": 40}, headers={"X-Api-Key": "right-key"})
+    d = client.get("/api/setup/attempts").get_json()
+    assert d["diagnosis"] == "missing" and "temperature" in d["attempts"][0]["reason"]
+    client.post("/api/readings", json={"soil_moisture": 40, "temperature": 25, "humidity": 50, "light": 300},
+                headers={"X-Api-Key": "right-key"})
+    assert client.get("/api/setup/attempts").get_json()["diagnosis"] == "ok"

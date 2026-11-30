@@ -42,6 +42,8 @@ const withT = { badge: 'first_watering first_reading readings_1000 happy_7 perfe
 fam['mb.tab'] = 'ask missions news';
 fam['mb.chips'] = 'default landing dashboard history plant explore lab quiz glossary story oman defense help settings';
 fam['mb.n'] = 'summer winter spring';
+fam['diag'] = 'none noneT ok okT stopped stoppedT wrong_key wrong_keyT no_key no_keyT missing missingT bad_values bad_valuesT';
+fam['diag.r'] = 'ok no_key wrong_key missing bad_values';
 const R = n => Array.from({ length: n }, (_, i) => i + 1);
 R(10).forEach(i => ['q', 'a', 'why'].forEach(f => used.add(`quiz.${i}.${f}`)));
 R(9).forEach(i => ['t', 'd'].forEach(f => used.add(`story.${i}.${f}`)));

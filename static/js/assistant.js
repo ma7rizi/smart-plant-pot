@@ -19,7 +19,7 @@
       <button type="button" class="icon-btn small" id="chatClear" data-i18n-attr="aria-label:chat.clear;title:chat.clear">${icon('trash')}</button>
       <button type="button" class="icon-btn small chat-close" id="chatClose" data-i18n-attr="aria-label:common.close">✕</button>
     </div>
-    <ol class="chat-log" id="chatLog" role="log" aria-live="polite"></ol>
+    <div role="log" aria-live="polite" class="chat-log-wrap"><ol class="chat-log" id="chatLog"></ol></div>
     <div class="chips" id="chatChips"></div>
     <form class="chat-form" id="chatForm">
       <button type="button" class="icon-btn mic" id="chatMic" hidden data-i18n-attr="aria-label:chat.mic;title:chat.mic">${icon('mic')}</button>

@@ -380,6 +380,7 @@
     if (!running) drawStatic();
   });
   document.addEventListener('sprout:xp', () => updateTarget(true));
+  document.addEventListener('sprout:quest-preview', () => updateTarget(true));
   const BUSY = 'a, button, input, textarea, select, label, summary, canvas:not(.ambient), svg, img, video, [contenteditable], .mb, .mb-panel, .modal, .chat-panel, .card, .qx-hud';
   // Hover a vine: a small card says what it is, your level and how many points to the next one.
   const tip = document.createElement('div');

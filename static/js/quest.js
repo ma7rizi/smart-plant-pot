@@ -4,7 +4,7 @@
 // Points are kept on this device only (they are just for fun); the plant's state always comes from
 // the fixed rules on the server, never from here.
 (function () {
-  const { $, $$, esc, post, icon, toast, num } = UI;
+  const { $, $$, esc, api, post, icon, toast, num } = UI;
   const { t } = I18N;
   const S = window.Sprout;
   if (!window.Mascot) return;
@@ -23,12 +23,26 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Q)); } catch (err) { } };
 
   const LEVELS = [[0, 'seed', '🌰'], [40, 'sprout', '🌱'], [120, 'leaf', '🌿'], [250, 'bloom', '🌸'], [420, 'tree', '🌳']];
-  function level(xp = Q.xp) {
+  // The admin sees a chosen level (the Mighty tree by default) to preview the final look. Display only:
+  // the real points are not changed, and nobody else is affected.
+  const PKEY = 'sprout-admin-preview';
+  function previewLevel() {
+    if (!S.isAdmin) return null;
+    let v = '4';
+    try { v = localStorage.getItem(PKEY) || '4'; } catch (err) { }
+    return v === 'real' ? null : Math.max(0, Math.min(4, +v));
+  }
+  function shownXP() {
+    const p = previewLevel();
+    if (p === null) return Q.xp;
+    return p === 4 ? Math.max(Q.xp, 500) : LEVELS[p][0] + Math.round((LEVELS[p + 1][0] - LEVELS[p][0]) * .6);
+  }
+  function level(xp = shownXP()) {
     let i = 0;
     LEVELS.forEach((l, j) => { if (xp >= l[0]) i = j; });
     return { i, key: LEVELS[i][1], emoji: LEVELS[i][2], from: LEVELS[i][0], to: LEVELS[i + 1] ? LEVELS[i + 1][0] : null };
   }
-  const levelPct = L => L.to ? Math.round(100 * (Q.xp - L.from) / (L.to - L.from)) : 100;
+  const levelPct = L => L.to ? Math.round(100 * (shownXP() - L.from) / (L.to - L.from)) : 100;
 
   function award(n, from) {
     const before = level().i;
@@ -56,9 +70,9 @@
   // The XP chip in the corner of the play pages.
   function paintHud(bump) {
     const hud = $('#qxHud'), L = level();
-    hud.innerHTML = `<span class="qx-hud-emoji">${L.emoji}</span><span class="qx-hud-text"><b>${esc(t('qx.lvl.' + L.key))}</b><small>${num(Q.xp)} XP</small></span>
+    hud.innerHTML = `<span class="qx-hud-emoji">${L.emoji}</span><span class="qx-hud-text"><b>${esc(t('qx.lvl.' + L.key))}</b><small>${num(shownXP())} XP</small></span>
       <span class="qx-hud-bar"><i style="width:${levelPct(L)}%"></i></span>`;
-    hud.setAttribute('aria-label', t('qx.hudLabel', { l: t('qx.lvl.' + L.key), xp: Q.xp }));
+    hud.setAttribute('aria-label', t('qx.hudLabel', { l: t('qx.lvl.' + L.key), xp: shownXP() }));
     if (bump) { hud.classList.remove('bump'); void hud.offsetWidth; hud.classList.add('bump'); }
   }
 
@@ -100,7 +114,7 @@
     const L = level(), done = MISSIONS.filter(isDone).length;
     box.innerHTML = `<span class="qx-lvl-chip">${L.emoji} ${esc(t('qx.lvl.' + L.key))}</span>
       <div class="qx-xpbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${levelPct(L)}" aria-label="XP"><i style="width:${levelPct(L)}%"></i></div>
-      <small>${esc(L.to ? t('qx.toNext', { xp: num(Q.xp), to: num(L.to) }) : t('qx.maxLevel', { xp: num(Q.xp) }))} · ${esc(t('qx.missionsDone', { n: done, total: MISSIONS.length }))}</small>`;
+      <small>${esc(L.to ? t('qx.toNext', { xp: num(shownXP()), to: num(L.to) }) : t('qx.maxLevel', { xp: num(shownXP()) }))} · ${esc(t('qx.missionsDone', { n: done, total: MISSIONS.length }))}</small>`;
   }
   function paintHub() {
     if (!heroMinty) {
@@ -126,7 +140,17 @@
       (S.user ? tools.map(([k, ic, href]) => `<a class="qx-tool" href="${href}">${icon(ic)}<span><b>${esc(t('exc.' + k))}</b><small>${esc(t('exc.' + k + 'T'))}</small></span></a>`).join('') : '') +
       `<button type="button" class="qx-tool" data-share-site>${icon('share')}<span><b>${esc(t('share.btn'))}</b><small>${esc(t('share.cardT'))}</small></span></button></div>`;
     $('#qxNote').textContent = S.user ? t('qx.savedHere') : t('qx.visitorNote');
+    paintHonour($('#qxHonour'), 5);
   }
+  async function paintHonour(box, n) {
+    if (!box) return;
+    let d;
+    try { d = await api('/api/honour'); } catch (err) { return; }
+    const medal = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+    box.innerHTML = d.top.length ? d.top.slice(0, n).map((r, i) => `<li style="--d:${i * 60}ms"><span class="hb-medal">${medal(i)}</span><bdi>${esc(r.nickname)}</bdi><b>${r.score}/10</b></li>`).join('')
+      : `<li class="empty caption">${esc(t('hb.empty'))}</li>`;
+  }
+  window.Honour = { paint: paintHonour };
   function tapMinty() {
     if (!heroMinty) return;
     heroMinty.react(TAPS[tapN++ % TAPS.length]);
@@ -238,6 +262,9 @@
         <div><b>+${num(G.xp + bonus)}</b><small>XP</small></div>
       </div>
       ${best > prevBest && prevBest > 0 ? `<p class="qs-record">🎉 ${esc(t('qs.newRecord'))}</p>` : `<p class="caption">${esc(t('quiz.best', { b: best }))}</p>`}
+      ${G.score >= 1 ? `<form class="qs-honour" id="qsHonour"><label for="qsNick">🏅 ${esc(t('hb.join'))}</label>
+        <div><input id="qsNick" maxlength="16" autocomplete="nickname" placeholder="${esc(t('hb.ph'))}" value="${esc(savedNick())}">
+        <button type="submit" class="btn small primary">${esc(t('hb.add'))}</button></div><small>${esc(t('hb.note'))}</small></form>` : ''}
       <div class="row-btns qs-end-btns">
         <button type="button" class="btn primary" id="quizAgain">🔁 ${esc(t('quiz.again'))}</button>
         <button type="button" class="btn" id="quizShare">${icon('share')} ${esc(t('qs.share'))}</button>
@@ -250,6 +277,18 @@
     if (bonus) setTimeout(() => award(bonus, $('.qs-end-stats')), 900);
     if (pendingLevel) { pendingLevel = null; setTimeout(() => { if (shownLevel < level().i) levelUp(level()); }, 1800); }
   }
+  const savedNick = () => { try { return localStorage.getItem('sprout-nick') || ''; } catch (err) { return ''; } };
+  document.addEventListener('submit', async e => {
+    if (e.target.id !== 'qsHonour') return;
+    e.preventDefault();
+    const nick = $('#qsNick').value.trim();
+    try {
+      await post('/api/honour', { nickname: nick, score: G.score });
+      try { localStorage.setItem('sprout-nick', nick); } catch (err) { }
+      e.target.innerHTML = `<p class="qs-record">✅ ${esc(t('hb.added', { n: nick }))}</p>`;
+      UI.confetti();
+    } catch (err) { toast(err.message, '', 'warn'); }
+  });
   async function shareResult() {
     const text = t('qs.shareText', { s: G.score, n: 10 }), url = location.origin + '/';
     if (navigator.share) { try { await navigator.share({ title: 'Smart Plant Pot · Sprout', text, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
@@ -550,8 +589,24 @@
   // For Minty's panel: the missions with their progress, and the level.
   window.Quest = {
     missions: () => MISSIONS.map(m => { const [a, b] = m.p(); return { k: m.k, emoji: m.emoji, href: m.href, a: Math.min(a, b), b, done: a >= b }; }),
-    level: () => ({ ...level(), xp: Q.xp, pct: levelPct(level()) }),
+    level: () => ({ ...level(), xp: shownXP(), pct: levelPct(level()), preview: previewLevel() }),
   };
+
+  // ---- admin: preview any level of the vines ----------------------------------------------------
+  function paintPreview() {
+    const box = $('#adminPreview'); if (!box) return;
+    box.hidden = !S.isAdmin;
+    if (!S.isAdmin) return;
+    const cur = previewLevel(), opts = ['real', 0, 1, 2, 3, 4];
+    box.querySelector('.seg').innerHTML = opts.map(o => `<button type="button" data-p="${o}" class="${(o === 'real' ? cur === null : cur === o) ? 'on' : ''}">${o === 'real' ? esc(t('adm.pvReal')) : LEVELS[o][2] + ' ' + esc(t('qx.lvl.' + LEVELS[o][1]))}</button>`).join('');
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#adminPreview [data-p]'); if (!b) return;
+    try { localStorage.setItem(PKEY, b.dataset.p); } catch (err) { }
+    paintPreview(); paintHud(true); paintLevel();
+    document.dispatchEvent(new CustomEvent('sprout:quest-preview'));
+    toast(t('adm.pvSaved'), '', 'good', 'leaf');
+  });
 
   // ---- wiring ---------------------------------------------------------------------------
   document.addEventListener('sprout:page', e => {
@@ -568,7 +623,9 @@
   on('story', paintStory);
   on('oman', paintOman);
   on('defense', paintDefense);
+  on('admin', paintPreview);
   document.addEventListener('sprout:user', () => {
+    paintPreview(); document.dispatchEvent(new CustomEvent('sprout:quest-preview'));
     const a = S.user && S.user.minty_acc;
     [heroMinty, labMinty].forEach(m => { if (m && a) m.setAcc(a); });
     if (document.body.dataset.page === 'explore') paintHub();

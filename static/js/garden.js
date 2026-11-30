@@ -145,7 +145,36 @@
       <p dir="auto"></p>${e.mine || S.isAdmin ? `<button type="button" class="icon-btn tiny del" aria-label="${esc(t('diary.delete'))}" title="${esc(t('diary.delete'))}">${icon('trash')}</button>` : ''}</li>`).join('')
       : `<li class="empty caption">${esc(t('diary.empty'))}</li>`;
     d.entries.forEach(e => { const p = $(`#timeline li[data-id="${e.id}"] p`); if (p) p.textContent = e.note || ''; });
+    filmFrames = d.entries.filter(e => e.has_photo).map(e => ({ src: `/api/diary/${e.id}/photo`, date: fmtDate(e.created_at) })).reverse();   // oldest first
+    $('#growFilm').hidden = filmFrames.length < 2;
   }
+
+  // ---- the growth film: the diary photos, oldest to newest, one after another ------------------
+  let filmFrames = [], filmTimer = null;
+  function playFilm() {
+    const box = document.createElement('div');
+    box.className = 'film'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', t('film.btn'));
+    box.innerHTML = `<div class="film-stage"><img alt=""><img alt=""><span class="film-date"></span><span class="film-bar"><i></i></span></div>
+      <button type="button" class="btn small film-close">✕ ${esc(t('common.close'))}</button>`;
+    document.body.appendChild(box);
+    const imgs = box.querySelectorAll('img'), date = box.querySelector('.film-date'), bar = box.querySelector('.film-bar i');
+    let i = 0, front = 0;
+    const show = () => {
+      const f = filmFrames[i];
+      front = 1 - front;
+      imgs[front].src = f.src; imgs[front].classList.add('on'); imgs[1 - front].classList.remove('on');
+      date.textContent = f.date + ' · ' + t('film.day', { n: i + 1, total: filmFrames.length });
+      bar.style.width = ((i + 1) / filmFrames.length * 100) + '%';
+      i = (i + 1) % filmFrames.length;
+    };
+    const close = () => { clearInterval(filmTimer); box.remove(); document.removeEventListener('keydown', onKey); $('#growFilm').focus(); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    box.querySelector('.film-close').addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    show(); filmTimer = setInterval(show, 1700);
+    box.querySelector('.film-close').focus();
+  }
+  $('#growFilm').addEventListener('click', playFilm);
   $('#timeline').addEventListener('click', async e => {
     const b = e.target.closest('.del'); if (!b || !confirm(t('diary.deleteSure'))) return;
     try { await post(`/api/diary/${b.closest('li').dataset.id}/delete`); loadDiary(); } catch (err) { toast(err.message, '', 'bad'); }

@@ -81,8 +81,30 @@
 
   // ---- big screen ---------------------------------------------------------------
   let tvScene = null, tvMascot = null, tvClock = null;
+  // Exhibition: a QR code to play on your phone, today's honour board and Minty's lines on the big screen.
+  let tvExpo = null, tvSayN = 0;
+  function tvQr() {
+    if (typeof qrcode !== 'function') return;
+    const qr = qrcode(0, 'M'); qr.addData(location.origin + '/#quiz'); qr.make();
+    const n = qr.getModuleCount(), c = $('#tvQr'), ctx = c.getContext('2d'), cell = Math.floor(150 / (n + 4)), off = (150 - cell * n) / 2;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 150, 150); ctx.fillStyle = '#0f3d27';
+    for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (qr.isDark(r, q)) ctx.fillRect(off + q * cell, off + r * cell, cell, cell);
+  }
+  async function tvTick() {
+    if (window.Honour) Honour.paint($('#tvHonour'), 5);
+    let line = null;
+    if (tvSayN++ % 2) {
+      try { const d = await api('/api/honour'); const l = d.latest[0]; if (l && d.now - l.created_at < 600) line = t('tv.latest', { n: l.nickname, s: l.score }); } catch (err) { }
+    }
+    const facts = t('mb.facts').split('|');
+    const say = $('#tvSay');
+    say.textContent = '🌱 ' + (line || facts[Math.floor(Math.random() * facts.length)]);
+    say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop');
+    if (tvMascot) tvMascot.react(line ? 'dance' : 'hello');
+  }
   function tvOn() {
     document.body.classList.add('tv-mode');
+    tvQr(); clearInterval(tvExpo); tvTick(); tvExpo = setInterval(tvTick, 12000);
     if (!tvScene) tvScene = PlantScene.createScene($('#tvScene'), { mood: 'neutral', color: '#fbbf24', vitality: 0.7 });
     if (!tvMascot) tvMascot = Mascot.create($('#tvMascot'), { mood: 'neutral', acc: S.user && S.user.minty_acc });
     if (S.live) tvRender(S.live);
@@ -107,6 +129,11 @@
     if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => { });
   });
 
+  $('#hbClear').addEventListener('click', async () => {
+    if (!confirm(t('hb.clearSure'))) return;
+    try { await post('/api/admin/honour/clear', {}); toast(t('hb.cleared'), '', 'good'); } catch (err) { toast(err.message, '', 'warn'); }
+  });
+
   // ---- share the website: the phone's share sheet, or copy the link ---------------------
   document.addEventListener('click', async e => {
     if (!e.target.closest('[data-share-site]')) return;
@@ -121,7 +148,7 @@
 
   // ---- wiring ------------------------------------------------------------------
   document.addEventListener('sprout:page', e => {
-    if (e.detail.page !== 'tv') { document.body.classList.remove('tv-mode'); clearInterval(tvClock); }
+    if (e.detail.page !== 'tv') { document.body.classList.remove('tv-mode'); clearInterval(tvClock); clearInterval(tvExpo); }
     // On a phone the tab bar scrolls sideways: keep the open tab in view.
     const tab = document.querySelector('#tabs a.on');
     const bar = tab && tab.parentElement;

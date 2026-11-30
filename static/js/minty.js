@@ -235,6 +235,7 @@
   panel.innerHTML = `
     <div class="mb-head"><div class="mb-head-minty" id="mbHeadMinty"></div>
       <div class="mb-title"><b>${esc(t('mb.name'))}</b><small id="mbSub"></small></div>
+      <button type="button" class="icon-btn small" id="mbVoice" aria-pressed="false">🔈</button>
       <button type="button" class="icon-btn small" id="mbSize"></button>
       <button type="button" class="icon-btn small" id="mbFree" aria-pressed="true">✈️</button>
       <button type="button" class="icon-btn small" id="mbHide">🙈</button>
@@ -242,9 +243,9 @@
     <div class="seg mb-tabs" role="tablist">
       <button type="button" role="tab" data-tab="ask"></button><button type="button" role="tab" data-tab="missions"></button><button type="button" role="tab" data-tab="news"></button></div>
     <div class="mb-tab" data-tab="ask">
-      <ol class="mb-log" id="mbLog" role="log" aria-live="polite"></ol>
+      <div role="log" aria-live="polite" class="mb-log-wrap"><ol class="mb-log" id="mbLog"></ol></div>
       <div class="chips mb-chips" id="mbChips"></div>
-      <form class="chat-form mb-form" id="mbForm"><textarea id="mbIn" rows="1" maxlength="500"></textarea>
+      <form class="chat-form mb-form" id="mbForm"><button type="button" class="icon-btn mic" id="mbMic" hidden>${icon('mic')}</button><textarea id="mbIn" rows="1" maxlength="500"></textarea>
         <button type="submit" class="icon-btn send" id="mbSend">${icon('send')}</button></form>
       <p class="caption mb-foot" id="mbFoot"></p>
     </div>
@@ -262,7 +263,10 @@
     const b = (id, label) => { const el = panel.querySelector(id); el.setAttribute('aria-label', label); el.title = label; };
     b('#mbSize', t(P.size === 'small' ? 'mb.bigger' : 'mb.smaller')); panel.querySelector('#mbSize').textContent = P.size === 'small' ? '🔍' : '🔎';
     b('#mbFree', t('mb.free')); panel.querySelector('#mbFree').setAttribute('aria-pressed', P.free); panel.querySelector('#mbFree').classList.toggle('on', P.free);
-    b('#mbHide', t('mb.hide')); b('#mbClose', t('common.close'));
+    b('#mbHide', t('mb.hide')); b('#mbClose', t('common.close')); b('#mbMic', t('chat.mic'));
+    b('#mbVoice', t(voiceOn ? 'mb.voiceOff' : 'mb.voiceOn')); panel.querySelector('#mbVoice').textContent = voiceOn ? '🔊' : '🔈';
+    panel.querySelector('#mbVoice').setAttribute('aria-pressed', voiceOn); panel.querySelector('#mbVoice').classList.toggle('on', voiceOn);
+    panel.querySelector('#mbVoice').hidden = !canSpeak;
     panel.querySelectorAll('.mb-tabs [data-tab]').forEach(x => { x.textContent = t('mb.tab.' + x.dataset.tab); x.classList.toggle('on', x.dataset.tab === tab); x.setAttribute('aria-selected', x.dataset.tab === tab); });
     panel.querySelectorAll('.mb-tab').forEach(x => { x.hidden = x.dataset.tab !== tab; });
     input.placeholder = t('mb.ph'); input.setAttribute('aria-label', t('mb.ph'));
@@ -299,6 +303,47 @@
   panel.querySelector('#mbFree').addEventListener('click', () => { P.free = !P.free; if (!P.free) P.pos = null; save(); paintSettings(); paintPanel(); });
   panel.querySelector('#mbHide').addEventListener('click', () => { P.hidden = true; save(); closePanel(); paintSettings(); toast(t('mb.hidden'), '', 'info', 'leaf'); });
   showBtn.addEventListener('click', () => { P.hidden = false; save(); paintSettings(); minty.react('hello'); say(pick('mb.back'), 2600); });
+
+  // ---- Minty's voice: ask by speaking, and hear the answers (the browser's own speech, where it has it) ----
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const canSpeak = 'speechSynthesis' in window;
+  let voiceOn = false, rec = null;
+  try { voiceOn = localStorage.getItem('sprout-minty-voice') === '1'; } catch (err) { }
+  const speechLang = l => (l || I18N.lang()) === 'ar' ? 'ar-OM' : 'en-US';
+  function speak(text, l) {
+    if (!canSpeak) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, ''));
+    u.lang = speechLang(l);
+    const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(u.lang.slice(0, 2)));
+    if (v) u.voice = v;
+    u.onstart = () => root.classList.add('talking');
+    u.onend = u.onerror = () => root.classList.remove('talking');
+    speechSynthesis.speak(u);
+  }
+  panel.querySelector('#mbVoice').addEventListener('click', () => {
+    voiceOn = !voiceOn;
+    try { localStorage.setItem('sprout-minty-voice', voiceOn ? '1' : '0'); } catch (err) { }
+    if (!voiceOn && canSpeak) speechSynthesis.cancel();
+    paintPanel();
+  });
+  if (Rec) {
+    const mic = panel.querySelector('#mbMic');
+    mic.hidden = false;
+    mic.addEventListener('click', () => {
+      if (rec) { rec.stop(); return; }
+      rec = new Rec();
+      rec.lang = speechLang(); rec.interimResults = true;
+      mic.classList.add('on'); root.classList.add('listen'); minty.react('wow');
+      rec.onresult = e => {
+        input.value = [...e.results].map(r => r[0].transcript).join(' ');
+        if (e.results[e.results.length - 1].isFinal) ask(input.value);
+      };
+      rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') toast(t('chat.micError'), '', 'warn'); };
+      rec.onend = () => { mic.classList.remove('on'); root.classList.remove('listen'); rec = null; };
+      try { rec.start(); } catch (err) { rec = null; mic.classList.remove('on'); }
+    });
+  }
 
   // chat history for this visit only (the AI keeps nothing)
   const HKEY = 'sprout-minty-chat';
@@ -385,6 +430,7 @@
       setMood(m, 7000); if (act) minty.react(act);
       headMinty.setMood(m); if (act) headMinty.react(act);
       feel(d.mood);
+      if (voiceOn) speak(d.answer, d.lang);
       await typeLine(d.answer, { mode: d.mode });
       if (d.point_to) pointAt(d.point_to);
       if (d.follow_up) offer(d.follow_up);

@@ -61,3 +61,15 @@ def test_minty_accessory_needs_badges(client):
     d = client.post("/api/account", json={"minty_acc": "cap"}).get_json()
     assert d["user"]["minty_acc"] == "cap"
     assert client.post("/api/account", json={"minty_acc": "none"}).get_json()["user"]["minty_acc"] == "none"
+
+
+def test_honour_board(client):
+    assert client.get("/api/honour").get_json()["top"] == []
+    assert client.post("/api/honour", json={"nickname": "نعناع الذهبي", "score": 9}).status_code == 200
+    assert client.post("/api/honour", json={"nickname": "Leaf_7", "score": 10}).status_code == 200
+    assert client.post("/api/honour", json={"nickname": "<b>x</b>", "score": 5}).status_code == 400
+    assert client.post("/api/honour", json={"nickname": "www.spam", "score": 5}).status_code == 400
+    assert client.post("/api/honour", json={"nickname": "Ok name", "score": 11}).status_code == 400
+    top = client.get("/api/honour").get_json()["top"]
+    assert [t["nickname"] for t in top] == ["Leaf_7", "نعناع الذهبي"]
+    assert client.post("/api/admin/honour/clear").status_code in (401, 403)
