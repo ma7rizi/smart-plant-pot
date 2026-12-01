@@ -486,13 +486,14 @@
   // ---- Minty's voice: ask by speaking, and hear the answers (the browser's own speech, where it has it) ----
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let rec = null;
-  panel.querySelector('#mbVoice').addEventListener('click', () => {
-    voiceOn = !voiceOn;
+  function setVoice(on, hello) {
+    voiceOn = on;
     try { localStorage.setItem('sprout-minty-voice', voiceOn ? '1' : '0'); } catch (err) { }
     if (!voiceOn) shutUp();
     paintPanel();
-    if (voiceOn) say(t('mb.voiceHi'), 0, { voice: true });
-  });
+    if (voiceOn && hello) say(t('mb.voiceHi'), 0, { voice: true });
+  }
+  panel.querySelector('#mbVoice').addEventListener('click', () => setVoice(!voiceOn, true));
   if (Rec) {
     const mic = panel.querySelector('#mbMic');
     mic.hidden = false;
@@ -553,6 +554,77 @@
     return speakSync(text, lang, share => { p.textContent = upto(text, share); log.scrollTop = log.scrollHeight; })
       .then(ok => { panel.classList.remove('talking'); chatSpeaking = false; if (ok) { p.textContent = text; return null; } const shown = p.textContent === '…' ? 0 : p.textContent.length; return typeOut(shown); });
   }
+  // ---- Minty does what you ask: an action the server allowed for your account ----------------------
+  // It goes through the same endpoints as the page's own buttons, with your session, so the server checks
+  // your rights again. A note in the chat says what changed, with an Undo button where it can be undone.
+  const setTheme = th => { UI.applyTheme(th); UI.saveLocal({ theme: th }); return S.user ? post('/api/account', { theme: th }) : null; };
+  const setLang = l => { I18N.set(l); UI.saveLocal({ lang: l }); return S.user ? post('/api/account', { lang: l }) : null; };
+  async function setPrefs(change) {
+    const prefs = JSON.parse(JSON.stringify((S.user && S.user.prefs) || {}));
+    prefs.alerts = prefs.alerts || {}; prefs.quiet = prefs.quiet || {}; prefs.morning = prefs.morning || {};
+    change(prefs);
+    const d = await post('/api/account', { prefs });
+    S.user = d.user;
+    document.dispatchEvent(new CustomEvent('sprout:user', { detail: d.user }));
+  }
+  const copy = x => JSON.parse(JSON.stringify(x || {}));
+  async function doAction(a) {
+    let undo = null, note = '';
+    const prefs = copy(S.user && S.user.prefs);
+    try {
+      switch (a.type) {
+        case 'go': note = t('act.go', { p: t('title.' + a.page) }); setTimeout(() => { location.hash = a.page; }, 400); break;
+        case 'lang': { const old = I18N.lang(); await setLang(a.lang); undo = () => setLang(old); note = t('act.lang'); break; }
+        case 'theme': { const old = document.documentElement.dataset.themeChoice || 'auto'; await setTheme(a.theme); undo = () => setTheme(old); note = t('theme.' + a.theme); break; }
+        case 'voice': setVoice(a.on); undo = () => setVoice(!a.on); note = t(a.on ? 'act.voiceOn' : 'act.voiceOff'); break;
+        case 'tour': note = t('act.tour'); setTimeout(() => { closePanel(); if (S.startTour) S.startTour(); }, 900); break;
+        case 'plant_type': {
+          const old = S.live && S.live.profile && S.live.profile.id;
+          await post('/api/profile', { id: a.id });
+          if (old && old !== a.id) undo = () => post('/api/profile', { id: old });
+          note = t('lib.switched', { n: t('plantName.' + a.id) }); break;
+        }
+        case 'plant_name': {
+          const old = (S.live && S.live.plant_name) || '';
+          await post('/api/plant', { name: a.name });
+          undo = () => post('/api/plant', { name: old });
+          note = t('act.name', { n: a.name }); break;
+        }
+        case 'morning':
+          await setPrefs(p => { p.morning = { on: a.on, time: a.time || p.morning.time || '08:00' }; if (a.on) p.alerts.morning = true; });
+          undo = () => setPrefs(p => { p.morning = prefs.morning; p.alerts.morning = (prefs.alerts || {}).morning; });
+          note = a.on ? t('act.morning', { t: a.time }) : t('act.morningOff'); break;
+        case 'quiet':
+          await setPrefs(p => { p.quiet = { on: a.on, from: a.from || p.quiet.from || '22:00', to: a.to || p.quiet.to || '07:00' }; });
+          undo = () => setPrefs(p => { p.quiet = prefs.quiet; });
+          note = a.on ? t('act.quiet', { f: a.from, t: a.to }) : t('act.quietOff'); break;
+        case 'alert':
+          await setPrefs(p => { p.alerts[a.key] = a.on; });
+          undo = () => setPrefs(p => { p.alerts[a.key] = !a.on; });
+          note = t(a.on ? 'act.alertOn' : 'act.alertOff', { k: t('act.al.' + a.key) }); break;
+        case 'watered': await post('/api/water/manual'); if (S.scene && S.scene.water) S.scene.water(); note = t('act.watered'); break;
+        case 'care': await post('/api/care/done', { task: a.task }); note = t('act.care', { k: t('care.' + a.task) }); break;
+        default: return;
+      }
+    } catch (err) {
+      line('assistant', t('act.failed', { e: err.message }), { cls: 'error' });
+      setMood('sad', 3000);
+      return;
+    }
+    const li = line('assistant', '✅ ' + note, { cls: 'act' });
+    if (undo) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip-btn act-undo'; b.textContent = '↩ ' + t('act.undo');
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { await undo(); b.textContent = '✓ ' + t('act.undone'); }
+        catch (err) { b.disabled = false; toast(err.message, '', 'bad'); }
+      }, { once: false });
+      li.appendChild(b);
+    }
+    minty.react('dance');
+    document.dispatchEvent(new CustomEvent('sprout:minty-did', { detail: a }));
+  }
   // A mood-shaped burst around Minty: sparkles when excited, hearts when happy, a sweat drop when worried…
   const FX = { excited: ['✨', '🎉', '⭐'], happy: ['💚', '🌿'], worried: ['💦'], thinking: ['💭'], unsure: ['❓'] };
   function feel(mood) {
@@ -601,6 +673,7 @@
       headMinty.setMood(m); if (act) headMinty.react(act);
       feel(d.mood);
       await typeLine(d.answer, { mode: d.mode }, d.lang);
+      if (d.action) await doAction(d.action);
       if (d.point_to) pointAt(d.point_to);
       if (d.follow_up) offer(d.follow_up);
       document.dispatchEvent(new CustomEvent('sprout:minty-asked'));

@@ -68,7 +68,7 @@ def test_claude_structured_reply_and_plant_context(client, monkeypatch):
     d = client.post("/api/minty/ask", json=Q).get_json()
     assert d["answer"] == "All good!" and d["mood"] == "happy" and d["point_to"] is None
     fmt = sent["body"]["output_config"]["format"]
-    assert fmt["type"] == "json_schema" and fmt["schema"]["required"] == ["answer", "mood", "point_to", "follow_up"]
+    assert fmt["type"] == "json_schema" and fmt["schema"]["required"] == ["answer", "mood", "point_to", "follow_up", "action"]
     assert "tool_choice" not in sent["body"]
     assert '"PLANT": {' in sent["body"]["system"]   # the signed-in owner's plant, built on the server
 
@@ -78,3 +78,49 @@ def test_bad_ai_reply_falls_back(client, monkeypatch):
     monkeypatch.setattr(ai, "_post", lambda *a: {"candidates": [{"content": {"parts": [{"text": "not json"}]}}]})
     d = client.post("/api/minty/ask", json=Q).get_json()
     assert d["mode"] == "basic" and d["answer"]
+
+
+# ---- Minty does what the user asks, within the user's rights ----------------------------------------
+def ask_with_action(client, monkeypatch, action, question="Please do it"):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    sent = {}
+
+    def fake_post(url, headers, body, timeout):
+        sent["system"] = body["system_instruction"]["parts"][0]["text"]
+        text = json.dumps({"answer": "Done!", "mood": "happy", "point_to": "", "follow_up": "", "action": action})
+        return {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+    monkeypatch.setattr(ai, "_post", fake_post)
+    d = client.post("/api/minty/ask", json={**Q, "question": question}).get_json()
+    return d, sent["system"]
+
+
+def test_visitor_actions_are_limited_to_moving_around(client, monkeypatch):
+    d, system = ask_with_action(client, monkeypatch, {"type": "theme", "arg": "Dark"})
+    assert d["action"] == {"type": "theme", "theme": "dark"}
+    assert '"plant_type"' not in system and '"theme"' in system and '"SIGNED_IN": false' in system
+    # a visitor cannot change the pot, nor open a page that needs an account
+    assert ask_with_action(client, monkeypatch, {"type": "plant_type", "arg": "mint"})[0]["action"] is None
+    assert ask_with_action(client, monkeypatch, {"type": "go", "arg": "settings"})[0]["action"] is None
+    assert ask_with_action(client, monkeypatch, {"type": "go", "arg": "forest"})[0]["action"] == {"type": "go", "page": "forest"}
+
+
+def test_signed_in_owner_can_set_times_and_the_plant(client, monkeypatch):
+    signup(client)
+    d, system = ask_with_action(client, monkeypatch, {"type": "morning", "arg": "07:30"})
+    assert d["action"] == {"type": "morning", "on": True, "time": "07:30"} and '"plant_type"' in system
+    assert ask_with_action(client, monkeypatch, {"type": "quiet", "arg": "22:00 - 06:30"})[0]["action"] == {"type": "quiet", "on": True, "from": "22:00", "to": "06:30"}
+    assert ask_with_action(client, monkeypatch, {"type": "alert", "arg": "temp:off"})[0]["action"] == {"type": "alert", "key": "temp", "on": False}
+    assert ask_with_action(client, monkeypatch, {"type": "plant_type", "arg": "basil"})[0]["action"] == {"type": "plant_type", "id": "basil"}
+    assert ask_with_action(client, monkeypatch, {"type": "plant_name", "arg": "Nana"})[0]["action"] == {"type": "plant_name", "name": "Nana"}
+    # bad values and unknown actions are dropped
+    for bad in ({"type": "morning", "arg": "25:00"}, {"type": "alert", "arg": "door:on"}, {"type": "delete_account", "arg": ""},
+                {"type": "none", "arg": ""}, "go settings"):
+        assert ask_with_action(client, monkeypatch, bad)[0]["action"] is None
+
+
+def test_read_only_family_cannot_change_the_pot():
+    viewer = {"access": "viewer"}
+    assert minty.parse_action({"type": "plant_type", "arg": "mint"}, viewer) is None
+    assert minty.parse_action({"type": "plant_name", "arg": "Nana"}, viewer) is None
+    assert minty.parse_action({"type": "watered", "arg": ""}, viewer) == {"type": "watered"}
+    assert "plant_type" not in minty.can_doc(viewer)

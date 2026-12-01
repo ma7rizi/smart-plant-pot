@@ -86,6 +86,7 @@
     }
   });
   document.addEventListener('click', e => { if (e.target.closest('[data-judge-tour]')) go(0); });
+  S.startTour = () => go(0);
   addEventListener('keydown', e => { if (e.key === 'Escape' && get() != null && !document.querySelector('.modal:not([hidden])')) go(null); });
   I18N.onChange(paint);
   if (get() != null) { paint(); timers.push(setTimeout(() => go(get()), 600)); }   // a reload continues the tour

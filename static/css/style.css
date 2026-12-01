@@ -1589,3 +1589,6 @@ html.on-vine, html.on-vine body { cursor: pointer; }
   .season-cal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) { .season-cal { grid-template-columns: minmax(0, 1fr); } .water-bars div { grid-template-columns: 1fr auto; } .water-bars small { grid-column: 1 / -1; } }
+/* Minty did something you asked: a small note in the chat, with Undo */
+.mb-log .msg.act p { background: color-mix(in srgb, #34c77b 14%, var(--surface-2)); border: 1px solid color-mix(in srgb, #34c77b 40%, transparent); font-weight: 600; }
+.mb-log .msg.act .act-undo { margin-top: 6px; font-size: 12.5px; padding: 4px 10px; }
