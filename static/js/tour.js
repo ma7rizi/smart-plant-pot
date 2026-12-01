@@ -63,11 +63,13 @@
     const L = stops();
     if (i == null || i >= L.length) {
       set(null); paused = false; paint();
-      if (i != null && S.minty) S.minty.say(tl('jt.bye'), 0, { voice: true, lang: tourLang });
+      const home = () => { if (S.minty && S.minty.setGuided) S.minty.setGuided(false); };
+      if (i != null && S.minty) S.minty.say(tl('jt.bye'), 0, { voice: true, lang: tourLang }).then(() => setTimeout(home, 1200));   // goodbye, then home
+      else home();
       tourLang = null;
       return;
     }
-    if (i === 0) tourLang = I18N.lang();
+    if (i === 0) { tourLang = I18N.lang(); if (S.minty && S.minty.setGuided) S.minty.setGuided(true); }
     set(i); paused = false; paint();
     if (i === 0 && S.minty && S.minty.preload) stops().forEach(st => st.target.forEach((x, k) => S.minty.preload(tl(`jt.${st.id}.l${k + 1}`), tourLang)));
     const want = L[i].route, now = location.hash.slice(1).split('/')[0];

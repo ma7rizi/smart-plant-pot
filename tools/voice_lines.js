@@ -14,9 +14,12 @@ const keys = [];
 const all = I.keys ? I.keys('en') : Object.keys(I.dict ? I.dict('en') : {});
 const want = k => /^jt\.[a-z]+\.l\d$/.test(k) || /^mb\.intro\.\d$/.test(k) || /^ex\.a\./.test(k) || ['jt.bye', 'mb.voiceHi'].includes(k);
 for (const k of all) if (want(k)) keys.push(k);
+// recorded in this order, so if the quota runs out half way the judges' tour is complete first
+const rank = k => (/^jt\./.test(k) ? 0 : /^mb\.intro/.test(k) ? 2 : /^ex\./.test(k) ? 3 : 4);
 const out = [];
 for (const lang of ['ar', 'en']) {
   I.set(lang);
   for (const k of keys) { const text = plain(I.t(k)); if (text && text !== k) out.push({ key: k, lang, text }); }
 }
+out.sort((a, b) => rank(a.key) - rank(b.key) || (a.lang === 'ar' ? 0 : 1) - (b.lang === 'ar' ? 0 : 1));
 process.stdout.write(JSON.stringify(out, null, 1));

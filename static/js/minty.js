@@ -487,55 +487,146 @@
     const m = MARK[page()] || {};
     return Object.keys(m).filter(k => { const el = document.querySelector(m[k]); return el && el.offsetParent !== null; });
   }
-  function pointAt(id) {
+  function pointAt(id, quiet) {   // quiet: scroll to it only (the guide's spotlight shows it)
     const sel = (MARK[page()] || {})[id], el = sel && document.querySelector(sel);
     if (!el) return null;
     const r = el.getBoundingClientRect();
-    if (r.top < 70 || r.bottom > innerHeight - 20) el.scrollIntoView({ block: r.height > innerHeight * .6 ? 'start' : 'center', behavior: reduced() ? 'auto' : 'smooth' });
+    if (r.top < topLimit() || r.bottom > innerHeight - (innerWidth <= 600 ? 190 : 20)) el.scrollIntoView({ block: r.height > innerHeight * .6 ? 'start' : 'center', behavior: reduced() ? 'auto' : 'smooth' });
     $$('.mb-glow').forEach(n => n.classList.remove('mb-glow'));
+    if (quiet && !reduced()) return el;
     el.classList.add('mb-glow');
     setTimeout(() => el.classList.remove('mb-glow'), 4500);
     return el;
   }
 
-  // ---- Minty as a guide: while presenting, it flies next to what it explains, points at it with the hand
-  // on that side, and moves the other hand as it talks. It follows the element when the page scrolls, and
-  // flies back to its corner when the presentation ends. (With reduced motion it stays put and only the
-  // outline shows.)
-  let guideEl = null, guideRaf = 0;
-  function guideTo(el) {
-    if (!el || P.hidden || reduced()) return;
-    guideEl = el;
-    root.classList.add('guide');
-    positionGuide(true);
+  // ---- Minty as a guide ------------------------------------------------------------------------------
+  // While presenting, Minty goes next to what it explains: to a part close by it glides, otherwise it vanishes
+  // in a little puff of leaf mist and appears beside the next part. Once it has landed it raises the hand on
+  // that side to point, and only then speaks. It stays where it is between lines and between the tour's stops
+  // (no flying back and forth); it goes home to its corner, the same way, only when the presentation (or the
+  // whole tour) ends. A spotlight dims the page around the part being explained. With reduced motion there is
+  // no movement: the spotlight only.
+  let guideEl = null, guideRaf = 0, guided = false, moving = false;
+  const spot = document.createElement('div');
+  spot.className = 'mb-spot'; spot.hidden = true; spot.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(spot);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const topLimit = () => (document.body.classList.contains('touring') ? (innerWidth <= 600 ? 118 : 132) : 70);   // below the tour bar
+  function placeSpot() {
+    if (!guideEl || !guideEl.isConnected) { spot.hidden = true; return; }
+    const r = guideEl.getBoundingClientRect(), pad = 10;
+    Object.assign(spot.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+    spot.hidden = false;
   }
-  function positionGuide(fly) {
-    if (!guideEl || !guideEl.isConnected) return;
-    const r = guideEl.getBoundingClientRect(), { w, h } = dims(), gap = 12;
-    const top = Math.max(r.top, 70), bottom = Math.min(r.bottom, innerHeight - 10);
+  function spotFor(el) {   // the spotlight on this element (the green outline is not needed with it)
+    guideEl = el;
+    spot.classList.toggle('on', !!el);
+    placeSpot();
+  }
+  const narrow = () => innerWidth <= 600;
+  function guideSpot() {   // where Minty stands for guideEl, and which hand points
+    const r = guideEl.getBoundingClientRect(), { w, h } = dims(), gap = 14, lim = topLimit();
+    // On a phone there is no room beside the content: Minty stays in its corner and points up at the
+    // spotlit part (it never stands on the text).
+    if (narrow()) { const home = clampPos(innerWidth - w - 10, innerHeight - h - 14); return { x: home.x, y: home.y, dir: 'up' }; }
+    const top = Math.max(r.top, lim), bottom = Math.min(r.bottom, innerHeight - 10);
     const midY = (top + Math.min(bottom, top + 240)) / 2 - h / 2;
     let x, y, dir;
-    if (innerWidth - r.right >= w + gap * 2) { x = r.right + gap; y = midY; dir = 'left'; }       // room on the right: point left
-    else if (r.left >= w + gap * 2) { x = r.left - w - gap; y = midY; dir = 'right'; }            // room on the left: point right
-    else if (top - h - gap > 64) { x = r.left + r.width * .62 - w / 2; y = top - h - 2; dir = 'down'; }   // above it: point down
-    else { x = r.right - w - 8; y = top + 8; dir = 'left'; }                                      // tuck into its corner
+    if (innerWidth > 600 && innerWidth - r.right >= w + gap * 2) { x = r.right + gap; y = midY; dir = 'left'; }   // room on the right: point left
+    else if (innerWidth > 600 && r.left >= w + gap * 2) { x = r.left - w - gap; y = midY; dir = 'right'; }        // room on the left: point right
+    else if (top - h - gap > lim) { x = r.left + r.width * .62 - w / 2; y = top - h - 4; dir = 'down'; }          // above it: point down
+    else if (innerHeight - Math.min(r.bottom, innerHeight) > h + gap) { x = r.left + r.width * .62 - w / 2; y = r.bottom + gap; dir = 'up'; }   // below it: point up
+    else { x = r.right - w - 8; y = top + 8; dir = 'left'; }                                                        // tuck into its corner
     const p = clampPos(x, y);
-    if (fly) { root.classList.add('fly'); setTimeout(() => root.classList.remove('fly'), 700); }
+    return { x: p.x, y: Math.max(p.y, lim), dir };
+  }
+  function puff(x, y) {   // a little burst of leaf mist where Minty vanishes or appears
+    const box = document.createElement('div');
+    box.className = 'mb-puff'; box.style.left = x + 'px'; box.style.top = y + 'px';
+    let html = '<i class="mist"></i>';
+    for (let k = 0; k < 9; k++) {
+      const a = k / 9 * 6.283 + Math.random() * .5, d = 26 + Math.random() * 22;
+      html += `<b style="--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d * .8).toFixed(1)}px;--r:${Math.round(Math.random() * 360)}deg;--d:${(Math.random() * 90).toFixed(0)}ms"></b>`;
+    }
+    box.innerHTML = html;
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 900);
+  }
+  function setPos(x, y, dir) {
     root.classList.add('free');
-    root.style.left = p.x + 'px'; root.style.top = p.y + 'px';
-    root.dataset.point = dir;
-    sayBox.classList.toggle('left', p.x + w / 2 > innerWidth / 2);
-    root.classList.toggle('say-below', p.y < 190);
+    root.style.left = x + 'px'; root.style.top = y + 'px';
+    sayBox.classList.toggle('left', x + dims().w / 2 > innerWidth / 2);
+    root.classList.toggle('say-below', y < 190);
+    if (dir) root.dataset.point = dir;
   }
-  function endGuide() {
+  // Go next to el; resolves once Minty has landed (so the line starts after the movement, never during it).
+  async function guideTo(el) {
+    if (!el || P.hidden) return;
+    spotFor(el);
+    if (reduced()) return;
+    root.classList.add('guide');
+    const to = guideSpot(), from = root.getBoundingClientRect();
+    const dist = Math.hypot(to.x - from.left, to.y - from.top);
+    if (dist < 6 && root.dataset.point) { root.dataset.point = to.dir; return; }
+    moving = true;
+    sayBox.hidden = true; delete root.dataset.point;
+    const { w, h } = dims();
+    if (dist < 260 && root.classList.contains('free')) {   // close by: a short, smooth glide
+      root.classList.add('glide');
+      setPos(to.x, to.y);
+      await wait(520);
+      root.classList.remove('glide');
+    } else {   // further: vanish in a puff of leaf mist and appear beside the next part
+      root.classList.add('poof-out');
+      puff(from.left + w / 2, from.top + h * .55);
+      await wait(260);
+      root.classList.remove('poof-out'); root.classList.add('poof-hide');
+      setPos(to.x, to.y);
+      await wait(120);
+      puff(to.x + w / 2, to.y + h * .55);
+      root.classList.remove('poof-hide'); root.classList.add('poof-in');
+      await wait(380);
+      root.classList.remove('poof-in');
+    }
+    moving = false;
+    if (guideEl === el) setPos(to.x, to.y, to.dir);   // landed: raise the hand
+    await wait(180);
+  }
+  function positionGuide() {   // follow the element while the page scrolls (no animation)
+    if (!guideEl || moving) return;
+    placeSpot();
     if (!root.classList.contains('guide')) return;
-    guideEl = null;
-    root.classList.remove('guide', 'say-below'); delete root.dataset.point;
-    root.classList.add('fly'); setTimeout(() => root.classList.remove('fly'), 700);
-    place();
+    const to = guideSpot();
+    setPos(to.x, to.y, to.dir);
   }
-  addEventListener('scroll', () => { if (guideEl && !guideRaf) guideRaf = requestAnimationFrame(() => { guideRaf = 0; positionGuide(false); }); }, { passive: true });
-  addEventListener('resize', () => { if (guideEl) positionGuide(false); });
+  // Back to the corner (the same puff), when the presentation or the whole tour is over.
+  async function endGuide() {
+    spotFor(null); spot.hidden = true;
+    if (!root.classList.contains('guide')) return;
+    if (narrow() || reduced()) { delete root.dataset.point; root.classList.remove('guide', 'say-below'); place(); return; }   // already home
+    const { w, h } = dims(), from = root.getBoundingClientRect();
+    delete root.dataset.point; sayBox.hidden = true;
+    if (!reduced()) {
+      root.classList.add('poof-out'); puff(from.left + w / 2, from.top + h * .55);
+      await wait(260);
+      root.classList.remove('poof-out'); root.classList.add('poof-hide');
+    }
+    root.classList.remove('guide', 'say-below');
+    place();
+    if (!reduced()) {
+      await wait(120);
+      const r = root.getBoundingClientRect();
+      puff(r.left + w / 2, r.top + h * .55);
+      root.classList.remove('poof-hide'); root.classList.add('poof-in');
+      await wait(380);
+      root.classList.remove('poof-in');
+      minty.react('hello');   // a wave, back home
+    }
+  }
+  // The judges' tour keeps Minty out as a guide from the first stop to the last.
+  function setGuided(on) { guided = on; if (!on && !presenting) endGuide(); }
+  addEventListener('scroll', () => { if (guideEl && !guideRaf) guideRaf = requestAnimationFrame(() => { guideRaf = 0; positionGuide(); }); }, { passive: true });
+  addEventListener('resize', () => { if (guideEl) positionGuide(); });
   // Small facts from the page for context (never sensor readings: the server has those).
   // today's and tomorrow's weather in the visitor's city (Open-Meteo, fetched by the browser), for advice
   async function weatherNow() {
@@ -1061,6 +1152,7 @@
   document.addEventListener('sprout:page', e => {
     const p = e.detail.page;
     if (presenting) stopPresent();
+    if (guided) { spotFor(null); spot.hidden = true; }
     if (panelOpen()) paintPanel();
     $$('.mb-glow').forEach(n => n.classList.remove('mb-glow'));
     root.classList.toggle('tv-hide', p === 'tv');
@@ -1131,21 +1223,23 @@
     const next = () => {
       if (!presenting) return;
       if (i >= lines.length) { stopPresent(); if (o.onDone) o.onDone(); return; }
-      const l = lines[i++];
+      const l = lines[i++], n = i;
       if (voiceOn || o.voice) preloadVoice((lines[i] || {}).text, o.lang);   // the next line, while this one plays
-      const said = say(l.text, 60000, { voice: o.voice, lang: o.lang });
-      if (l.target) {
-        const el = pointAt(l.target);
-        if (el) setTimeout(() => { if (presenting) guideTo(el); }, reduced() ? 0 : 450);   // after the page has scrolled
-      }
-      minty.react(i === 1 ? 'hello' : i === lines.length ? 'dance' : 'wow');
-      // with the voice, the next line waits until this one has been said; otherwise there is time to read it
-      said.then(ok => { if (presenting) presTimer = setTimeout(next, ok === true ? 650 : Math.max(1300, l.text.length * 55)); });
+      (async () => {
+        const el = l.target ? pointAt(l.target, true) : null;   // scrolls it into view
+        if (el) { await wait(reduced() ? 0 : 420); if (!presenting) return; await guideTo(el); }   // move first...
+        if (!presenting) return;
+        const said = say(l.text, 60000, { voice: o.voice, lang: o.lang });   // ...then speak
+        minty.react(n === 1 ? 'hello' : n === lines.length ? 'dance' : 'wow');
+        // with the voice, the next line waits until this one has been said; otherwise there is time to read it
+        said.then(ok => { if (presenting) presTimer = setTimeout(next, ok === true ? 550 : Math.max(1300, l.text.length * 55)); });
+      })();
     };
     next();
   }
   function stopPresent() {
-    presenting = false; clearTimeout(presTimer); root.classList.remove('presenting'); hush(); endGuide();
+    presenting = false; clearTimeout(presTimer); root.classList.remove('presenting'); hush();
+    if (!guided) endGuide();   // in the tour Minty stays out as a guide until the very end
     $$('.mb-glow').forEach(n => n.classList.remove('mb-glow'));
   }
   const presBtn = $('#mintyPresent');
@@ -1166,5 +1260,5 @@
   document.querySelectorAll('[data-minty-intro]').forEach(b => b.addEventListener('click', () => (presenting ? stopPresent() : intro())));
 
   const calm = () => { stopTalk(); if (rec) try { rec.abort(); } catch (err) { } closePanel(); hush(); };
-  S.minty = { say, ask, present, stopPresent, openPanel, intro, calm, preload: preloadVoice, react: k => minty.react(k) };
+  S.minty = { say, ask, present, stopPresent, openPanel, intro, calm, setGuided, preload: preloadVoice, react: k => minty.react(k) };
 })();
