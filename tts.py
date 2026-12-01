@@ -32,13 +32,41 @@ MAX_TEXT = 400
 STYLE = {
     "ar": "Read the following Arabic text aloud as a cheerful, curious 11-year-old child: a young, light, high voice, "
           "smiling and playful, never like an adult. Clear, correct Modern Standard Arabic pronunciation with full vowels, "
-          "smooth and natural pace. Say only the text:",
+          "smooth and natural pace. The text is Arabic: say it in Arabic exactly as written, from the first word to the last. "
+          "Never translate it and never switch to English or to an English accent. Say only the text:",
     "en": "Read the following text aloud as a cheerful, curious 11-year-old child: a young, light, high voice, "
           "smiling and playful, never like an adult. Clear, correct English pronunciation, smooth and natural pace. "
           "Say only the text:",
 }
+# Latin words inside an Arabic line, written as an Arabic reader says them. A line such as "Sprout مجاني..."
+# that starts with an English word could make the voice switch to English; with these, it sees only Arabic.
+# (Only what is spoken changes; the words on the screen stay as they are.)
+AR_SAY = [
+    (r"Sprout", "سبراوت"), (r"Minty", "نعناع"), (r"ESP32", "إي إس بي اثنين وثلاثين"), (r"OLED", "أو ليد"),
+    (r"DHT22", "دي إتش تي اثنين وعشرين"), (r"BH1750", "بي إتش ألف وسبعمئة وخمسين"), (r"D28", "دي ثمانية وعشرين"),
+    (r"D32", "دي اثنين وثلاثين"), (r"D21", "دي واحد وعشرين"), (r"D22", "دي اثنين وعشرين"), (r"D4", "دي أربعة"),
+    (r"I2C", "آي تو سي"), (r"Wi-?Fi", "واي فاي"), (r"Gemini", "جيميناي"), (r"Claude", "كلود"), (r"Safari", "سفاري"),
+    (r"Chrome", "كروم"), (r"Edge", "إيدج"), (r"Android", "أندرويد"), (r"iPhone", "آيفون"), (r"iPad", "آيباد"),
+    (r"WhatsApp", "واتساب"), (r"XP", "نقطة"), (r"AI", "الذكاء الاصطناعي"), (r"OK", "أوكي"),
+    (r"HAPPY", "سعيد"), (r"THIRSTY", "عطشان"), (r"OVERWATERED", "غارق بالماء"), (r"HOT", "حرّان"), (r"COLD", "بردان"),
+    (r"SLEEPY", "نعسان"), (r"lux", "لوكس"),
+]
+_AR_SAY = [(re.compile(r"(?<![A-Za-z0-9])" + w + r"(?![A-Za-z0-9])"), ar) for w, ar in AR_SAY]
+
+
+def speakable(text, lang):
+    """The text as the voice should say it: in an Arabic line, the known Latin words in Arabic letters."""
+    if lang != "ar":
+        return text
+    for rx, ar in _AR_SAY:
+        text = rx.sub(ar, text)
+    text = text.replace("°C", " درجة").replace("%", " بالمئة")
+    return re.sub(r"\s+", " ", text).strip()
+
+
 _lock = threading.Lock()
 _models = None
+_no_lang_code = set()
 _resting = {}   # model -> time its free quota was found used up (skipped for ten minutes)
 
 
@@ -123,11 +151,16 @@ def speak(key, lang, text):
         if rest and time.time() - rest < 600:
             busy = True
             continue
-        status, j = _gem(f"/models/{model}:generateContent", {
-            "contents": [{"parts": [{"text": STYLE[lang] + "\n" + text}]}],
-            "generationConfig": {"responseModalities": ["AUDIO"],
-                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}},
-        }, key=key)
+        speech = {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}
+        if lang == "ar" and model not in _no_lang_code:
+            speech["languageCode"] = "ar-EG"   # Arabic, so the model does not guess the language
+        req = {"contents": [{"parts": [{"text": STYLE[lang] + "\n" + speakable(text, lang)}]}],
+               "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": speech}}
+        status, j = _gem(f"/models/{model}:generateContent", req, key=key)
+        if status == 400 and "languageCode" in speech:   # a model that does not take the language code
+            _no_lang_code.add(model)
+            del speech["languageCode"]
+            status, j = _gem(f"/models/{model}:generateContent", req, key=key)
         if status == 429:   # this model's quota is used up: try the next
             _resting[model] = time.time()
             busy = True
@@ -176,7 +209,7 @@ def make_api(core):
         if not text:
             return jsonify(error="missing"), 400
         folder = cache_dir()
-        name = hashlib.sha256(f"{VOICE}|v2|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
+        name = hashlib.sha256(f"{VOICE}|v3|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
         path = os.path.join(folder, name)
         if os.path.exists(path):   # said before: no new request
             os.utime(path)

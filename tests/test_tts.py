@@ -89,3 +89,34 @@ def test_clip_is_trimmed_to_the_speech_and_faded():
     assert len(out) < len(speech) + rate * .08          # the tail after the speech is cut (about 60 ms kept)
     assert abs(out[-1]) < 5 and abs(out[0]) < 5         # it fades in and out: no click at either end
     assert max(abs(x) for x in out[: len(speech) // 2]) > 7000   # the speech itself is kept
+
+
+def test_arabic_lines_are_spoken_all_in_arabic(client, monkeypatch, tmp_path):
+    assert tts.speakable("Sprout مجاني، ويعمل بالعربية", "ar") == "سبراوت مجاني، ويعمل بالعربية"
+    assert tts.speakable("داخل الأصيص لوحة ESP32 وأربعة حساسات", "ar") == "داخل الأصيص لوحة إي إس بي اثنين وثلاثين وأربعة حساسات"
+    assert tts.speakable("Sprout is free", "en") == "Sprout is free"      # English lines are left alone
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("SPROUT_TTS_DIR", str(tmp_path))
+    calls = []
+    fake_gem(monkeypatch, calls)
+    assert client.get("/api/tts?lang=ar&text=Sprout مجاني").status_code == 200
+    req = [c[1] for c in calls if c[1] is not None][0]
+    assert req["contents"][0]["parts"][0]["text"].endswith("سبراوت مجاني") and "never switch to English" in req["contents"][0]["parts"][0]["text"]
+    assert req["generationConfig"]["speechConfig"]["languageCode"] == "ar-EG"
+
+
+def test_a_model_without_the_language_code_is_asked_again_without_it(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("SPROUT_TTS_DIR", str(tmp_path))
+    calls = []
+    fake_gem(monkeypatch, calls)
+    ok = tts._gem
+
+    def gem(path, body=None, key="", timeout=25):
+        if body is not None and "languageCode" in body["generationConfig"]["speechConfig"]:
+            calls.append((path, "with-code"))
+            return 400, None
+        return ok(path, body, key, timeout)
+    monkeypatch.setattr(tts, "_gem", gem)
+    assert client.get("/api/tts?lang=ar&text=مرحبا").status_code == 200
+    assert ("/models/gemini-x-flash-tts:generateContent", "with-code") in calls

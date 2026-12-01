@@ -1,7 +1,7 @@
 // Service worker: lets the website install as an app, opens instantly,
 // shows a friendly screen when there is no internet, and shows plant alerts.
 // Bump the version whenever the website changes, so installed apps fetch the new files.
-const CACHE = 'sprout-v24';
+const CACHE = 'sprout-v25';
 const SHELL = ['/offline.html', '/js/offline.js', '/icons/icon-192.png', '/icons/icon.svg'];
 
 self.addEventListener('install', event => {
