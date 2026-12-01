@@ -78,7 +78,7 @@
   // With the voice button on, everything Minty says is spoken, on every page.
   const canSpeak = 'speechSynthesis' in window;
   let voiceOn = false, voices = [], speakId = 0, cpsSeen = {};
-  try { voiceOn = localStorage.getItem('sprout-minty-voice') === '1'; } catch (err) { }
+  try { voiceOn = localStorage.getItem('sprout-minty-voice') !== '0'; } catch (err) { voiceOn = true; }   // on unless turned off
   const speechLang = l => (l || I18N.lang()) === 'ar' ? 'ar-OM' : 'en-US';
   const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch (err) { voices = []; } };
   if (canSpeak) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (err) { speechSynthesis.onvoiceschanged = loadVoices; } }
@@ -163,21 +163,37 @@
   // fades out instead of cutting. A touch younger: played 7 % faster with the pitch following, as in VEX.
   const RATE = 1.07;
   let actx = null;
+  // iPhone and iPad: Web Audio counts as "ambient" sound, which the silent switch mutes; as "playback" it plays
+  // like a video, also on silent (Safari 16.4+, the Audio Session API).
+  const playbackSession = () => { try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (err) { } };
+  playbackSession();
   const audioCtx = () => {
     if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) try { actx = new C(); } catch (err) { actx = null; } }
     return actx;
   };
-  ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, () => {   // browsers start sound only after a tap
+  // Browsers (Safari above all) start sound only from a tap, but Minty's voice comes a moment after it, once the
+  // clip has loaded. So the first tap anywhere unlocks the sound: it starts the audio output with a silent
+  // sample and gives the browser's own voice a silent word; after that, Minty can speak whenever it needs to.
+  let unlocked = false;
+  function unlockSound() {
+    playbackSession();
     const c = audioCtx();
-    if (c && c.state === 'suspended') c.resume().catch(() => { });
-  }, { passive: true, capture: true }));
+    if (c) {
+      if (c.state !== 'running') c.resume().catch(() => { });   // 'suspended', or 'interrupted' on iOS after a call
+      if (!unlocked) { try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (err) { } }
+    }
+    if (!unlocked && canSpeak) { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (err) { } }
+    unlocked = true;
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, unlockSound, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) unlocked = false; });   // iOS may suspend it in the background
   const decoded = new Map();
   async function playClip(url, id, onFrac) {   // resolves true when played to the end (or stopped), false when it could not play
     if (id !== speakId) return true;
     const c = audioCtx(), blob = blobs.get(url);
     if (c && blob) {
       try {
-        if (c.state === 'suspended') await c.resume();
+        if (c.state !== 'running') await Promise.race([c.resume(), wait(800)]);
         if (c.state === 'running') {
           let buf = decoded.get(url);
           if (!buf) {
@@ -349,7 +365,7 @@
       typeTimer = setInterval(() => { i += 2; sayBox.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(typeTimer); done(); } }, 22);
       hideLater(ms || Math.max(3800, 2200 + text.length * 55));
     });
-    if ((voiceOn || o.voice) && !chatSpeaking) {
+    if ((voiceOn || o.voice) && !chatSpeaking && unlocked) {   // before the first tap the browser would not let it speak
       sayBox.textContent = '…';
       return speakSync(text, o.lang, share => { sayBox.textContent = upto(text, share); }).then(ok => {
         if (!ok) return typeOut();
