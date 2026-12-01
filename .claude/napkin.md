@@ -31,6 +31,8 @@
    Do instead: install `axe-core` in the scratchpad and run Playwright with `bypassCSP: true`; fix every serious/critical issue on Arabic+dark and English+light.
 5. **[2026-11-30] Free PythonAnywhere: uploads hit 429 and the reload can hang**
    Do instead: upload only changed files with the Files API uploader (retries on 429), then call the webapp reload endpoint; check the live file afterwards.
+8. **[2026-12-01] The team lead squash-merges PRs, so the next PR from New-update shows conflicts**
+   Do instead: check that main's squash commit equals the merged PR's head (`git diff <pr-head> origin/main` empty), then `git merge -s ours origin/main` on New-update (never touch main) and push; the PR link is github.com/ma7rizi/smart-plant-pot/compare/main...saeedsami559-prog:smart-plant-pot-sprout:New-update?expand=1
 7. **[2026-11-30] Minty's voice is Gemini TTS via /api/tts (like VEX), not the browser's voice**
    Do instead: change the voice in tts.py (VOICE/STYLE); clips are cached in tts_cache/ on PA; test the client by routing /api/tts to a WAV in Playwright; the browser voice is only the fallback.
 6. **[2026-11-30] open-meteo answers 429 from this sandbox, so the weather card shows its fallback in local tests**
