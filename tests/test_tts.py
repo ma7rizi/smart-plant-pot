@@ -35,7 +35,7 @@ def test_tts_speaks_as_a_child_and_caches_the_line(client, monkeypatch, tmp_path
     fake_gem(monkeypatch, calls)
     r = client.get("/api/tts?lang=ar&text=مرحبا! أنا نعناع")
     assert r.status_code == 200 and r.mimetype == "audio/wav"
-    assert r.data[:4] == b"RIFF" and r.data[8:12] == b"WAVE" and r.data.endswith(PCM)
+    assert r.data[:4] == b"RIFF" and r.data[8:12] == b"WAVE"
     gen = [c for c in calls if c[1] is not None]
     assert gen[0][0] == "/models/gemini-x-flash-tts:generateContent"   # flash before pro, and only TTS models
     prompt = gen[0][1]["contents"][0]["parts"][0]["text"]
@@ -75,3 +75,17 @@ def test_tts_cache_keeps_under_its_size(tmp_path):
 
 def test_csp_allows_the_voice_clips(client):
     assert "media-src 'self' blob:" in client.get("/").headers["Content-Security-Policy"]
+
+
+def test_clip_is_trimmed_to_the_speech_and_faded():
+    import math
+    import struct
+    rate = 24000
+    speech = [int(8000 * math.sin(i / 8)) for i in range(rate // 2)]          # half a second of "speech"
+    hiss = [(-1) ** i * 20 for i in range(rate // 5)]                          # 200 ms of faint hiss
+    breath = [int(160 * math.sin(i / 3)) for i in range(rate // 50)]           # a small breath after it
+    pcm = struct.pack("<%dh" % (len(speech) + len(hiss) + len(breath) + len(hiss)), *(speech + hiss + breath + hiss))
+    out = struct.unpack("<%dh" % (len(tts.polish(pcm, rate)) // 2), tts.polish(pcm, rate))
+    assert len(out) < len(speech) + rate * .08          # the tail after the speech is cut (about 60 ms kept)
+    assert abs(out[-1]) < 5 and abs(out[0]) < 5         # it fades in and out: no click at either end
+    assert max(abs(x) for x in out[: len(speech) // 2]) > 7000   # the speech itself is kept

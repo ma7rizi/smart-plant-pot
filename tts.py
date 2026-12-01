@@ -15,6 +15,8 @@ import json
 import os
 import re
 import struct
+import sys
+from array import array
 import threading
 import time
 import urllib.error
@@ -73,6 +75,37 @@ def models(key):
     return _models
 
 
+def polish(pcm, rate):
+    """Trim the clip to the speech: the model leaves a little hiss and a breath after the last word (heard as a
+    small noise at the end). Keep a short tail after the last spoken 10 ms, fade it out, and fade the start in."""
+    a = array("h")
+    a.frombytes(pcm[: len(pcm) // 2 * 2])
+    if sys.byteorder != "little":
+        a.byteswap()
+    win = max(1, rate // 100)   # 10 ms
+    levels = []
+    for i in range(0, len(a), win):
+        chunk = a[i:i + win]
+        levels.append((sum(x * x for x in chunk) / len(chunk)) ** .5)
+    if not levels or max(levels) < 1:
+        return pcm
+    loud = max(250, max(levels) * .04)   # speech, as opposed to hiss
+    spoken = [i for i, v in enumerate(levels) if v >= loud]
+    first, last = spoken[0], spoken[-1]
+    start = max(0, (first - 2) * win)
+    end = min(len(a), (last + 1) * win + int(rate * .06))   # 60 ms after the last word
+    out = a[start:end]
+    fade_in, fade_out = min(len(out), int(rate * .008)), min(len(out), int(rate * .05))
+    for i in range(fade_in):
+        out[i] = int(out[i] * i / fade_in)
+    for i in range(fade_out):
+        k = len(out) - fade_out + i
+        out[k] = int(out[k] * (1 - (i + 1) / fade_out) ** 2)
+    if sys.byteorder != "little":
+        out.byteswap()
+    return out.tobytes()
+
+
 def wav(pcm, rate):
     """16-bit mono PCM to a WAV file."""
     return (b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16)
@@ -106,7 +139,8 @@ def speak(key, lang, text):
         if not part:
             continue
         m = re.search(r"rate=(\d+)", part["inlineData"].get("mimeType", ""))
-        return wav(base64.b64decode(part["inlineData"]["data"]), int(m.group(1)) if m else 24000), None
+        rate = int(m.group(1)) if m else 24000
+        return wav(polish(base64.b64decode(part["inlineData"]["data"]), rate), rate), None
     return None, "busy" if busy else "no_audio"
 
 
@@ -142,7 +176,7 @@ def make_api(core):
         if not text:
             return jsonify(error="missing"), 400
         folder = cache_dir()
-        name = hashlib.sha256(f"{VOICE}|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
+        name = hashlib.sha256(f"{VOICE}|v2|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
         path = os.path.join(folder, name)
         if os.path.exists(path):   # said before: no new request
             os.utime(path)
