@@ -537,6 +537,7 @@
         title: t(c.k === 'score' ? 'hist.score' : 'sensor.' + c.k),
         min: c.k === 'temp' ? null : 0, max: c.k === 'score' ? 100 : null,
         onHover: i => { hoverIdx = i; charts.forEach(ch => ch.setHover(i)); },
+        onPick: i => document.dispatchEvent(new CustomEvent('sprout:inspect', { detail: rows[i] })),
       });
     });
     if (hoverIdx != null) charts.forEach(ch => ch.setHover(hoverIdx));
@@ -627,9 +628,9 @@
   renderAbout();
 
   // ---- pages ----------------------------------------------------------------
-  const PUBLIC = ['about', 'help', 'story', 'glossary', 'oman'];   // readable without an account
+  const PUBLIC = ['about', 'help', 'explore', 'lab', 'quiz', 'story', 'glossary', 'oman', 'defense', 'forest', 'map', 'water', 'palm', 'photo', 'lightmeter', 'identify'];   // open without an account
   const PAGES = ['dashboard', 'history', 'ask', 'plant', 'library', 'report', 'help', 'about', 'settings', 'setup',
-    'explore', 'lab', 'quiz', 'story', 'oman', 'glossary', 'defense', 'pots', 'tv'];
+    'explore', 'lab', 'quiz', 'story', 'oman', 'glossary', 'defense', 'pots', 'tv', 'forest', 'map', 'water', 'palm', 'photo', 'lightmeter', 'identify'];
   function route() {
     const hash = location.hash.slice(1);
     let [page, sub] = hash.split('/');
@@ -644,7 +645,7 @@
     $('#landing').hidden = page !== 'landing';
     $$('.page').forEach(p => { p.hidden = p.id !== 'page-' + page; });
     $$('#tabs a').forEach(a => {
-      const EXPLORE = ['lab', 'quiz', 'story', 'oman', 'glossary', 'defense', 'pots', 'tv'];
+      const EXPLORE = ['lab', 'quiz', 'story', 'oman', 'glossary', 'defense', 'pots', 'tv', 'forest', 'map', 'water', 'palm', 'photo', 'lightmeter', 'identify'];
       const on = a.dataset.page === page || (page === 'library' || page === 'report') && a.dataset.page === 'plant' || EXPLORE.includes(page) && a.dataset.page === 'explore';
       a.classList.toggle('on', on);
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

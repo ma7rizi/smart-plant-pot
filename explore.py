@@ -4,10 +4,11 @@ week, and "My pots" (every pot that has sent readings).
 The lab only runs rules.py on numbers the user picks; nothing it computes is stored as a reading.
 """
 
+import re
 import time
 from datetime import datetime, timedelta
 
-from flask import Blueprint, jsonify, session
+from flask import Blueprint, jsonify, request, session
 
 import insights
 import lang
@@ -100,10 +101,11 @@ def make_api(core):
     db, lock = core.db, core.lock
 
     @bp.post("/api/lab/evaluate")
-    @core.login_required
     def lab():
-        """'What if?': run the plant rules on numbers the user chooses. Nothing is stored."""
-        if limited(f"lab:{session['uid']}", 120, 60):
+        """'What if?': run the plant rules on numbers the user chooses. Nothing is stored.
+        Open to visitors too (the Explore missions work without an account), so it is rate-limited per visitor."""
+        who = session.get("uid") or request.headers.get("X-Real-IP") or request.remote_addr
+        if limited(f"lab:{who}", 120, 60):
             return too_many()
         d = body()
         try:
@@ -141,6 +143,47 @@ def make_api(core):
     def get_compare():
         with lock:
             return jsonify(compare_weeks(db))
+
+    # ---- honour board: today's quiz scores under nicknames people choose (opt-in, no accounts needed) ----
+    NICK = re.compile(r"^[\w\u0600-\u06FF][\w\u0600-\u06FF \-]{1,15}$")
+
+    def today_start():
+        d = datetime.now()
+        return d.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+
+    @bp.get("/api/honour")
+    def honour():
+        with lock:
+            top = db.execute("SELECT nickname, score, created_at FROM honour_board WHERE created_at >= ? "
+                             "ORDER BY score DESC, created_at ASC LIMIT 10", (today_start(),)).fetchall()
+            latest = db.execute("SELECT nickname, score, created_at FROM honour_board ORDER BY id DESC LIMIT 5").fetchall()
+        return jsonify(top=[dict(r) for r in top], latest=[dict(r) for r in latest], now=time.time())
+
+    @bp.post("/api/honour")
+    def honour_add():
+        d = body()
+        nick = re.sub(r"\s+", " ", str(d.get("nickname") or "")).strip()
+        score = d.get("score")
+        if not NICK.match(nick) or "http" in nick.lower() or "www" in nick.lower():
+            return jsonify(error="Use 2 to 16 letters or numbers for the nickname."), 400
+        if not isinstance(score, int) or not 0 <= score <= QUIZ_LENGTH:
+            return jsonify(error="Send the score (0 to 10)."), 400
+        who = session.get("uid") or request.headers.get("X-Real-IP") or request.remote_addr
+        if limited(f"honour:{who}", 3, 60) or limited(f"honour-day:{who}", 20, 86400):
+            return too_many()
+        with lock:
+            db.execute("INSERT INTO honour_board (nickname, score, created_at) VALUES (?,?,?)", (nick, score, time.time()))
+            db.execute("DELETE FROM honour_board WHERE id <= (SELECT MAX(id) FROM honour_board) - 500")
+            db.commit()
+        return jsonify(ok=True)
+
+    @bp.post("/api/admin/honour/clear")
+    @core.admin_required
+    def honour_clear():
+        with lock:
+            db.execute("DELETE FROM honour_board")
+            db.commit()
+        return jsonify(ok=True)
 
     @bp.get("/api/pots")
     @core.login_required

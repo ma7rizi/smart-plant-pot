@@ -1,139 +1,10 @@
-// Explore: the hub page, the "What if?" lab, the quiz, the weekly challenge, this week vs last week,
-// Minty's accessories, the project story, plants for Oman, the glossary, defense Q&A,
-// "My pots" and the big-screen page. Page texts come from i18n-content.js.
+// The weekly challenge, this week vs last week, Minty's accessories, "My pots", the big-screen page
+// and the Share button. The Explore missions, the lab, the quiz and the learning pages are in quest.js.
 (function () {
   const { $, $$, esc, api, post, icon, toast, num, ago } = UI;
   const { t } = I18N;
   const S = window.Sprout;
   const on = (page, fn) => document.addEventListener('sprout:page', e => { if (e.detail.page === page) fn(); });
-  const range = n => Array.from({ length: n }, (_, i) => i + 1);
-
-  // ---- hub ---------------------------------------------------------------------
-  const HUB = {
-    exPlay: [['lab', 'flask', '#lab'], ['quiz', 'star', '#quiz'], ['challenge', 'trophy', '#dashboard'], ['compare', 'chart', '#history']],
-    exLearn: [['story', 'chip', '#story'], ['oman', 'sun', '#oman'], ['glossary', 'book', '#glossary'], ['defense', 'help', '#defense'], ['library', 'leaf', '#library']],
-    exTools: [['pots', 'pot', '#pots'], ['tv', 'screen', '#tv'], ['report', 'print', '#report'], ['setup', 'wifi', '#setup']],
-  };
-  function paintHub() {
-    for (const [id, items] of Object.entries(HUB)) {
-      $('#' + id).innerHTML = items.map(([k, ic, href]) => `<a class="card pad ex-card" href="${href}">${icon(ic)}<b>${esc(t('exc.' + k))}</b><span>${esc(t('exc.' + k + 'T'))}</span></a>`).join('');
-    }
-    $('#exTools').insertAdjacentHTML('beforeend', `<button type="button" class="card pad ex-card" data-share-site>${icon('share')}<b>${esc(t('share.btn'))}</b><span>${esc(t('share.cardT'))}</span></button>`);
-  }
-
-  // ---- "What if?" lab --------------------------------------------------------------
-  const MOOD_FACE = { happy: 'HAPPY', thirsty: 'THIRSTY', drowning: 'OVERWATERED', hot: 'HOT', cold: 'COLD', sleeping: 'SLEEPY' };
-  const LAB = [
-    { k: 'soil', min: 0, max: 100, step: 1, v: 55, fmt: v => num(v) + '%' },
-    { k: 'temp', min: 0, max: 45, step: 0.5, v: 24, fmt: v => num(v, 1) + ' °C' },
-    { k: 'light', min: 0, max: 5, step: 0.01, v: 4, fmt: v => num(Math.round(lux(v))) + ' ' + t('unit.lux') },   // a log scale, 1 to 100,000 lux
-    { k: 'humidity', min: 0, max: 100, step: 1, v: 55, fmt: v => num(v) + '%' },
-    { k: 'hour', min: 0, max: 23.75, step: 0.25, v: 12, fmt: v => String(Math.floor(v)).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0') },
-  ];
-  const lux = v => v <= 0 ? 0 : Math.pow(10, v);
-  let labMascot = null, labTimer = null, labBuilt = false;
-  function buildLab() {
-    if (!labMascot) labMascot = Mascot.create($('#labMascot'), { mood: 'happy' });
-    $('#labProfile').innerHTML = (S.profiles || []).map(p => `<option value="${esc(p.id)}">${esc(t('plantName.' + p.id))}</option>`).join('');
-    $('#labProfile').value = (S.live && S.live.profile.id) || 'pot';
-    const prev = {};   // keep the user's numbers when the page is painted again in another language
-    LAB.forEach(s => { const el = document.getElementById('lab-' + s.k); if (el) prev[s.k] = el.value; });
-    $('#labSliders').innerHTML = LAB.map(s => `<div class="slider-row"><label for="lab-${s.k}">${esc(t(s.k === 'hour' ? 'slider.hour' : 'sensor.' + s.k))}<output id="labo-${s.k}"></output></label>
-      <input type="range" id="lab-${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${prev[s.k] ?? s.v}"></div>`).join('');
-    LAB.forEach(s => $('#lab-' + s.k).addEventListener('input', runLab));
-    labBuilt = I18N.lang();
-    runLab();
-  }
-  function runLab() {
-    LAB.forEach(s => {
-      const inp = $('#lab-' + s.k);
-      inp.style.setProperty('--p', ((inp.value - s.min) / (s.max - s.min) * 100) + '%');
-      $('#labo-' + s.k).textContent = s.fmt(+inp.value);
-    });
-    clearTimeout(labTimer);
-    labTimer = setTimeout(async () => {
-      const v = k => +$('#lab-' + k).value;
-      let d;
-      try { d = await post('/api/lab/evaluate', { soil: v('soil'), temp: v('temp'), light: lux(v('light')), humidity: v('humidity'), hour: v('hour'), profile: $('#labProfile').value, lang: I18N.lang() }); }
-      catch (err) { return; }
-      const e = d.eval, key = e.mood === 'sleeping' ? 'sleeping' : e.state;
-      labMascot.setMood(e.mood);
-      $('#labState').innerHTML = icon(S.STATE[key].icon) + esc(t('state.' + key));
-      $('#labState').style.setProperty('--mood', S.STATE[key].color);
-      $('#labHead').textContent = d.local.headline;
-      $('#labSub').textContent = d.local.subline;
-      $('#labScore').textContent = num(e.score);
-      $('#labRing').style.strokeDashoffset = 314.16 * (1 - e.score / 100);
-      $('#labRing').style.stroke = S.STATE[key].color;
-      const face = Oled.faces.includes(e.display) ? e.display : MOOD_FACE[e.mood];
-      Oled.render($('#labOled'), face, '', Oled.bottomLine({ soil: v('soil'), temp: v('temp'), light: lux(v('light')) }));
-      const f = d.explain.fired;
-      $('#labWhy').textContent = f
-        ? t('explain.fired', { face: t('face.' + d.explain.pot_face), s: t('sensor.' + f.sensor), v: num(f.value, f.sensor === 'temp' ? 1 : 0), op: t(f.op === '<' ? 'explain.under' : 'explain.over'), th: f.threshold })
-        : t('explain.happy');
-    }, 120);
-  }
-  $('#labProfile').addEventListener('change', runLab);
-  $('#labNow').addEventListener('click', () => {
-    const r = S.live && S.live.reading;
-    if (!r) { toast(t('empty.noReadings'), '', 'warn'); return; }
-    $('#lab-soil').value = r.soil; $('#lab-temp').value = r.temp; $('#lab-humidity').value = r.humidity;
-    $('#lab-light').value = r.light > 0 ? Math.log10(r.light) : 0;
-    $('#lab-hour').value = (+r.ts.slice(11, 13) + +r.ts.slice(14, 16) / 60).toFixed(2);
-    runLab();
-  });
-  $('#labRandom').addEventListener('click', () => {
-    LAB.forEach(s => { $('#lab-' + s.k).value = s.min + Math.random() * (s.max - s.min); });
-    runLab();
-  });
-
-  // ---- quiz ---------------------------------------------------------------------
-  const ANSWERS = [1, 0, 2, 1, 2, 0, 1, 2, 0, 1];   // the right option for questions 1 to 10
-  let quiz = null;
-  function startQuiz() {
-    const order = range(10).sort(() => Math.random() - 0.5);
-    quiz = { order, i: 0, score: 0, answered: false };
-    showQuestion();
-  }
-  function showQuestion() {
-    const n = quiz.order[quiz.i], opts = t(`quiz.${n}.a`).split('|');
-    quiz.lang = I18N.lang();
-    $('#quiz').innerHTML = `<p class="caption">${esc(t('quiz.progress', { i: quiz.i + 1, n: 10, s: quiz.score }))}</p>
-      <div class="quiz-bar"><i style="width:${quiz.i * 10}%"></i></div>
-      <h2 class="quiz-q">${esc(t(`quiz.${n}.q`))}</h2>
-      <div class="quiz-opts">${opts.map((o, i) => `<button type="button" class="quiz-opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>
-      <p class="quiz-why" hidden></p>
-      <button type="button" class="btn primary" id="quizNext" hidden>${esc(t(quiz.i === 9 ? 'quiz.finish' : 'quiz.next'))}</button>`;
-    $('#quiz .quiz-opt').focus();
-  }
-  $('#quiz').addEventListener('click', async e => {
-    const opt = e.target.closest('.quiz-opt');
-    if (opt && !quiz.answered) {
-      quiz.answered = true;
-      const n = quiz.order[quiz.i], right = ANSWERS[n - 1], ok = +opt.dataset.i === right;
-      if (ok) quiz.score++;
-      $$('#quiz .quiz-opt').forEach(b => { b.disabled = true; b.classList.toggle('right', +b.dataset.i === right); });
-      if (!ok) opt.classList.add('wrong');
-      const why = $('#quiz .quiz-why');
-      why.textContent = (ok ? '✅ ' : '❌ ') + t(`quiz.${n}.why`);
-      why.hidden = false; $('#quizNext').hidden = false; $('#quizNext').focus();
-      return;
-    }
-    if (e.target.closest('#quizNext')) {
-      quiz.i++; quiz.answered = false;
-      if (quiz.i < 10) { showQuestion(); return; }
-      let res = {};
-      try { res = await post('/api/quiz', { score: quiz.score }); } catch (err) { }
-      if (quiz.score === 10) { UI.confetti(); toast(t('badges.new'), t('badge.quiz_master'), 'good', 'trophy'); }
-      $('#quiz').innerHTML = `<div class="quiz-end"><div class="quiz-mascot" id="quizMascot"></div>
-        <h2>${esc(t('quiz.result', { s: quiz.score, n: 10 }))}</h2><p class="subline">${esc(t(quiz.score === 10 ? 'quiz.perfect' : quiz.score >= 7 ? 'quiz.good' : 'quiz.tryAgainT'))}</p>
-        ${res.best != null ? `<p class="caption">${esc(t('quiz.best', { b: res.best }))}</p>` : ''}
-        <button type="button" class="btn primary" id="quizAgain">${esc(t('quiz.again'))}</button></div>`;
-      Mascot.create($('#quizMascot'), { mood: quiz.score === 10 ? 'love' : quiz.score >= 7 ? 'happy' : 'wow' }).react('dance');
-      return;
-    }
-    if (e.target.closest('#quizAgain')) startQuiz();
-  });
 
   // ---- weekly challenge (dashboard) -------------------------------------------------
   async function loadChallenge() {
@@ -193,35 +64,6 @@
     } catch (err) { toast(err.message, '', 'warn'); }
   });
 
-  // ---- reading pages: story, plants for Oman, glossary, defense --------------------------
-  const STORY_ICONS = ['help', 'chip', 'link', 'screen', 'shield', 'server', 'leaf', 'check', 'star'];
-  function paintStory() {
-    $('#story').innerHTML = range(9).map(i => `<li class="card pad story-step"><span class="story-ic">${icon(STORY_ICONS[i - 1])}</span>
-      <div><h3>${esc(t(`story.${i}.t`))}</h3><p>${esc(t(`story.${i}.d`))}</p></div></li>`).join('');
-    const W = [['wire.soil', 'D32 (VCC 3V3, GND)'], ['wire.dht', 'D4'], ['wire.bh', 'SDA D21 · SCL D22'], ['wire.oled', 'SDA D21 · SCL D22']];
-    $('#wiring').innerHTML = `<thead><tr><th>${esc(t('wire.part'))}</th><th>${esc(t('wire.pin'))}</th></tr></thead><tbody>` +
-      W.map(([k, pin]) => `<tr><td>${esc(t(k))}</td><td dir="ltr">${esc(pin)}</td></tr>`).join('') + '</tbody>';
-  }
-  function paintOman() {
-    $('#omanTips').innerHTML = range(5).map(i => `<li>${esc(t('oman.tip.' + i))}</li>`).join('');
-    $('#omanPlants').innerHTML = range(8).map(i => `<article class="card pad lib-card"><header><h2>${icon('leaf')}<span>${esc(t(`oman.p.${i}.n`))}</span></h2><i class="latin">${esc(t(`oman.p.${i}.l`))}</i></header>
-      <p class="subline">${esc(t(`oman.p.${i}.d`))}</p></article>`).join('');
-  }
-  function paintGlossary() {
-    const q = $('#glSearch').value.trim().toLowerCase();
-    const items = range(16).filter(i => !q || (t(`gl.${i}.t`) + ' ' + t(`gl.${i}.d`)).toLowerCase().includes(q));
-    $('#glossary').innerHTML = items.length ? items.map(i => `<div class="gl-item"><dt>${esc(t(`gl.${i}.t`))}</dt><dd>${esc(t(`gl.${i}.d`))}</dd></div>`).join('')
-      : `<p class="caption">${esc(t('help.none'))}</p>`;
-  }
-  $('#glSearch').addEventListener('input', paintGlossary);
-  function paintDefense() {
-    $('#defense').innerHTML = range(12).map(i => `<details><summary><span>${esc(t(`def.${i}.q`))}</span></summary><p>${esc(t(`def.${i}.a`))}</p></details>`).join('');
-  }
-  $('#defOpenAll').addEventListener('click', () => {
-    const all = $$('#defense details'), open = !all.every(d => d.open);
-    all.forEach(d => { d.open = open; });
-  });
-
   // ---- my pots ------------------------------------------------------------------
   async function loadPots() {
     let d;
@@ -239,8 +81,30 @@
 
   // ---- big screen ---------------------------------------------------------------
   let tvScene = null, tvMascot = null, tvClock = null;
+  // Exhibition: a QR code to play on your phone, today's honour board and Minty's lines on the big screen.
+  let tvExpo = null, tvSayN = 0;
+  function tvQr() {
+    if (typeof qrcode !== 'function') return;
+    const qr = qrcode(0, 'M'); qr.addData(location.origin + '/#quiz'); qr.make();
+    const n = qr.getModuleCount(), c = $('#tvQr'), ctx = c.getContext('2d'), cell = Math.floor(150 / (n + 4)), off = (150 - cell * n) / 2;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 150, 150); ctx.fillStyle = '#0f3d27';
+    for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (qr.isDark(r, q)) ctx.fillRect(off + q * cell, off + r * cell, cell, cell);
+  }
+  async function tvTick() {
+    if (window.Honour) Honour.paint($('#tvHonour'), 5);
+    let line = null;
+    if (tvSayN++ % 2) {
+      try { const d = await api('/api/honour'); const l = d.latest[0]; if (l && d.now - l.created_at < 600) line = t('tv.latest', { n: l.nickname, s: l.score }); } catch (err) { }
+    }
+    const facts = t('mb.facts').split('|');
+    const say = $('#tvSay');
+    say.textContent = '🌱 ' + (line || facts[Math.floor(Math.random() * facts.length)]);
+    say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop');
+    if (tvMascot) tvMascot.react(line ? 'dance' : 'hello');
+  }
   function tvOn() {
     document.body.classList.add('tv-mode');
+    tvQr(); clearInterval(tvExpo); tvTick(); tvExpo = setInterval(tvTick, 12000);
     if (!tvScene) tvScene = PlantScene.createScene($('#tvScene'), { mood: 'neutral', color: '#fbbf24', vitality: 0.7 });
     if (!tvMascot) tvMascot = Mascot.create($('#tvMascot'), { mood: 'neutral', acc: S.user && S.user.minty_acc });
     if (S.live) tvRender(S.live);
@@ -265,6 +129,11 @@
     if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => { });
   });
 
+  $('#hbClear').addEventListener('click', async () => {
+    if (!confirm(t('hb.clearSure'))) return;
+    try { await post('/api/admin/honour/clear', {}); toast(t('hb.cleared'), '', 'good'); } catch (err) { toast(err.message, '', 'warn'); }
+  });
+
   // ---- share the website: the phone's share sheet, or copy the link ---------------------
   document.addEventListener('click', async e => {
     if (!e.target.closest('[data-share-site]')) return;
@@ -279,7 +148,7 @@
 
   // ---- wiring ------------------------------------------------------------------
   document.addEventListener('sprout:page', e => {
-    if (e.detail.page !== 'tv') { document.body.classList.remove('tv-mode'); clearInterval(tvClock); }
+    if (e.detail.page !== 'tv') { document.body.classList.remove('tv-mode'); clearInterval(tvClock); clearInterval(tvExpo); }
     // On a phone the tab bar scrolls sideways: keep the open tab in view.
     const tab = document.querySelector('#tabs a.on');
     const bar = tab && tab.parentElement;
@@ -288,17 +157,9 @@
       if (r.left < b.left || r.right > b.right) bar.scrollBy({ left: r.left < b.left ? r.left - b.left - 8 : r.right - b.right + 8 });
     }
   });
-  on('explore', paintHub);
-  // Built in another language? Paint again (the language may change while another page is open).
-  on('lab', () => { if (labBuilt !== I18N.lang()) buildLab(); else runLab(); });
-  on('quiz', () => { if (!quiz) startQuiz(); else if (quiz.lang !== I18N.lang() && quiz.i < 10 && !quiz.answered) showQuestion(); });
   on('dashboard', loadChallenge);
   on('history', loadCompare);
   on('plant', loadAcc);
-  on('story', paintStory);
-  on('oman', paintOman);
-  on('glossary', paintGlossary);
-  on('defense', paintDefense);
   on('pots', loadPots);
   on('tv', tvOn);
   document.addEventListener('sprout:live', e => tvRender(e.detail));
@@ -308,9 +169,7 @@
   });
   I18N.onChange(() => {
     const p = document.body.dataset.page;
-    ({ explore: paintHub, story: paintStory, oman: paintOman, glossary: paintGlossary, defense: paintDefense, pots: loadPots, plant: loadAcc, history: loadCompare }[p] || (() => { }))();
-    if (p === 'lab' && labBuilt) buildLab();
-    if (p === 'quiz' && quiz && quiz.i < 10 && !quiz.answered) showQuestion();
+    ({ pots: loadPots, plant: loadAcc, history: loadCompare }[p] || (() => { }))();
     loadChallenge();
   });
 })();

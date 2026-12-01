@@ -95,6 +95,12 @@
       cfg.onHover && cfg.onHover(i);
     });
     hit.addEventListener('pointerleave', () => cfg.onHover && cfg.onHover(null));
+    hit.addEventListener('click', e => {   // tap a moment to inspect it
+      const r = svg.getBoundingClientRect();
+      const i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left - m.l) / (W - m.l - m.r) * (n - 1))));
+      cfg.onPick && cfg.onPick(i);
+    });
+    if (cfg.onPick) hit.style.cursor = 'pointer';
 
     return {
       setHover(i) {

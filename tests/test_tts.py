@@ -1,0 +1,91 @@
+"""Minty's voice: Gemini text to speech, a child's voice, cached on disk."""
+
+import base64
+
+import tts
+
+PCM = b"\x00\x01" * 2400   # a tenth of a second of sound at 24 kHz
+
+
+def fake_gem(monkeypatch, calls, status=200):
+    def gem(path, body=None, key="", timeout=25):
+        calls.append((path, body))
+        if path.startswith("/models?"):
+            return 200, {"models": [{"name": "models/gemini-x-pro-tts", "supportedGenerationMethods": ["generateContent"]},
+                                    {"name": "models/gemini-x-flash-tts", "supportedGenerationMethods": ["generateContent"]},
+                                    {"name": "models/gemini-x-flash", "supportedGenerationMethods": ["generateContent"]}]}
+        if status != 200:
+            return status, None
+        return 200, {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/L16;codec=pcm;rate=24000",
+                                                                              "data": base64.b64encode(PCM).decode()}}]}}]}
+    monkeypatch.setattr(tts, "_gem", gem)
+    monkeypatch.setattr(tts, "_models", None)
+    monkeypatch.setattr(tts, "_resting", {})
+
+
+def test_tts_is_off_without_a_key(client, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert client.get("/api/tts?lang=en&text=Hello").status_code == 503
+
+
+def test_tts_speaks_as_a_child_and_caches_the_line(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("SPROUT_TTS_DIR", str(tmp_path))
+    calls = []
+    fake_gem(monkeypatch, calls)
+    r = client.get("/api/tts?lang=ar&text=مرحبا! أنا نعناع")
+    assert r.status_code == 200 and r.mimetype == "audio/wav"
+    assert r.data[:4] == b"RIFF" and r.data[8:12] == b"WAVE"
+    gen = [c for c in calls if c[1] is not None]
+    assert gen[0][0] == "/models/gemini-x-flash-tts:generateContent"   # flash before pro, and only TTS models
+    prompt = gen[0][1]["contents"][0]["parts"][0]["text"]
+    assert "11-year-old child" in prompt and "Arabic" in prompt and prompt.endswith("مرحبا! أنا نعناع")
+    assert gen[0][1]["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Leda"
+    # the same line again comes from the cache: no new request
+    n = len(calls)
+    assert client.get("/api/tts?lang=ar&text=مرحبا!   أنا نعناع").status_code == 200
+    assert len(calls) == n
+
+
+def test_tts_tries_the_next_model_when_one_is_used_up(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("SPROUT_TTS_DIR", str(tmp_path))
+    calls = []
+    fake_gem(monkeypatch, calls, status=429)
+    r = client.get("/api/tts?lang=en&text=Hello")
+    assert r.status_code == 429 and r.get_json()["error"] == "busy"
+    assert [c[0] for c in calls if c[1] is not None] == ["/models/gemini-x-flash-tts:generateContent", "/models/gemini-x-pro-tts:generateContent"]
+
+
+def test_tts_checks_the_text_and_limits_requests(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("SPROUT_TTS_DIR", str(tmp_path))
+    fake_gem(monkeypatch, [])
+    assert client.get("/api/tts?lang=en&text=%20%20").status_code == 400
+    codes = [client.get(f"/api/tts?lang=en&text=Line {i}").status_code for i in range(22)]
+    assert codes[:20] == [200] * 20 and codes[-1] == 429
+
+
+def test_tts_cache_keeps_under_its_size(tmp_path):
+    for i in range(5):
+        (tmp_path / f"{i}.wav").write_bytes(b"x" * 1000)
+    tts.prune(str(tmp_path), 2500)
+    assert len(list(tmp_path.glob("*.wav"))) == 2
+
+
+def test_csp_allows_the_voice_clips(client):
+    assert "media-src 'self' blob:" in client.get("/").headers["Content-Security-Policy"]
+
+
+def test_clip_is_trimmed_to_the_speech_and_faded():
+    import math
+    import struct
+    rate = 24000
+    speech = [int(8000 * math.sin(i / 8)) for i in range(rate // 2)]          # half a second of "speech"
+    hiss = [(-1) ** i * 20 for i in range(rate // 5)]                          # 200 ms of faint hiss
+    breath = [int(160 * math.sin(i / 3)) for i in range(rate // 50)]           # a small breath after it
+    pcm = struct.pack("<%dh" % (len(speech) + len(hiss) + len(breath) + len(hiss)), *(speech + hiss + breath + hiss))
+    out = struct.unpack("<%dh" % (len(tts.polish(pcm, rate)) // 2), tts.polish(pcm, rate))
+    assert len(out) < len(speech) + rate * .08          # the tail after the speech is cut (about 60 ms kept)
+    assert abs(out[-1]) < 5 and abs(out[0]) < 5         # it fades in and out: no click at either end
+    assert max(abs(x) for x in out[: len(speech) // 2]) > 7000   # the speech itself is kept

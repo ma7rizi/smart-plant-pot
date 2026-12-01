@@ -192,6 +192,11 @@ NEW_TABLES = """
     CREATE TABLE IF NOT EXISTS quiz_results (
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, score INTEGER, total INTEGER, created_at REAL);
     CREATE TABLE IF NOT EXISTS challenges (week TEXT PRIMARY KEY, key TEXT, done_at REAL);
+    CREATE TABLE IF NOT EXISTS pot_attempts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, at REAL, status INTEGER, reason TEXT, device_id TEXT, agent TEXT);
+    CREATE TABLE IF NOT EXISTS forest (id INTEGER PRIMARY KEY AUTOINCREMENT, region TEXT, created_at REAL);
+    CREATE TABLE IF NOT EXISTS honour_board (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, nickname TEXT, score INTEGER, created_at REAL);
 """
 NEW_COLUMNS = {
     "users": [("lang", "TEXT DEFAULT 'en'"), ("theme", "TEXT DEFAULT 'auto'"), ("reduce_motion", "INTEGER DEFAULT 0"),
@@ -363,13 +368,33 @@ def events_for_change(old, new, name):
 # ---- API for the pot --------------------------------------------------
 @app.post("/api/readings")
 def post_reading():
+    body = request.get_json(silent=True) or {}
     if API_KEY and not hmac.compare_digest(request.headers.get("X-Api-Key", ""), API_KEY):
+        log_attempt(401, "no_key" if not request.headers.get("X-Api-Key") else "wrong_key", body)
         return jsonify(error="missing or wrong API key"), 401
-    result = store_reading(request.get_json(silent=True) or {}, "wifi")
+    result = store_reading(body, "wifi")
     if result is None:
+        missing = [k for k in ("soil_moisture", "temperature", "humidity", "light") if k not in body]
+        log_attempt(400, "missing:" + ",".join(missing) if missing else "bad_values", body)
         return jsonify(error="expected soil_moisture, temperature, humidity and light"), 400
+    log_attempt(200, "ok", body)
     # The pot uses this reply to pick the face it shows on its screen.
     return jsonify(state=result["state"], mood=result["mood"], display=result["display"])
+
+
+def log_attempt(status, reason, body):
+    """Remember what the pot sent last (for the setup page's diagnosis). Never the key or the readings."""
+    device = str(body.get("device_id", ""))[:40] if isinstance(body, dict) else ""
+    agent = (request.headers.get("User-Agent") or "")[:60]
+    with lock:
+        last = db.execute("SELECT status, reason, at FROM pot_attempts ORDER BY id DESC LIMIT 1").fetchone()
+        if status == 200 and last and last["status"] == 200 and time.time() - last["at"] < 60:
+            db.execute("UPDATE pot_attempts SET at = ? WHERE id = (SELECT MAX(id) FROM pot_attempts)", (time.time(),))
+        else:   # successes are folded into one row a minute, so failures stay visible
+            db.execute("INSERT INTO pot_attempts (at, status, reason, device_id, agent) VALUES (?,?,?,?,?)",
+                       (time.time(), status, reason, device, agent))
+            db.execute("DELETE FROM pot_attempts WHERE id <= (SELECT MAX(id) FROM pot_attempts) - 30")
+        db.commit()
 
 
 def store_reading(d, via):
@@ -783,8 +808,8 @@ def no_cache(resp):
 
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; "
-       "worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com; "
+       "media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
 
 
 @app.errorhandler(404)
@@ -795,8 +820,8 @@ def not_found(err):
 
 
 # The upgrade's features live in their own files; each gets this module to reach the database and accounts.
-import assistant, garden, helpdesk, accounts, practical, explore  # noqa: E402,E401
-for _mod in (assistant, garden, helpdesk, accounts, practical, explore):
+import assistant, garden, helpdesk, accounts, practical, explore, minty, oman, tts  # noqa: E402,E401
+for _mod in (assistant, garden, helpdesk, accounts, practical, explore, minty, oman, tts):
     app.register_blueprint(_mod.make_api(sys.modules[__name__]))
 
 

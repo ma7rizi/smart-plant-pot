@@ -62,7 +62,7 @@ def _today():
 
 
 def used_today(db, uid):
-    return db.execute("SELECT COUNT(*) FROM ai_log WHERE user_id = ? AND day = ? AND kind IN ('chat','doctor','help') "
+    return db.execute("SELECT COUNT(*) FROM ai_log WHERE user_id = ? AND day = ? AND kind IN ('chat','doctor','help','minty') "
                       "AND provider != 'off'", (uid, _today())).fetchone()[0]
 
 

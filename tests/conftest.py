@@ -33,7 +33,7 @@ def clean_state(monkeypatch):
     practical._last_check[0] = float('inf')   # background alert checks only run in the tests that ask for them
     db = sprout.db
     for table in ("readings", "events", "chat_messages", "ai_log", "feedback", "surveys", "achievements", "diary_entries",
-                  "care_done", "ticket_replies", "support_messages", "invites"):
+                  "care_done", "ticket_replies", "support_messages", "invites", "pot_attempts", "honour_board", "forest"):
         db.execute(f"DELETE FROM {table}")
     db.execute("DELETE FROM users WHERE username != 'admin'")
     db.execute("DELETE FROM settings WHERE key IN ('plant_name', 'profile', 'alert_state')")

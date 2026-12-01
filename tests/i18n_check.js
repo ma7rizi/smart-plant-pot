@@ -6,6 +6,8 @@ global.document = { documentElement: { lang: 'en' }, addEventListener() {}, quer
 global.window = {};
 eval(fs.readFileSync(path.join(dir, 'js/i18n.js'), 'utf8'));
 eval(fs.readFileSync(path.join(dir, 'js/i18n-content.js'), 'utf8'));
+eval(fs.readFileSync(path.join(dir, 'js/i18n-minty.js'), 'utf8'));
+eval(fs.readFileSync(path.join(dir, 'js/i18n-oman.js'), 'utf8'));
 const { en, ar } = window.I18N.dict;
 const used = new Set();
 const files = ['index.html', ...fs.readdirSync(path.join(dir, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f)];
@@ -23,7 +25,7 @@ const fam = {
   status: 'open in_progress answered closed all', survey: 'easy useful recommend', theme: 'auto light dark',
   tap: 'happy neutral sad thirsty drowning hot cold dark dazzled sleeping', title: 'history ask plant library report help about settings admin 404 setup explore lab quiz story oman glossary defense pots tv',
   ch: 'no_thirst diary ask care', cmp: 'score healthy soil_min temp waterings', acc: 'none cap glasses flower massar grad',
-  wire: 'soil dht bh oled', quiz: 'next finish perfect good tryAgainT',
+  wire: 'soil dht bh oled', 'qx.lvl': 'seed sprout leaf bloom tree', 'lab.p': 'perfect noon thirsty flood ac night', quiz: 'next finish perfect good tryAgainT',
   'buddy.mood': 'happy love wow thirsty hot cold sleeping sad drowning dazzled',
   fault: 'soil_zero soil_full temp_stuck temp_error humidity_stuck light_zero',
   topic: 'question hardware website feedback other', plantName: 'mint basil rosemary peace_lily pot',
@@ -36,7 +38,25 @@ const withT = { badge: 'first_watering first_reading readings_1000 happy_7 perfe
   feat: 'ask doctor anim badges diary family alerts help', flow: 'sensors esp wifi api db web', part: 'esp soil dht bh oled flask',
   step: 'measure decide send show', team: 'leader hardware analyst database web tester', test: 'water wet hot cold dark watered', tour: 'profile alerts ask sim plant',
   scn: 'perfect drought overwatered heatwave cold closet night',
-  exc: 'lab quiz challenge compare story oman glossary defense library pots tv report setup' };
+  exc: 'lab quiz challenge compare story oman glossary defense library pots tv report setup',
+  'qx.m': 'quiz happy faces glossary story oman defense perfect' };
+fam['mb.tab'] = 'ask missions news';
+fam['mb.chips'] = 'default landing dashboard history plant explore lab quiz glossary story oman defense help settings';
+fam['mb.n'] = 'summer winter spring';
+fam['diag'] = 'none noneT ok okT stopped stoppedT wrong_key wrong_keyT no_key no_keyT missing missingT bad_values bad_valuesT';
+fam['diag.r'] = 'ok no_key wrong_key missing bad_values';
+const REG = 'musandam batinah dhahirah muscat dakhiliyah sharqiyah wusta dhofar'.split(' ');
+REG.forEach(r => ['n', 'city', 'c', 'p', 't'].forEach(f => used.add(`map.r.${r}.${f}`)));
+[1, 2, 3, 4].forEach(i => ['', 'm', 'T'].forEach(f => used.add(`cal.s${i}${f}`)));
+[1, 2, 3, 4].forEach(i => { used.add(`water.s${i}`); used.add(`water.s${i}T`); used.add(`water.tip${i}`); });
+['dubas', 'weevil', 'salt'].forEach(k => ['', 'T', 'S', 'D'].forEach(f => used.add(`palm.${k}${f}`)));
+[1, 2, 3].forEach(i => ['q', 'a', 'why'].forEach(f => used.add(`palm.q${i}.${f}`)));
+['dark', 'low', 'medium', 'bright', 'sun'].forEach(b => { used.add(`lm.b.${b}`); used.add(`lm.b.${b}T`); });
+['low', 'medium', 'high'].forEach(c => used.add(`id.conf.${c}`));
+['forest', 'map', 'water', 'palm', 'photo', 'lightmeter', 'identify'].forEach(k => { used.add('om.' + k); used.add('om.' + k + 'T'); used.add('title.' + k); });
+['water', 'palm', 'photo', 'identify'].forEach(k => { used.add('qx.m.' + k); used.add('qx.m.' + k + 'T'); });
+['light', 'water', 'co2'].forEach(k => used.add('photo.' + k));
+[1, 2, 3, 4, 5, 6, 7].forEach(i => used.add('tour.' + i));
 const R = n => Array.from({ length: n }, (_, i) => i + 1);
 R(10).forEach(i => ['q', 'a', 'why'].forEach(f => used.add(`quiz.${i}.${f}`)));
 R(9).forEach(i => ['t', 'd'].forEach(f => used.add(`story.${i}.${f}`)));
