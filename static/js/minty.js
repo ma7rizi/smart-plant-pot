@@ -111,7 +111,7 @@
   }
   // ---- the natural voice: Gemini text to speech through /api/tts, kept per sentence for this visit ----
   let serverOk = null, audio = null, endNow = null;   // serverOk: null = not tried, false = not available now
-  const clips = new Map(), blobs = new Map(), VOICE_V = 3;   // VOICE_V: bump when the clips change
+  const clips = new Map(), blobs = new Map(), VOICE_V = 4;   // VOICE_V: bump when the clips change
   function serverClip(text, two) {
     const k = two + '|' + text;
     if (clips.has(k)) return clips.get(k);
@@ -259,6 +259,9 @@
     if (!clean) return Promise.resolve(false);
     try { speechSynthesis.cancel(); } catch (err) { }
     const pv = pickVoice(lang), [pitch, r0] = KID[pv.kind], rate = lang.startsWith('ar') ? r0 - .04 : r0;
+    // no voice for this language on the device (often Arabic): show the words rather than read them in a
+    // wrong voice and accent
+    if (!pv.v) { speakId++; return Promise.resolve(false); }
     const parts = splitSpeech(clean), total = clean.length;
     let base = 0, started = false;
     const report = n => { if (id === speakId && onShare) onShare(Math.min(1, n / total)); };
