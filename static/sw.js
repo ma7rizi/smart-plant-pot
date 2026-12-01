@@ -1,7 +1,7 @@
 // Service worker: lets the website install as an app, opens instantly,
 // shows a friendly screen when there is no internet, and shows plant alerts.
 // Bump the version whenever the website changes, so installed apps fetch the new files.
-const CACHE = 'sprout-v28';
+const CACHE = 'sprout-v29';
 const VOICE = 'sprout-voice';   // Minty's recorded lines: kept across updates
 const SHELL = ['/offline.html', '/js/offline.js', '/icons/icon-192.png', '/icons/icon.svg'];
 

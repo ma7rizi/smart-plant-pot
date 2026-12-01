@@ -113,7 +113,7 @@
   }
   // ---- the natural voice: Gemini text to speech through /api/tts, kept per sentence for this visit ----
   let serverOk = null, audio = null, endNow = null;   // serverOk: null = not tried, false = not available now
-  const clips = new Map(), blobs = new Map(), VOICE_V = 5;   // VOICE_V: bump when the clips change
+  const clips = new Map(), blobs = new Map(), VOICE_V = 6;   // VOICE_V: bump when the clips change
   function serverClip(text, two) {
     const k = two + '|' + text;
     if (clips.has(k)) return clips.get(k);
@@ -937,6 +937,16 @@
     line('assistant', t('ex.intro'));
     for (let n = 1; n <= EX_N; n++) offer(t('ex.q.' + n));
   }
+  // what asking for a walk through the whole site sounds like, in Arabic and English (also briefly / fully)
+  const TOUR_ASK = new RegExp([
+    'جول[ةه]', 'كل (ال)?(صفحات|واجهات|اقسام|أقسام)', 'جميع (ال)?(صفحات|واجهات|اقسام|أقسام)',
+    '(اشرح|إشرح|اشرحي|وضح|وضّح|عرف|عرّف|عرفني|عرّفني|قدم|قدّم|فرجني|ورني|أرني)\\s*(لي|لنا|ني)?\\s*(عن|على)?\\s*(ال)?(موقع|منصه|منصة|تطبيق|سبراوت|sprout)',
+    '(شرح|فكرة|نبذة)\\s*(مختصر[ةه]?|سريع[ةه]?|كامل[ةه]?|شامل[ةه]?)?\\s*(عن|لل|ل)?\\s*(ال)?(موقع|تطبيق)',
+    '(ال)?(موقع|تطبيق)\\s*(بشكل|بصوره|بصورة)\\s*(مختصر|كامل|سريع|شامل)',
+    '\\btour\\b', 'walk ?(me )?through', 'show me around',
+    '(explain|describe|present|introduce|overview of|summari[sz]e)\\\s+(me\\\s+)?(the\\\s+)?(whole\\\s+|entire\\\s+|full\\\s+)?(site|website|app|platform|sprout)',
+    'tell me (all )?about (the )?(site|website|app|platform)', 'all (the )?(pages|screens)',
+  ].join('|'), 'i');
   let sending = false;
   async function ask(q) {
     q = (q || '').trim();
@@ -946,6 +956,13 @@
     openPanel('ask');
     line('user', q);
     input.value = ''; root.classList.remove('listen');
+    if (TOUR_ASK.test(q) && S.startTour) {   // "explain the whole site": the judges' tour, at once
+      history.push({ role: 'user', text: q });
+      line('assistant', '✅ ' + t('act.tour'), { cls: 'act' });
+      sending = false;
+      setTimeout(() => S.startTour(), 700);
+      return;
+    }
     const hit = exMatch(q);
     if (hit && hit.score >= .82) {   // a prepared question: answer at once with the recorded voice
       history.push({ role: 'user', text: q });
@@ -1115,8 +1132,8 @@
       if (!presenting) return;
       if (i >= lines.length) { stopPresent(); if (o.onDone) o.onDone(); return; }
       const l = lines[i++];
-      if (voiceOn || o.voice) preloadVoice((lines[i] || {}).text);   // the next line, while this one plays
-      const said = say(l.text, 60000, { voice: o.voice });
+      if (voiceOn || o.voice) preloadVoice((lines[i] || {}).text, o.lang);   // the next line, while this one plays
+      const said = say(l.text, 60000, { voice: o.voice, lang: o.lang });
       if (l.target) {
         const el = pointAt(l.target);
         if (el) setTimeout(() => { if (presenting) guideTo(el); }, reduced() ? 0 : 450);   // after the page has scrolled

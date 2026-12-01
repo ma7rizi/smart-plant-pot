@@ -246,8 +246,13 @@ BASIC_TEXT = {
 }
 
 
-TOUR_ASK = re.compile(r"جول[ةه]|اشرح (لي |لنا )?(الموقع|كل|جميع)|كل (الصفحات|الواجهات)|جميع (الصفحات|الواجهات)|عرّفني على الموقع|"
-                      r"\btour\b|show me (the site|around)|explain (the )?(whole )?(site|website)|all (the )?pages", re.I)
+TOUR_ASK = re.compile(
+    r"جول[ةه]|كل (ال)?(صفحات|واجهات|اقسام|أقسام)|جميع (ال)?(صفحات|واجهات|اقسام|أقسام)|"
+    r"(اشرح|إشرح|وضح|وضّح|عرف|عرّف|عرفني|عرّفني|قدم|قدّم)\s*(لي|لنا|ني)?\s*(عن|على)?\s*(ال)?(موقع|منصه|منصة|تطبيق|سبراوت|sprout)|"
+    r"(شرح|فكرة|نبذة)\s*(مختصر[ةه]?|سريع[ةه]?|كامل[ةه]?|شامل[ةه]?)?\s*(عن|لل|ل)?\s*(ال)?(موقع|تطبيق)|"
+    r"\btour\b|walk ?(me )?through|show me around|"
+    r"(explain|describe|present|introduce|overview of|summari[sz]e)\s+(me\s+)?(the\s+)?(whole\s+|entire\s+|full\s+)?(site|website|app|platform|sprout)|"
+    r"tell me (all )?about (the )?(site|website|app|platform)|all (the )?(pages|screens)", re.I)
 
 
 def basic_reply(question, ln, plant_ctx):

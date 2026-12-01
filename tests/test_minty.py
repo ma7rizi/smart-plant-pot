@@ -129,7 +129,8 @@ def test_read_only_family_cannot_change_the_pot():
 def test_explain_the_whole_site_starts_the_tour_even_without_ai(client, monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    for q in ("اشرح لي الموقع كله", "ابدأ جولة الحكام", "Explain the whole site to me"):
+    for q in ("اشرح لي الموقع كله", "ابدأ جولة الحكام", "Explain the whole site to me", "اشرح عن الموقع بشكل مختصر",
+              "عرفني على التطبيق", "شرح مختصر للموقع", "give me a quick tour", "explain the website briefly", "tell me about the app"):
         d = client.post("/api/minty/ask", json={**Q, "question": q}).get_json()
         assert d["action"] == {"type": "tour"} and d["mode"] == "basic"
     assert client.post("/api/minty/ask", json={**Q, "question": "Why is the pot thirsty?"}).get_json()["action"] is None

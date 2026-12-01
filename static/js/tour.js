@@ -33,7 +33,8 @@
     <button type="button" class="icon-btn small" data-jt="next">⏭</button><button type="button" class="icon-btn small" data-jt="stop">✕</button>`;
   document.body.appendChild(bar);
 
-  let timers = [], paused = false;
+  let timers = [], paused = false, tourLang = null;
+  const tl = k => (I18N.dict[tourLang || I18N.lang()] || {})[k] || t(k);   // a line in the tour's language
   const clear = () => { timers.forEach(clearTimeout); timers = []; };
   function paint() {
     const i = get(), L = stops();
@@ -52,8 +53,8 @@
   function present(i) {   // Minty presents this stop; when done, the next one
     if (paused || get() !== i || !S.minty) return;
     const s = stops()[i];
-    const lines = s.target.map((target, k) => ({ text: t(`jt.${s.id}.l${k + 1}`), target }));
-    S.minty.present(lines, { voice: true, onDone: () => { if (get() === i && !paused) timers.push(setTimeout(() => go(i + 1), 1300)); } });
+    const lines = s.target.map((target, k) => ({ text: tl(`jt.${s.id}.l${k + 1}`), target }));
+    S.minty.present(lines, { voice: true, lang: tourLang, onDone: () => { if (get() === i && !paused) timers.push(setTimeout(() => go(i + 1), 1300)); } });
     timers.push(setTimeout(() => { if (get() === i && !paused) go(i + 1); }, MAX_STOP));
   }
   function go(i) {
@@ -62,11 +63,13 @@
     const L = stops();
     if (i == null || i >= L.length) {
       set(null); paused = false; paint();
-      if (i != null && S.minty) S.minty.say(t('jt.bye'), 0, { voice: true });
+      if (i != null && S.minty) S.minty.say(tl('jt.bye'), 0, { voice: true, lang: tourLang });
+      tourLang = null;
       return;
     }
+    if (i === 0) tourLang = I18N.lang();
     set(i); paused = false; paint();
-    if (i === 0 && S.minty && S.minty.preload) stops().forEach(st => st.target.forEach((x, k) => S.minty.preload(t(`jt.${st.id}.l${k + 1}`))));
+    if (i === 0 && S.minty && S.minty.preload) stops().forEach(st => st.target.forEach((x, k) => S.minty.preload(tl(`jt.${st.id}.l${k + 1}`), tourLang)));
     const want = L[i].route, now = location.hash.slice(1).split('/')[0];
     if (now !== want) location.hash = want;
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -89,6 +92,13 @@
   document.addEventListener('click', e => { if (e.target.closest('[data-judge-tour]')) go(0); });
   S.startTour = () => go(0);
   addEventListener('keydown', e => { if (e.key === 'Escape' && get() != null && !document.querySelector('.modal:not([hidden])')) go(null); });
-  I18N.onChange(paint);
+  I18N.onChange(() => {   // the visitor changed the language: the tour follows, from the start of this stop
+    paint();
+    const i = get();
+    if (i == null || I18N.lang() === tourLang) return;
+    tourLang = I18N.lang(); clear();
+    if (S.minty) S.minty.stopPresent();
+    if (!paused) timers.push(setTimeout(() => present(i), 500));
+  });
   if (get() != null) { paint(); timers.push(setTimeout(() => go(get()), 600)); }   // a reload continues the tour
 })();

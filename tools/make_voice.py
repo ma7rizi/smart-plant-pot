@@ -22,7 +22,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "static", "voice")
-VOICE_V = 5   # the clip address version the page uses (minty.js VOICE_V)
+VOICE_V = 6   # the clip address version the page uses (minty.js VOICE_V)
 
 
 def file_for(lang, text):

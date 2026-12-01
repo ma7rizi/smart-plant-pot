@@ -31,6 +31,8 @@
    Do instead: install `axe-core` in the scratchpad and run Playwright with `bypassCSP: true`; fix every serious/critical issue on Arabic+dark and English+light.
 5. **[2026-11-30] Free PythonAnywhere: uploads hit 429 and the reload can hang**
    Do instead: upload only changed files with the Files API uploader (retries on 429), then call the webapp reload endpoint; check the live file afterwards.
+9. **[2026-12-01] Gemini TTS sometimes keeps talking after the line (reads the instruction, adds words): heard as "switches to English" and "noise"**
+   Do instead: keep VEX's short instruction (no extra rules in the prompt; set Arabic with speechConfig.languageCode), and check every clip's length against its text (tts.plausible); measure clips (ms per letter) before blaming the browser.
 8. **[2026-12-01] The team lead squash-merges PRs, so the next PR from New-update shows conflicts**
    Do instead: check that main's squash commit equals the merged PR's head (`git diff <pr-head> origin/main` empty), then `git merge -s ours origin/main` on New-update (never touch main) and push; the PR link is github.com/ma7rizi/smart-plant-pot/compare/main...saeedsami559-prog:smart-plant-pot-sprout:New-update?expand=1
 7. **[2026-11-30] Minty's voice is Gemini TTS via /api/tts (like VEX), not the browser's voice**
