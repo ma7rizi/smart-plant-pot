@@ -537,6 +537,16 @@
   addEventListener('scroll', () => { if (guideEl && !guideRaf) guideRaf = requestAnimationFrame(() => { guideRaf = 0; positionGuide(false); }); }, { passive: true });
   addEventListener('resize', () => { if (guideEl) positionGuide(false); });
   // Small facts from the page for context (never sensor readings: the server has those).
+  // today's and tomorrow's weather in the visitor's city (Open-Meteo, fetched by the browser), for advice
+  async function weatherNow() {
+    if (!S.oman || !S.oman.weatherFor) return null;
+    const id = S.oman.city();
+    const w = await Promise.race([S.oman.weatherFor(id), new Promise(r => setTimeout(() => r(null), 1500))]);
+    if (!w) return null;
+    const city = t('map.r.' + id + '.city');
+    return `${city}: now ${Math.round(w.now)} C, humidity ${Math.round(w.hum)} %, today max ${Math.round(w.max)} C, rain ${w.rain} mm` +
+      (w.max2 != null ? `; tomorrow max ${Math.round(w.max2)} C, rain ${w.rain2} mm` : '');
+  }
   function pageInfo() {
     const p = page(), info = { title: document.title.slice(0, 120) };
     if (p === 'quiz' && $('#qsQ')) info.quiz_question = $('#qsQ').textContent;
@@ -566,9 +576,9 @@
     <div class="mb-tab" data-tab="ask">
       <div role="log" aria-live="polite" class="mb-log-wrap"><ol class="mb-log" id="mbLog"></ol></div>
       <div class="chips mb-chips" id="mbChips"></div>
-      <form class="chat-form mb-form" id="mbForm"><button type="button" class="icon-btn talk" id="mbTalk" hidden aria-pressed="false">🎧</button><button type="button" class="icon-btn mic" id="mbMic" hidden>${icon('mic')}</button><textarea id="mbIn" rows="1" maxlength="500"></textarea>
+      <form class="chat-form mb-form" id="mbForm"><button type="button" class="icon-btn talk" id="mbTalk" hidden aria-pressed="false">🎧</button><button type="button" class="icon-btn mic" id="mbMic" hidden>${icon('mic')}</button><button type="button" class="icon-btn photo" id="mbPhoto" hidden>${icon('camera')}</button><input type="file" id="mbPhotoIn" accept="image/*" capture="environment" hidden><textarea id="mbIn" rows="1" maxlength="500"></textarea>
         <button type="submit" class="icon-btn send" id="mbSend">${icon('send')}</button></form>
-      <p class="caption mb-foot" id="mbFoot"></p>
+      <p class="caption mb-foot"><span id="mbFoot"></span> <button type="button" class="link-btn" id="mbForget" hidden></button></p>
     </div>
     <div class="mb-tab" data-tab="missions" hidden><div id="mbMissions"></div></div>
     <div class="mb-tab" data-tab="news" hidden><ul class="mb-news" id="mbNews"></ul></div>`;
@@ -596,6 +606,8 @@
     input.placeholder = t('mb.ph'); input.setAttribute('aria-label', t('mb.ph'));
     panel.querySelector('#mbSend').setAttribute('aria-label', t('chat.send'));
     panel.querySelector('#mbFoot').textContent = t('mb.foot');
+    const fg = panel.querySelector('#mbForget'); fg.hidden = !S.user; fg.textContent = '🧹 ' + t('mb.forget');
+    const ph = panel.querySelector('#mbPhoto'); ph.hidden = !(S.user && status.enabled); ph.setAttribute('aria-label', t('mb.photo')); ph.title = t('mb.photo');
     const chips = (t('mb.chips.' + page()) !== 'mb.chips.' + page() ? t('mb.chips.' + page()) : t('mb.chips.default')).split('|');
     panel.querySelector('#mbChips').innerHTML = chips.map(c => `<button type="button" class="chip-btn">${esc(c)}</button>`).join('')
       + `<button type="button" class="chip-btn faq-chip" data-faq>📋 ${esc(t('ex.title'))}</button>`;
@@ -704,6 +716,15 @@
       const m = document.createElement('div'); m.className = 'msg-meta';
       const tag = meta.mode === 'ready' ? ['ready', 'ex.tag'] : meta.mode === 'basic' ? ['basic', 'ai.basic'] : ['ai', 'mb.aiTag'];
       m.innerHTML = `<span class="tag ${tag[0]}">${esc(t(tag[1]))}</span>`;
+      if (meta.q && meta.mode !== 'ready') {   // was the answer good? (the admin sees the answers people disliked)
+        m.insertAdjacentHTML('beforeend', `<span class="mb-thumbs"><button type="button" data-v="1" aria-label="${esc(t('mb.thumbUp'))}" title="${esc(t('mb.thumbUp'))}">👍</button><button type="button" data-v="-1" aria-label="${esc(t('mb.thumbDown'))}" title="${esc(t('mb.thumbDown'))}">👎</button></span>`);
+        m.querySelector('.mb-thumbs').addEventListener('click', async e => {
+          const b = e.target.closest('button');
+          if (!b) return;
+          m.querySelectorAll('.mb-thumbs button').forEach(x => x.classList.toggle('on', x === b));
+          try { await post('/api/minty/feedback', { vote: +b.dataset.v, question: meta.q, answer: text }); toast(t('mb.thumbThanks'), '', 'good', 'check'); } catch (err) { toast(err.message, '', 'bad'); }
+        });
+      }
       li.appendChild(m);
     }
     log.appendChild(li); log.scrollTop = log.scrollHeight;
@@ -831,6 +852,64 @@
     const li = document.createElement('li'); li.className = 'msg follow'; li.appendChild(b);
     log.appendChild(li); log.scrollTop = log.scrollHeight;
   }
+  // ---- a photo of a leaf: the plant doctor looks at it with the plant's readings (a guess, not a diagnosis) ----
+  function shrink(file) {   // at most 1024 px, as a JPEG data URL
+    return new Promise((ok, no) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', .85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); no(new Error(t('mb.photoBad'))); };
+      img.src = url;
+    });
+  }
+  panel.querySelector('#mbPhoto').addEventListener('click', () => panel.querySelector('#mbPhotoIn').click());
+  panel.querySelector('#mbPhotoIn').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f || sending) return;
+    sending = true;
+    const note = input.value.trim(); input.value = '';
+    const li = line('user', '📷 ' + (note || t('mb.photoSent')));
+    try {
+      const image = await shrink(f);
+      const im = document.createElement('img'); im.src = image; im.alt = ''; im.className = 'mb-shot'; li.appendChild(im);
+      const typing = line('assistant', '…', { cls: 'typing' });
+      root.classList.add('think'); setMood('think');
+      const d = await post('/api/ai/doctor', { image, note });
+      typing.remove();
+      setMood('think', 5000);
+      await typeLine(d.reply + '\n\n' + t('mb.photoNote'), { mode: 'ai', q: '📷 ' + (note || 'photo') }, I18N.lang());
+    } catch (err) {
+      panel.querySelectorAll('.msg.typing').forEach(n => n.remove());
+      line('assistant', err.message, { cls: 'error' });
+    } finally { sending = false; root.classList.remove('think'); }
+  });
+  panel.querySelector('#mbForget').addEventListener('click', async () => {
+    try { await post('/api/minty/forget'); history = []; saveHistory(); log.innerHTML = ''; restoreLog(); toast(t('mb.forgot'), '', 'good', 'check'); }
+    catch (err) { toast(err.message, '', 'bad'); }
+  });
+
+  // ---- a morning hello: the first time the app opens each day, Minty says how the plant is (from the rules) ----
+  let greeted = false;
+  document.addEventListener('sprout:live', e => {
+    const d = e.detail;
+    if (greeted || !S.user || !d || !d.eval || page() !== 'dashboard' || (S.tourOn && S.tourOn())) return;
+    greeted = true;
+    const day = new Date().toDateString();
+    try { if (localStorage.getItem('sprout-greet') === day) return; localStorage.setItem('sprout-greet', day); } catch (err) { return; }
+    const h = new Date().getHours(), name = (S.user.name || '').split(' ')[0];
+    setTimeout(() => {
+      if (panelOpen() || presenting) return;
+      const head = ($('#headline') && $('#headline').textContent) || '';
+      say(t(h < 12 ? 'mb.greetMorning' : h < 18 ? 'mb.greetDay' : 'mb.greetEvening', { n: name }) + ' ' + head, 9000);
+      minty.react('hello');
+    }, 2500);
+  });
+
   // ---- the exhibition's questions: prepared answers (recorded voice), instant, no AI and no internet needed ----
   const EX_N = 12;
   const norm = x => String(x).toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
@@ -877,7 +956,9 @@
     const typing = line('assistant', '…', { cls: 'typing' });
     root.classList.add('think'); setMood('think');
     try {
-      const d = await post('/api/minty/ask', { question: q, lang: I18N.lang(), page: page(), targets: targets(), info: pageInfo(), level,
+      const info = pageInfo(), wx = await weatherNow();
+      if (wx) info.weather = wx;
+      const d = await post('/api/minty/ask', { question: q, lang: I18N.lang(), page: page(), targets: targets(), info, level,
         history: history.slice(-6).map(h => ({ role: h.role, text: h.text })) });
       typing.remove();
       history.push({ role: 'user', text: q }, { role: 'assistant', text: d.answer, mode: d.mode }); saveHistory();
@@ -886,7 +967,7 @@
       setMood(m, 7000); if (act) minty.react(act);
       headMinty.setMood(m); if (act) headMinty.react(act);
       feel(d.mood);
-      await typeLine(d.answer, { mode: d.mode }, d.lang);
+      await typeLine(d.answer, { mode: d.mode, q }, d.lang);
       if (d.action) await doAction(d.action);
       if (d.point_to) pointAt(d.point_to);
       if (d.follow_up) offer(d.follow_up);

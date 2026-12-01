@@ -26,6 +26,8 @@ from flask import Blueprint, jsonify, request, send_file, session
 
 from webutil import limited, too_many
 
+import assistant
+
 API = "https://generativelanguage.googleapis.com/v1beta"
 VOICE = os.environ.get("TTS_VOICE", "Leda")   # a youthful prebuilt voice
 MAX_TEXT = 400
@@ -223,6 +225,7 @@ def make_api(core):
         if limited(f"tts:{who()}", 20, 60) or limited(f"tts-day:{who()}", 300, 86400):
             return too_many()
         audio, err = speak(key, ln, text)
+        assistant.log_use(core, session.get("uid"), "voice", "gemini", audio is None)   # made now (or not: quota used up)
         if audio is None:
             return jsonify(error=err), 429 if err == "busy" else 502
         with _lock:

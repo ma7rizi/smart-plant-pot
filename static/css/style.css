@@ -1659,3 +1659,13 @@ html.on-vine, html.on-vine body { cursor: pointer; }
 .mb.say-below .mb-say::after { bottom: auto; top: -7px; transform: rotate(225deg); }
 .mb.guide ~ * .mb-glow, .mb-glow { outline-width: 2px; outline-color: color-mix(in srgb, var(--good) 70%, transparent); }
 .reduce-motion .mb.guide .mascot, .reduce-motion .mb.guide .mascot * { animation: none !important; }
+
+/* Minty: 👍👎 under an answer, a leaf photo in the chat, the "forget" link */
+.mb-thumbs { display: inline-flex; gap: 2px; margin-inline-start: 6px; }
+.mb-thumbs button { border: 0; background: transparent; cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 8px; opacity: .55; transition: opacity .2s, transform .2s; }
+.mb-thumbs button:hover, .mb-thumbs button:focus-visible { opacity: 1; }
+.mb-thumbs button.on { opacity: 1; background: var(--surface-2); transform: scale(1.12); }
+.mb-log .mb-shot { display: block; max-width: 160px; max-height: 160px; margin-top: 6px; border-radius: 12px; object-fit: cover; }
+.mb-foot .link-btn { border: 0; background: none; padding: 0; color: var(--ink-2); text-decoration: underline; cursor: pointer; font: inherit; }
+.mb-form .icon-btn.talk.on { background: linear-gradient(135deg, #34c77b, #1fa3a0); color: #fff; animation: mb-glow 1.4s ease-in-out infinite; }
+.mb-panel.listening .mb-form { box-shadow: 0 0 0 3px color-mix(in srgb, #34c77b 45%, transparent); border-radius: 18px; }

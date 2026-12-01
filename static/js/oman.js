@@ -139,10 +139,11 @@
     if (c && Date.now() - c.at < 20 * 60e3) return c.w;
     const [lat, lon] = REGIONS[id].city;
     try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,uv_index_max,precipitation_sum&timezone=auto&forecast_days=1`);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,uv_index_max,precipitation_sum&timezone=auto&forecast_days=2`);
       if (!r.ok) return null;
       const d = await r.json();
-      const w = { now: d.current.temperature_2m, hum: d.current.relative_humidity_2m, max: d.daily.temperature_2m_max[0], uv: d.daily.uv_index_max[0], rain: d.daily.precipitation_sum[0] };
+      const w = { now: d.current.temperature_2m, hum: d.current.relative_humidity_2m, max: d.daily.temperature_2m_max[0], uv: d.daily.uv_index_max[0], rain: d.daily.precipitation_sum[0],
+        max2: d.daily.temperature_2m_max[1], rain2: d.daily.precipitation_sum[1] };   // max2, rain2: tomorrow
       wxCache[id] = { at: Date.now(), w };
       return w;
     } catch (err) { return null; }
@@ -274,5 +275,5 @@
     const p = document.body.dataset.page;
     ({ forest: paintForest, map: paintMap, water: paintWater, palm: paintPalm, dashboard: paintWeather }[p] || (() => { }))();
   });
-  S.oman = { regions: IDS, weatherFor };
+  S.oman = { regions: IDS, weatherFor, city: () => { try { return localStorage.getItem(CKEY) || 'muscat'; } catch (err) { return 'muscat'; } } };
 })();
