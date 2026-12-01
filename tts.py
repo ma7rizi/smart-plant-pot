@@ -117,13 +117,19 @@ def polish(pcm, rate):
         levels.append((sum(x * x for x in chunk) / len(chunk)) ** .5)
     if not levels or max(levels) < 1:
         return pcm
-    loud = max(250, max(levels) * .04)   # speech, as opposed to hiss
+    # The speech level is what most of the clip's voiced moments reach (the 95th percentile of the 10 ms
+    # levels). After the last word the model often leaves a breath or hiss at 3-9 % of that level, which is
+    # the small noise heard at the end: anything under 12 % of the speech level at the edges is cut.
+    ref = sorted(levels)[int(len(levels) * .95)]
+    loud = max(300, ref * .12)
     spoken = [i for i, v in enumerate(levels) if v >= loud]
+    if not spoken:
+        return pcm
     first, last = spoken[0], spoken[-1]
-    start = max(0, (first - 2) * win)
-    end = min(len(a), (last + 1) * win + int(rate * .06))   # 60 ms after the last word
+    start = max(0, (first - 3) * win)
+    end = min(len(a), (last + 1) * win + int(rate * .04))   # 40 ms after the last word
     out = a[start:end]
-    fade_in, fade_out = min(len(out), int(rate * .008)), min(len(out), int(rate * .05))
+    fade_in, fade_out = min(len(out), int(rate * .01)), min(len(out), int(rate * .08))
     for i in range(fade_in):
         out[i] = int(out[i] * i / fade_in)
     for i in range(fade_out):
@@ -209,7 +215,7 @@ def make_api(core):
         if not text:
             return jsonify(error="missing"), 400
         folder = cache_dir()
-        name = hashlib.sha256(f"{VOICE}|v3|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
+        name = hashlib.sha256(f"{VOICE}|v4|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
         path = os.path.join(folder, name)
         if os.path.exists(path):   # said before: no new request
             os.utime(path)
