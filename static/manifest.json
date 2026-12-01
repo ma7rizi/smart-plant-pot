@@ -1,11 +1,11 @@
 {
   "name": "Sprout · Smart Plant Pot",
   "short_name": "Sprout",
-  "description": "See how your plant feels: live readings, history and alerts from your Smart Plant Pot.",
+  "description": "Sprout, the smart plant pot from Oman: see how your plant feels, live readings, history, alerts and Minty, your plant helper. Arabic and English.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#070b12",
   "theme_color": "#070b12",
   "icons": [
@@ -68,5 +68,43 @@
   "categories": [
     "lifestyle",
     "utilities"
+  ],
+  "id": "/",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "screenshots": [
+    {
+      "src": "/icons/screen-wide-1.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Sprout: a pot that tells you how your plant feels"
+    },
+    {
+      "src": "/icons/screen-wide-2.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Missions, the Oman pages and Minty"
+    },
+    {
+      "src": "/icons/screen-narrow-1.jpg",
+      "sizes": "540x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Sprout on a phone"
+    },
+    {
+      "src": "/icons/screen-narrow-2.jpg",
+      "sizes": "540x1170",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Learn by playing"
+    }
   ]
 }

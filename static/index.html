@@ -51,6 +51,7 @@
       <div class="conn" id="conn" role="status"><span class="dot"></span><span id="connText"></span></div>
       <label class="select" id="profileWrap"><span class="sr" data-i18n="nav.profile"></span><select id="profileSel"></select></label>
       <button class="btn" id="simBtn" type="button" data-i18n-attr="aria-label:nav.simulator"><span data-ic="sliders"></span><span class="lbl" data-i18n="nav.simulator"></span></button>
+      <button class="icon-btn install-btn" id="installBtn" type="button" data-install hidden data-i18n-attr="aria-label:app.install;title:app.install"><span data-ic="download"></span></button>
       <button class="icon-btn" id="langBtn" type="button" data-i18n-attr="aria-label:nav.language;title:nav.language"><b class="lang-mark" id="langMark">ع</b></button>
       <button class="icon-btn" id="themeBtn" type="button" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><span data-ic="sun" id="themeIc"></span></button>
       <div class="user-box" id="userBox">
@@ -102,10 +103,38 @@
     <h2 class="section" data-i18n="land.featTitle"></h2>
     <div class="feat-grid" id="featGrid"></div>
 
+    <section class="card app-strip" data-install-only hidden aria-labelledby="appStripTitle">
+      <img src="/icons/icon-192.png" alt="" width="76" height="76" class="app-strip-ic">
+      <div class="app-strip-text">
+        <h2 id="appStripTitle" data-i18n="app.stripTitle"></h2>
+        <p data-i18n="app.stripText"></p>
+        <div class="app-plat"><span>iPhone · iPad</span><span>Android</span><span>Windows · Mac</span></div>
+      </div>
+      <button class="btn primary big" type="button" data-install hidden>📲 <span data-i18n="app.install"></span></button>
+    </section>
+
     <h2 class="section" data-i18n="about.team"></h2>
     <div class="team" id="landTeam"></div>
     <p class="note"><a href="#about" data-i18n="land.aboutLink"></a> · <a href="#help" data-i18n="land.helpLink"></a></p>
   </section>
+
+  <!-- ================= INSTALL THE APP ================= -->
+  <div class="modal" id="installPage" hidden role="dialog" aria-modal="true" aria-labelledby="instTitle">
+    <div class="card pad install-card">
+      <button class="icon-btn modal-x" type="button" data-close data-i18n-attr="aria-label:common.close">✕</button>
+      <div class="inst-head">
+        <img src="/icons/icon-192.png" alt="" width="68" height="68">
+        <div><h1 id="instTitle" data-i18n="app.title"></h1><p class="subline" data-i18n="app.sub"></p></div>
+      </div>
+      <ul class="inst-why">
+        <li><span data-ic="phone"></span><span data-i18n="app.why1"></span></li>
+        <li><span data-ic="bell"></span><span data-i18n="app.why2"></span></li>
+        <li><span data-ic="sparkle"></span><span data-i18n="app.why3"></span></li>
+      </ul>
+      <div id="instHow"></div>
+      <p class="caption inst-note" data-i18n="app.note"></p>
+    </div>
+  </div>
 
   <!-- ================= SIGN IN / SIGN UP ================= -->
   <div class="modal" id="authPage" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -512,6 +541,11 @@
     <section class="page" id="page-settings" hidden>
       <div class="page-head"><div><h1 data-i18n="set.title"></h1><p class="subline" data-i18n="set.sub"></p></div></div>
       <div class="settings-grid">
+        <div class="card pad app-card" data-install-only hidden>
+          <h2><span data-ic="phone"></span><span data-i18n="app.title"></span></h2>
+          <p class="subline" data-i18n="app.stripText"></p>
+          <button class="btn primary" type="button" data-install hidden>📲 <span data-i18n="app.install"></span></button>
+        </div>
         <form class="card pad" id="profileForm">
           <h2><span data-ic="user"></span><span data-i18n="set.profile"></span></h2>
           <div class="field"><label for="setName" data-i18n="form.fullName"></label><input id="setName" maxlength="80"><small class="err" data-for="name"></small></div>
@@ -920,6 +954,7 @@ const char* API_KEY    = "…";</pre>
   <script src="js/quest.js"></script>
   <script src="js/minty.js"></script>
   <script src="js/tour.js"></script>
+  <script src="js/install.js"></script>
   <script src="js/ambient.js"></script>
   <script src="js/oman.js"></script>
   <script src="js/labs.js"></script>

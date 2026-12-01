@@ -111,7 +111,7 @@
   }
   // ---- the natural voice: Gemini text to speech through /api/tts, kept per sentence for this visit ----
   let serverOk = null, audio = null, endNow = null;   // serverOk: null = not tried, false = not available now
-  const clips = new Map();
+  const clips = new Map(), blobs = new Map(), VOICE_V = 3;   // VOICE_V: bump when the clips change
   function serverClip(text, two) {
     const k = two + '|' + text;
     if (clips.has(k)) return clips.get(k);
@@ -120,10 +120,12 @@
     const job = (async () => {
       const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
       try {
-        const r = await fetch('/api/tts?lang=' + two + '&text=' + encodeURIComponent(text), { signal: ctl.signal });
+        const r = await fetch('/api/tts?v=' + VOICE_V + '&lang=' + two + '&text=' + encodeURIComponent(text), { signal: ctl.signal });
         if (!r.ok || !(r.headers.get('content-type') || '').includes('audio')) return pause(r);
         serverOk = true;
-        return URL.createObjectURL(await r.blob());
+        const blob = await r.blob(), url = URL.createObjectURL(blob);
+        blobs.set(url, blob);
+        return url;
       } catch (err) { return pause(null); } finally { clearTimeout(tm); }
     })();
     clips.set(k, job);
@@ -133,16 +135,82 @@
     const c = plain(text || ''), two = (l || I18N.lang()) === 'ar' ? 'ar' : 'en';
     if (c && serverOk !== false) splitSpeech(c).forEach(x => serverClip(x, two));
   }
-  function playClip(url, id, onFrac) {   // resolves true when played to the end (or stopped), false when it could not play
+  // Web Audio: one audio output for the whole visit. An <audio> element opens and closes the sound output for
+  // every line, and on some devices (Windows, Bluetooth) that leaves a small click or hiss at the end. Here the
+  // output stays open, each line fades in over 15 ms and fades to silence over its last 60 ms, and a stop
+  // fades out instead of cutting. A touch younger: played 7 % faster with the pitch following, as in VEX.
+  const RATE = 1.07;
+  let actx = null;
+  const audioCtx = () => {
+    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) try { actx = new C(); } catch (err) { actx = null; } }
+    return actx;
+  };
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, () => {   // browsers start sound only after a tap
+    const c = audioCtx();
+    if (c && c.state === 'suspended') c.resume().catch(() => { });
+  }, { passive: true, capture: true }));
+  const decoded = new Map();
+  async function playClip(url, id, onFrac) {   // resolves true when played to the end (or stopped), false when it could not play
+    if (id !== speakId) return true;
+    const c = audioCtx(), blob = blobs.get(url);
+    if (c && blob) {
+      try {
+        if (c.state === 'suspended') await c.resume();
+        if (c.state === 'running') {
+          let buf = decoded.get(url);
+          if (!buf) {
+            const bytes = await blob.arrayBuffer();
+            buf = await new Promise((ok, no) => { const p = c.decodeAudioData(bytes, ok, no); if (p && p.catch) p.catch(no); });
+            decoded.set(url, buf);
+          }
+          if (id !== speakId) return true;
+          return await playBuffer(c, buf, onFrac);
+        }
+      } catch (err) { /* fall back to the <audio> element */ }
+    }
+    return playElement(url, id, onFrac);
+  }
+  function playBuffer(c, buf, onFrac) {
+    return new Promise(res => {
+      const src = c.createBufferSource(), gain = c.createGain();
+      src.buffer = buf; src.playbackRate.value = RATE;
+      src.connect(gain); gain.connect(c.destination);
+      const t0 = c.currentTime + .03, dur = buf.duration / RATE, end = t0 + dur;
+      gain.gain.setValueAtTime(0, t0);
+      gain.gain.linearRampToValueAtTime(1, t0 + .015);
+      gain.gain.setValueAtTime(1, Math.max(t0 + .02, end - .06));
+      gain.gain.linearRampToValueAtTime(0, end);
+      let raf = 0, over = false;
+      const done = ok => { if (over) return; over = true; cancelAnimationFrame(raf); if (endNow === stop) endNow = null; res(ok); };
+      const stop = () => {   // fade out quickly instead of cutting the wave
+        const now = c.currentTime;
+        try { gain.gain.cancelScheduledValues(now); gain.gain.setValueAtTime(gain.gain.value, now); gain.gain.linearRampToValueAtTime(0, now + .05); src.stop(now + .06); } catch (err) { }
+        done(true);
+      };
+      const tick = () => { onFrac(Math.min(1, Math.max(0, (c.currentTime - t0) / dur))); raf = requestAnimationFrame(tick); };
+      endNow = stop;
+      src.onended = () => { onFrac(1); setTimeout(() => { try { src.disconnect(); gain.disconnect(); } catch (err) { } }, 50); done(true); };
+      src.start(t0);
+      src.stop(end + .02);   // the gain is already at zero here
+      tick();
+    });
+  }
+  function playElement(url, id, onFrac) {
     return new Promise(res => {
       if (id !== speakId) return res(true);
       const a = audio = new Audio(url);
-      // a touch younger: slightly faster with the pitch following (about one semitone up), as in VEX
-      a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = 1.07;
+      a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = RATE;
       let raf = 0, over = false;
       const end = ok => { if (over) return; over = true; cancelAnimationFrame(raf); if (endNow === stop) endNow = null; res(ok); };
       const stop = () => { a.pause(); end(true); };
-      const tick = () => { if (a.duration > 0 && isFinite(a.duration)) onFrac(Math.min(1, a.currentTime / a.duration)); raf = requestAnimationFrame(tick); };
+      const tick = () => {
+        if (a.duration > 0 && isFinite(a.duration)) {
+          onFrac(Math.min(1, a.currentTime / a.duration));
+          const left = a.duration - a.currentTime;   // fade the last 80 ms
+          a.volume = left < .08 ? Math.max(0, left / .08) : 1;
+        }
+        raf = requestAnimationFrame(tick);
+      };
       endNow = stop;
       a.onplaying = () => { cancelAnimationFrame(raf); tick(); };
       a.onended = () => { onFrac(1); end(true); };

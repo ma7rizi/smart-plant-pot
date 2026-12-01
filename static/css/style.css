@@ -1592,3 +1592,48 @@ html.on-vine, html.on-vine body { cursor: pointer; }
 /* Minty did something you asked: a small note in the chat, with Undo */
 .mb-log .msg.act p { background: color-mix(in srgb, #34c77b 14%, var(--surface-2)); border: 1px solid color-mix(in srgb, #34c77b 40%, transparent); font-weight: 600; }
 .mb-log .msg.act .act-undo { margin-top: 6px; font-size: 12.5px; padding: 4px 10px; }
+
+/* ---- Install the app ------------------------------------------------------------------------------ */
+.install-btn { color: var(--accent, #34c77b); }
+.install-card { position: relative; width: min(440px, calc(100vw - 32px)); }
+.inst-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding-inline-end: 34px; }
+.inst-head img { border-radius: 18px; box-shadow: 0 8px 22px rgba(31,163,160,.35); flex: none; }
+.inst-head h1 { font-size: 21px; margin: 0 0 4px; }
+.inst-head .subline { margin: 0; font-size: 13.5px; }
+.inst-why { list-style: none; margin: 0 0 16px; padding: 12px 14px; display: grid; gap: 10px; border-radius: 16px; background: var(--surface-2); }
+.inst-why li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.inst-why li > span:first-child { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 10px;
+  color: #1a9e72; background: color-mix(in srgb, #34c77b 18%, transparent); }
+.inst-why svg { width: 17px; height: 17px; }
+.inst-steps { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 10px; }
+.inst-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; font-size: 14.5px; line-height: 1.5; }
+.inst-steps li > b { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #fff;
+  background: linear-gradient(135deg, #34c77b, #1fa3a0); font-size: 13px; }
+.inst-ic { display: inline-grid; place-items: center; width: 24px; height: 24px; vertical-align: middle; margin: 0 2px; border-radius: 7px;
+  color: #2f7cf6; background: color-mix(in srgb, #2f7cf6 14%, transparent); }
+.inst-ic svg { width: 15px; height: 15px; }
+.inst-warn { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, #f0b429 16%, var(--surface-2)); font-size: 14px; line-height: 1.6; }
+.install-card .btn.wide { width: 100%; justify-content: center; }
+.inst-note { margin: 12px 0 0; text-align: center; }
+
+.app-strip { display: flex; align-items: center; gap: 22px; margin: 34px 0 8px; padding: 22px 26px; position: relative; overflow: hidden;
+  background: linear-gradient(120deg, color-mix(in srgb, #34c77b 16%, var(--surface)), color-mix(in srgb, #1fa3a0 12%, var(--surface))); }
+.app-strip[hidden] { display: none; }
+.app-strip-ic { border-radius: 20px; box-shadow: 0 10px 26px rgba(31,163,160,.35); flex: none; }
+.app-strip-text { flex: 1; min-width: 0; }
+.app-strip h2 { margin: 0 0 4px; font-size: 22px; }
+.app-strip p { margin: 0 0 10px; color: var(--ink-2); }
+.app-plat { display: flex; flex-wrap: wrap; gap: 6px; }
+.app-plat span { font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-2); }
+.app-strip .btn { flex: none; }
+@media (max-width: 700px) { .app-strip { flex-direction: column; text-align: center; } .app-plat { justify-content: center; } .app-strip .btn { width: 100%; justify-content: center; } }
+.app-card .btn { margin-top: 6px; }
+
+.install-nudge { position: fixed; z-index: 70; inset-inline: 10px; top: 66px; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px;
+  border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(0,0,0,.28); backdrop-filter: blur(10px);
+  animation: qx-rise .4s both; transition: opacity .3s, transform .3s; }
+.install-nudge.out { opacity: 0; transform: translateY(-12px); }
+.install-nudge img { border-radius: 12px; flex: none; }
+.install-nudge div { flex: 1; min-width: 0; display: grid; }
+.install-nudge b { font-size: 14px; } .install-nudge small { font-size: 12px; color: var(--ink-2); }
+.is-app .install-nudge { display: none; }
