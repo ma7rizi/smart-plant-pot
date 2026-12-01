@@ -53,7 +53,8 @@ def can_doc(user):
         "lang": "switch the site's language; arg = ar or en",
         "theme": "switch the look; arg = light, dark or auto",
         "voice": "turn Minty's voice on or off; arg = on or off",
-        "tour": "start the judges' tour of the site; arg = empty",
+        "tour": "start the judges' tour: Minty walks through every page of the site in order and explains each one out loud. "
+                "Use it when the user asks you to explain or show the whole site, all its pages or screens, or a tour; arg = empty",
         "plant_type": f"set the plant growing in the pot; arg = one of {PROFILES} (pot = the pot's own rules)",
         "plant_name": "rename the plant; arg = the new name, up to 40 characters",
         "morning": "the daily morning summary; arg = a time HH:MM (24 h) to turn it on at that time, or off",
@@ -170,6 +171,14 @@ Reply with JSON only:
   page they can do it on, or that they need to sign in. Never change the plant's state, face or readings."""
 
 
+# How Minty explains, chosen by the visitor (the facts and the rules above stay the same).
+LEVELS = {
+    "kid": "\n- Explain for a child of about 10: very simple words, one idea per sentence, and a fun everyday comparison.",
+    "expert": "\n- Explain for engineers and judges: precise and technical (sensor models, pins, thresholds, data flow, "
+              "how the rules decide), still at most 5 sentences, still only from the data.",
+}
+
+
 def parse_reply(obj, targets):
     """Validate the model's reply. Unknown moods become 'unsure'; point_to must be one of the page's ids."""
     if not isinstance(obj, dict) or not isinstance(obj.get("answer"), str) or not obj["answer"].strip():
@@ -229,8 +238,15 @@ BASIC_TEXT = {
 }
 
 
+TOUR_ASK = re.compile(r"جول[ةه]|اشرح (لي |لنا )?(الموقع|كل|جميع)|كل (الصفحات|الواجهات)|جميع (الصفحات|الواجهات)|عرّفني على الموقع|"
+                      r"\btour\b|show me (the site|around)|explain (the )?(whole )?(site|website)|all (the )?pages", re.I)
+
+
 def basic_reply(question, ln, plant_ctx):
     q = question.lower()
+    if TOUR_ASK.search(question):   # works with the AI off too
+        return {"answer": "تمام! يلا نبدأ جولة الحكّام من البداية." if ln == "ar" else "Sure! Let's start the judges' tour from the beginning.",
+                "mood": "excited", "point_to": None, "follow_up": None, "action": {"type": "tour"}}
     if plant_ctx and re.search(r"how|feel|حال|كيف|شعور|today|اليوم|now|الآن", q):
         return {"answer": ai.fallback_reply(question, plant_ctx, ln), "mood": "happy" if plant_ctx.get("state") == "healthy" else "thinking",
                 "point_to": None, "follow_up": None}
@@ -271,7 +287,7 @@ def make_api(core):
         data = {"lang": ln, "PROJECT": PROJECT, "PLANT": plant_ctx, "CAN": can_doc(user),
                 "SIGNED_IN": user is not None,
                 "PAGE": {"page": req["page"], "targets": req["targets"], "info": req["info"]}}
-        system = SYSTEM + "\n\nDATA (JSON):\n" + ai.json.dumps(data, ensure_ascii=False, default=str)
+        system = SYSTEM + LEVELS.get(d.get("level"), "") + "\n\nDATA (JSON):\n" + ai.json.dumps(data, ensure_ascii=False, default=str)
         turns = req["history"] + [("user", req["question"])]
         mode = "ai"
         reply = None
@@ -285,7 +301,7 @@ def make_api(core):
                 reply = None
         if reply is None:
             reply, mode = basic_reply(req["question"], ln, plant_ctx), "basic"
-            reply["action"] = None
+            reply.setdefault("action", None)
         if user is not None:
             assistant.log_use(core, session["uid"], "minty", ai.config()["provider"], mode == "basic")
         return jsonify(**reply, mode=mode, lang=ln, at=time.time())

@@ -124,3 +124,12 @@ def test_read_only_family_cannot_change_the_pot():
     assert minty.parse_action({"type": "plant_name", "arg": "Nana"}, viewer) is None
     assert minty.parse_action({"type": "watered", "arg": ""}, viewer) == {"type": "watered"}
     assert "plant_type" not in minty.can_doc(viewer)
+
+
+def test_explain_the_whole_site_starts_the_tour_even_without_ai(client, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    for q in ("اشرح لي الموقع كله", "ابدأ جولة الحكام", "Explain the whole site to me"):
+        d = client.post("/api/minty/ask", json={**Q, "question": q}).get_json()
+        assert d["action"] == {"type": "tour"} and d["mode"] == "basic"
+    assert client.post("/api/minty/ask", json={**Q, "question": "Why is the pot thirsty?"}).get_json()["action"] is None

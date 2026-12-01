@@ -1,7 +1,8 @@
 // Service worker: lets the website install as an app, opens instantly,
 // shows a friendly screen when there is no internet, and shows plant alerts.
 // Bump the version whenever the website changes, so installed apps fetch the new files.
-const CACHE = 'sprout-v26';
+const CACHE = 'sprout-v27';
+const VOICE = 'sprout-voice';   // Minty's recorded lines: kept across updates
 const SHELL = ['/offline.html', '/js/offline.js', '/icons/icon-192.png', '/icons/icon.svg'];
 
 self.addEventListener('install', event => {
@@ -11,7 +12,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== VOICE).map(k => caches.delete(k))))
       .then(() => self.clients.claim()));
 });
 
@@ -20,6 +21,15 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // Live plant data is never cached, so the app never shows old readings as if they were new.
   if (new URL(req.url).pathname.startsWith('/api/')) return;
+  // Minty's recorded lines (static/voice): from the device first, so the tour speaks at once, even offline.
+  const path = new URL(req.url).pathname;
+  if (path.startsWith('/voice/') && path.endsWith('.mp3')) {
+    event.respondWith(caches.open(VOICE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }))));
+    return;
+  }
   if (req.mode === 'navigate') {
     // Pages: always try the internet first; without it, show the offline screen.
     event.respondWith(fetch(req).catch(() => caches.match('/offline.html')));   // it shows the last reading kept in the browser

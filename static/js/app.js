@@ -637,10 +637,12 @@
     if (page === 'support') page = 'help';   // the old Support page is now part of the Help center
     const signedOut = !S.user;
     const pages = PAGES.concat(S.isAdmin ? ['admin'] : []);
+    const welcome = page === 'welcome';   // the visitors' home page, shown even when signed in (the judges' tour starts there)
+    if (welcome) page = 'landing';
     if (!page) page = signedOut ? 'landing' : 'dashboard';
     else if (signedOut && !PUBLIC.includes(page)) page = 'landing';
     else if (!pages.includes(page) && page !== 'landing') page = '404';
-    if (!signedOut && page === 'landing') page = 'dashboard';
+    if (!signedOut && page === 'landing' && !welcome) page = 'dashboard';
     document.body.dataset.page = page;
     $('#landing').hidden = page !== 'landing';
     $$('.page').forEach(p => { p.hidden = p.id !== 'page-' + page; });

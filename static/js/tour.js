@@ -8,13 +8,13 @@
   const t = (k, v) => I18N.t(k, v);
   // route: the page's hash; target: what Minty points at for each line; user: only for a signed-in owner
   const STOPS = [
-    { id: 'intro', route: '', target: ['demo', 'how'] },
-    { id: 'story', route: 'story', target: ['story', 'wiring'] },
-    { id: 'lab', route: 'lab', target: ['sliders', 'faces'] },
+    { id: 'intro', route: 'welcome', target: ['demo', 'how'] },   // the visitors' home page, also when signed in
+    { id: 'story', route: 'story', target: ['story', 'wiring', 'wiring'] },
+    { id: 'lab', route: 'lab', target: ['sliders', 'faces', 'oled'] },
     { id: 'dash', route: 'dashboard', target: ['scene', 'health'], user: true },
-    { id: 'minty', route: 'explore', target: ['hero', 'hero'] },
+    { id: 'minty', route: 'explore', target: ['hero', 'hero', 'hero'] },
     { id: 'missions', route: 'explore', target: ['missions', 'oman'] },
-    { id: 'water', route: 'water', target: ['falaj', 'falaj'] },
+    { id: 'water', route: 'water', target: ['falaj', 'falaj', 'falaj'] },
     { id: 'forest', route: 'forest', target: ['map', 'count'] },
     { id: 'impact', route: 'about', target: ['flow', 'faces'] },
   ];
@@ -58,7 +58,7 @@
   }
   function go(i) {
     clear();
-    if (S.minty) S.minty.stopPresent();
+    if (S.minty) { S.minty.stopPresent(); if (i === 0 && S.minty.calm) S.minty.calm(); }   // the tour starts in a quiet room
     const L = stops();
     if (i == null || i >= L.length) {
       set(null); paused = false; paint();
@@ -66,6 +66,7 @@
       return;
     }
     set(i); paused = false; paint();
+    if (i === 0 && S.minty && S.minty.preload) stops().forEach(st => st.target.forEach((x, k) => S.minty.preload(t(`jt.${st.id}.l${k + 1}`))));
     const want = L[i].route, now = location.hash.slice(1).split('/')[0];
     if (now !== want) location.hash = want;
     window.scrollTo({ top: 0, behavior: 'smooth' });

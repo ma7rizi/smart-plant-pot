@@ -1637,3 +1637,25 @@ html.on-vine, html.on-vine body { cursor: pointer; }
 .install-nudge div { flex: 1; min-width: 0; display: grid; }
 .install-nudge b { font-size: 14px; } .install-nudge small { font-size: 12px; color: var(--ink-2); }
 .is-app .install-nudge { display: none; }
+
+/* ---- Minty the guide: it points with the hand on the side of what it explains and moves the other hand as
+   it talks (the arms turn at the shoulder; the outline on the element is softer now that Minty points) ---- */
+.mascot .mx-arm-l { transform-origin: 24px 84px; }
+.mb.guide .mascot .mx-arm-l, .mb.guide .mascot .mx-arm-r { transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.mb.guide[data-point="left"] .mascot .mx-arm-l { animation: mx-point-l 1.1s ease-in-out infinite; }
+.mb.guide[data-point="right"] .mascot .mx-arm-r { animation: mx-point-r 1.1s ease-in-out infinite; }
+.mb.guide[data-point="down"] .mascot .mx-arm-r { animation: mx-point-d 1.1s ease-in-out infinite; }
+.mb.guide.talking:not([data-point="left"]) .mascot .mx-arm-l { animation: mx-talk-l 1.6s ease-in-out infinite; }
+.mb.guide.talking[data-point="left"] .mascot .mx-arm-r { animation: mx-talk-r 1.6s ease-in-out infinite; }
+.mb.guide[data-point="left"] .mascot { transform: rotate(-4deg); }
+.mb.guide[data-point="right"] .mascot { transform: rotate(4deg); }
+.mb.guide .mascot { transition: transform .4s ease; }
+@keyframes mx-point-l { 0%, 100% { transform: rotate(62deg); } 50% { transform: rotate(52deg) translateX(-2px); } }
+@keyframes mx-point-r { 0%, 100% { transform: rotate(-62deg); } 50% { transform: rotate(-52deg) translateX(2px); } }
+@keyframes mx-point-d { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(-8deg) translateY(2px); } }
+@keyframes mx-talk-l { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(38deg); } 55% { transform: rotate(14deg); } 75% { transform: rotate(46deg); } }
+@keyframes mx-talk-r { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-38deg); } 55% { transform: rotate(-14deg); } 75% { transform: rotate(-46deg); } }
+.mb.say-below .mb-say { bottom: auto; top: calc(100% + 8px); }
+.mb.say-below .mb-say::after { bottom: auto; top: -7px; transform: rotate(225deg); }
+.mb.guide ~ * .mb-glow, .mb-glow { outline-width: 2px; outline-color: color-mix(in srgb, var(--good) 70%, transparent); }
+.reduce-motion .mb.guide .mascot, .reduce-motion .mb.guide .mascot * { animation: none !important; }
