@@ -169,6 +169,8 @@ NEW_TABLES = """
     CREATE TABLE IF NOT EXISTS chat_messages (
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, role TEXT NOT NULL,
         text TEXT NOT NULL, created_at REAL, mode TEXT, tz_hour INTEGER);
+    CREATE TABLE IF NOT EXISTS minty_memory (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, question TEXT, answer TEXT, created_at REAL);
     CREATE TABLE IF NOT EXISTS ai_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, kind TEXT, provider TEXT,
         fallback INTEGER, day TEXT, created_at REAL);

@@ -1637,3 +1637,69 @@ html.on-vine, html.on-vine body { cursor: pointer; }
 .install-nudge div { flex: 1; min-width: 0; display: grid; }
 .install-nudge b { font-size: 14px; } .install-nudge small { font-size: 12px; color: var(--ink-2); }
 .is-app .install-nudge { display: none; }
+
+/* ---- Minty the guide: it points with the hand on the side of what it explains and moves the other hand as
+   it talks (the arms turn at the shoulder; the outline on the element is softer now that Minty points) ---- */
+.mascot .mx-arm-l { transform-origin: 24px 84px; }
+.mb.guide .mascot .mx-arm-l, .mb.guide .mascot .mx-arm-r { transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.mb.guide[data-point="left"] .mascot .mx-arm-l { animation: mx-point-l 1.1s ease-in-out infinite; }
+.mb.guide[data-point="right"] .mascot .mx-arm-r { animation: mx-point-r 1.1s ease-in-out infinite; }
+.mb.guide[data-point="down"] .mascot .mx-arm-r { animation: mx-point-d 1.1s ease-in-out infinite; }
+.mb.guide.talking:not([data-point="left"]) .mascot .mx-arm-l { animation: mx-talk-l 1.6s ease-in-out infinite; }
+.mb.guide.talking[data-point="left"] .mascot .mx-arm-r { animation: mx-talk-r 1.6s ease-in-out infinite; }
+.mb.guide[data-point="left"] .mascot { transform: rotate(-4deg); }
+.mb.guide[data-point="right"] .mascot { transform: rotate(4deg); }
+.mb.guide .mascot { transition: transform .4s ease; }
+@keyframes mx-point-l { 0%, 100% { transform: rotate(62deg); } 50% { transform: rotate(52deg) translateX(-2px); } }
+@keyframes mx-point-r { 0%, 100% { transform: rotate(-62deg); } 50% { transform: rotate(-52deg) translateX(2px); } }
+@keyframes mx-point-d { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(-8deg) translateY(2px); } }
+@keyframes mx-talk-l { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(38deg); } 55% { transform: rotate(14deg); } 75% { transform: rotate(46deg); } }
+@keyframes mx-talk-r { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-38deg); } 55% { transform: rotate(-14deg); } 75% { transform: rotate(-46deg); } }
+.mb.say-below .mb-say { bottom: auto; top: calc(100% + 8px); }
+.mb.say-below .mb-say::after { bottom: auto; top: -7px; transform: rotate(225deg); }
+.mb.guide ~ * .mb-glow, .mb-glow { outline-width: 2px; outline-color: color-mix(in srgb, var(--good) 70%, transparent); }
+.reduce-motion .mb.guide .mascot, .reduce-motion .mb.guide .mascot * { animation: none !important; }
+
+/* Minty: 👍👎 under an answer, a leaf photo in the chat, the "forget" link */
+.mb-thumbs { display: inline-flex; gap: 2px; margin-inline-start: 6px; }
+.mb-thumbs button { border: 0; background: transparent; cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 8px; opacity: .55; transition: opacity .2s, transform .2s; }
+.mb-thumbs button:hover, .mb-thumbs button:focus-visible { opacity: 1; }
+.mb-thumbs button.on { opacity: 1; background: var(--surface-2); transform: scale(1.12); }
+.mb-log .mb-shot { display: block; max-width: 160px; max-height: 160px; margin-top: 6px; border-radius: 12px; object-fit: cover; }
+.mb-foot .link-btn { border: 0; background: none; padding: 0; color: var(--ink-2); text-decoration: underline; cursor: pointer; font: inherit; }
+.mb-form .icon-btn.talk.on { background: linear-gradient(135deg, #34c77b, #1fa3a0); color: #fff; animation: mb-glow 1.4s ease-in-out infinite; }
+.mb-panel.listening .mb-form { box-shadow: 0 0 0 3px color-mix(in srgb, #34c77b 45%, transparent); border-radius: 18px; }
+
+/* ---- Minty the guide: vanish in leaf mist, appear beside the next part, a smooth glide when close ---- */
+.mb.glide { transition: left .5s cubic-bezier(.45, 0, .2, 1), top .5s cubic-bezier(.45, 0, .2, 1); }
+.mb.poof-out .mb-body { animation: mb-poof-out .26s ease-in forwards; }
+.mb.poof-hide .mb-body { opacity: 0; transform: scale(.55); }
+.mb.poof-in .mb-body { animation: mb-poof-in .38s cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes mb-poof-out { to { opacity: 0; transform: scale(.55) translateY(6px); filter: blur(3px); } }
+@keyframes mb-poof-in { 0% { opacity: 0; transform: scale(.55) translateY(-6px); filter: blur(3px); } 70% { opacity: 1; transform: scale(1.05); filter: none; } 100% { transform: scale(1); } }
+.mb-puff { position: fixed; z-index: 41; width: 0; height: 0; pointer-events: none; }
+.mb-puff .mist { position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(190, 240, 205, .55), rgba(120, 210, 150, .18) 55%, transparent 72%); animation: mb-mist .7s ease-out forwards; }
+.mb-puff b { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 0 70% 0 70%;
+  background: linear-gradient(135deg, #8be3a8, #2f9e5e); opacity: 0; animation: mb-leaf .75s ease-out var(--d) forwards; }
+@keyframes mb-mist { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes mb-leaf { 0% { opacity: .95; transform: translate(0, 0) rotate(var(--r)) scale(.6); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(calc(var(--r) + 120deg)) scale(1); } }
+/* the spotlight: the page dims a little around the part being explained */
+.mb-spot { position: fixed; z-index: 38; border-radius: 18px; pointer-events: none; box-shadow: 0 0 0 200vmax rgba(4, 10, 8, .42);
+  transition: left .45s cubic-bezier(.45, 0, .2, 1), top .45s cubic-bezier(.45, 0, .2, 1), width .45s cubic-bezier(.45, 0, .2, 1), height .45s cubic-bezier(.45, 0, .2, 1), opacity .35s;
+  outline: 2px solid rgba(140, 230, 170, .55); outline-offset: 0; animation: fade .35s ease both; }
+:root[data-theme="light"] .mb-spot { box-shadow: 0 0 0 200vmax rgba(10, 30, 20, .26); }
+.mb-spot[hidden] { display: none; }
+.mb.guide { z-index: 45; }
+.mb.guide .mb-say { z-index: 2; }
+.reduce-motion .mb-spot { transition: none; }
+/* the pointing hand raises only once Minty has landed; up = pointing at something below it */
+.mb.guide[data-point="up"] .mascot .mx-arm-r { animation: mx-point-u 1.1s ease-in-out infinite; }
+@keyframes mx-point-u { 0%, 100% { transform: rotate(-150deg); } 50% { transform: rotate(-140deg) translateY(-2px); } }
+.mb.guide.talking[data-point="up"] .mascot .mx-arm-l, .mb.guide.talking[data-point="down"] .mascot .mx-arm-l { animation: mx-talk-l 1.6s ease-in-out infinite; }
+
+/* during the tour, what Minty explains stops just below the tour bar when the page scrolls to it */
+body.touring main *, body.touring #landing * { scroll-margin-top: 150px; scroll-margin-bottom: 150px; }
+@media (max-width: 600px) { body.touring main *, body.touring #landing * { scroll-margin-top: 130px; scroll-margin-bottom: 190px; } }
+/* the tour keeps the screen calm: the points badge steps aside while Minty talks */
+body.touring .qx-hud { opacity: 0; pointer-events: none; transition: opacity .3s; }

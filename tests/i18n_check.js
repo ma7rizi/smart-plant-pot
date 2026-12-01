@@ -19,7 +19,7 @@ for (const f of files) {
 }
 const fam = {
   alertKind: 'soil temp light humidity watered reminders other morning replies', care: 'fertilise rotate clean repot', chip: 'why water day spot',
-  demo: 'happy happyT thirsty thirstyT watered wateredT night nightT', fbKind: 'advice ai help', 'pot': 'classic terracotta concrete glazed',
+  demo: 'happy happyT thirsty thirstyT watered wateredT night nightT', fbKind: 'advice ai help minty', 'pot': 'classic terracotta concrete glazed',
   pres: 'happy drying thirsty watering achievement done', season: 'national ramadan eid', sensor: 'soil temp light humidity',
   slider: 'soil temp exposure humidity hour', speed: '0 1 2 3 4', spot: '0 1 2 3 4', state: 'healthy normal unhealthy sleeping',
   status: 'open in_progress answered closed all', survey: 'easy useful recommend', theme: 'auto light dark',

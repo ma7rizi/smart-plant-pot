@@ -124,3 +124,46 @@ def test_read_only_family_cannot_change_the_pot():
     assert minty.parse_action({"type": "plant_name", "arg": "Nana"}, viewer) is None
     assert minty.parse_action({"type": "watered", "arg": ""}, viewer) == {"type": "watered"}
     assert "plant_type" not in minty.can_doc(viewer)
+
+
+def test_explain_the_whole_site_starts_the_tour_even_without_ai(client, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    for q in ("اشرح لي الموقع كله", "ابدأ جولة الحكام", "Explain the whole site to me", "اشرح عن الموقع بشكل مختصر",
+              "عرفني على التطبيق", "شرح مختصر للموقع", "give me a quick tour", "explain the website briefly", "tell me about the app"):
+        d = client.post("/api/minty/ask", json={**Q, "question": q}).get_json()
+        assert d["action"] == {"type": "tour"} and d["mode"] == "basic"
+    assert client.post("/api/minty/ask", json={**Q, "question": "Why is the pot thirsty?"}).get_json()["action"] is None
+
+
+# ---- feedback, memory and the week ----------------------------------------------------------------
+def test_visitors_can_rate_an_answer_and_the_admin_sees_it(client):
+    assert client.post("/api/minty/feedback", json={"vote": 1}).status_code == 400
+    assert client.post("/api/minty/feedback", json={"vote": -1, "question": "Why?", "answer": "Because."}).get_json() == {"ok": True}
+    from conftest import login_admin
+    login_admin(client)
+    d = client.get("/api/admin/feedback").get_json()
+    assert {"kind": "minty", "up": 0, "down": 1} in d["votes"] and d["most_disliked"][0]["ref"] == "Why?"
+
+
+def test_minty_remembers_a_signed_in_user_and_can_forget(client, monkeypatch):
+    signup(client)
+    send_reading(client)
+    sent = []
+
+    def fake_post(url, headers, body, timeout):
+        sent.append(body["system_instruction"]["parts"][0]["text"])
+        return {"candidates": [{"content": {"parts": [{"text": json.dumps({"answer": "Water it at sunset.", "mood": "happy", "point_to": "", "follow_up": "", "action": {"type": "none", "arg": ""}})}]}}]}
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai, "_post", fake_post)
+    client.post("/api/minty/ask", json={**Q, "question": "When should I water?", "info": {"weather": "Muscat: today max 41 C"}})
+    client.post("/api/minty/ask", json={**Q, "question": "And tomorrow?"})
+    assert '"MEMORY": null' in sent[0] and "When should I water?" in sent[1] and "Water it at sunset." in sent[1]
+    assert "Muscat: today max 41 C" in sent[0] and '"week"' in sent[0]   # the weather and the week reach the AI
+    assert client.post("/api/minty/forget").get_json() == {"ok": True}
+    client.post("/api/minty/ask", json={**Q, "question": "Hi"})
+    assert '"MEMORY": null' in sent[2]
+
+
+def test_visitors_have_no_memory(client):
+    assert client.post("/api/minty/forget").status_code == 401

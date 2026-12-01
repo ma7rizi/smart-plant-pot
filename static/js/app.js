@@ -388,8 +388,13 @@
     S.isAdmin = user.role === 'admin';
     S.viewer = user.access === 'viewer';
     // The server keeps the user's choices, so they follow them to every device.
-    UI.saveLocal({ lang: user.lang, theme: user.theme, motion: user.reduce_motion ? 'reduce' : '' });
-    if (user.lang !== I18N.lang()) I18N.set(user.lang);
+    // The language on screen (a ?lang= link, or the choice made in this browser) wins over the one saved in the
+    // account, and updates it: the site never switches language by itself. A new device takes the account's.
+    const shown = new URLSearchParams(location.search).get('lang') || UI.local().lang;
+    const lang = shown === 'ar' || shown === 'en' ? shown : user.lang;
+    if (lang !== user.lang) { user.lang = lang; post('/api/account', { lang }).catch(() => { }); }
+    UI.saveLocal({ lang, theme: user.theme, motion: user.reduce_motion ? 'reduce' : '' });
+    if (lang !== I18N.lang()) I18N.set(lang);
     UI.applyTheme(user.theme || 'auto');
     UI.applyMotion(user.reduce_motion);
     UI.applySeason(user.seasonal);
@@ -637,10 +642,12 @@
     if (page === 'support') page = 'help';   // the old Support page is now part of the Help center
     const signedOut = !S.user;
     const pages = PAGES.concat(S.isAdmin ? ['admin'] : []);
+    const welcome = page === 'welcome';   // the visitors' home page, shown even when signed in (the judges' tour starts there)
+    if (welcome) page = 'landing';
     if (!page) page = signedOut ? 'landing' : 'dashboard';
     else if (signedOut && !PUBLIC.includes(page)) page = 'landing';
     else if (!pages.includes(page) && page !== 'landing') page = '404';
-    if (!signedOut && page === 'landing') page = 'dashboard';
+    if (!signedOut && page === 'landing' && !welcome) page = 'dashboard';
     document.body.dataset.page = page;
     $('#landing').hidden = page !== 'landing';
     $$('.page').forEach(p => { p.hidden = p.id !== 'page-' + page; });

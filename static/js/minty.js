@@ -90,12 +90,14 @@
     const two = lang.slice(0, 2), list = voices.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(two));
     // a child's voice first; then a female voice (closer to a child's when raised); then any
     const rank = { child: 6, female: 4, other: 3, male: 2 };
-    const score = v => rank[kindOf(v)] + (v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase() ? .5 : 0) + (v.localService ? .25 : 0);
+    // as in VEX: the natural (neural) voices sound far less robotic, so they come first within each kind
+    const natural = v => (/natural|neural|premium|enhanced|online/i.test(v.name) ? 1.5 : 0);
+    const score = v => rank[kindOf(v)] + natural(v) + (v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase() ? .5 : 0);
     const v = list.sort((a, b) => score(b) - score(a))[0] || null;
     return { v, kind: kindOf(v) };
   }
   // how much to raise the pitch and speed for each kind of voice (pitch goes from 0 to 2; 1 is normal)
-  const KID = { child: [1.1, 1.05], female: [1.6, 1.1], other: [1.7, 1.1], male: [1.95, 1.12], none: [1.7, 1.1] };
+  const KID = { child: [1.1, 1.05], female: [1.75, 1.08], other: [1.8, 1.08], male: [2, 1.1], none: [1.75, 1.08] };   // VEX: 1.7
   const plain = text => String(text).replace(/[\u{1F300}-\u{1FAFF}\u{1F000}-\u{1F2FF}☀-➿️‍]/gu, '').replace(/\s+/g, ' ').trim();
   // One natural take per line sounds smooth, so a line is spoken whole. Only long answers are cut, and only at
   // the end of a sentence, into a few large pieces (never at commas).
@@ -111,7 +113,7 @@
   }
   // ---- the natural voice: Gemini text to speech through /api/tts, kept per sentence for this visit ----
   let serverOk = null, audio = null, endNow = null;   // serverOk: null = not tried, false = not available now
-  const clips = new Map(), blobs = new Map(), VOICE_V = 4;   // VOICE_V: bump when the clips change
+  const clips = new Map(), blobs = new Map(), VOICE_V = 6;   // VOICE_V: bump when the clips change
   function serverClip(text, two) {
     const k = two + '|' + text;
     if (clips.has(k)) return clips.get(k);
@@ -131,9 +133,29 @@
     clips.set(k, job);
     return job;
   }
+  // ---- recorded lines: the tour, "Meet Minty" and the exhibition answers are recorded once with the same
+  // voice (static/voice, made by tools/make_voice.py), so they play at once and work without internet (the
+  // service worker keeps them). Any other line is made by /api/tts as before.
+  let ready = null;
+  const readyIndex = () => ready || (ready = fetch('/voice/index.json').then(r => (r.ok ? r.json() : {})).catch(() => { ready = null; return {}; }));
+  readyIndex();
+  function readyClip(clean, two) {
+    return readyIndex().then(idx => {
+      const f = idx[two + '|' + clean];
+      if (!f) return null;
+      const k = 'ready|' + f;
+      if (clips.has(k)) return clips.get(k);
+      const job = fetch('/voice/' + f).then(r => (r.ok ? r.blob() : null)).then(b => {
+        if (!b) { clips.delete(k); return null; }
+        const url = URL.createObjectURL(b); blobs.set(url, b); return url;
+      }).catch(() => { clips.delete(k); return null; });
+      clips.set(k, job);
+      return job;
+    });
+  }
   function preloadVoice(text, l) {   // fetch a line's voice ahead of time (the next line of a presentation)
     const c = plain(text || ''), two = (l || I18N.lang()) === 'ar' ? 'ar' : 'en';
-    if (c && serverOk !== false) splitSpeech(c).forEach(x => serverClip(x, two));
+    if (c) readyClip(c, two).then(u => { if (!u && serverOk !== false) splitSpeech(c).forEach(x => serverClip(x, two)); });
   }
   // Web Audio: one audio output for the whole visit. An <audio> element opens and closes the sound output for
   // every line, and on some devices (Windows, Bluetooth) that leaves a small click or hiss at the end. Here the
@@ -231,6 +253,14 @@
     if (!clean) return false;
     const pieces = splitSpeech(clean), total = pieces.reduce((n, x) => n + x.length, 0);
     const report = n => { if (id === speakId && onShare) onShare(Math.min(1, n / total)); };
+    const rec = await readyClip(clean, two);   // a recorded line: no waiting
+    if (id !== speakId) return true;
+    if (rec) {
+      root.classList.add('talking');
+      const ok = await playClip(rec, id, f => report(f * total));
+      if (id === speakId) root.classList.remove('talking');
+      if (ok || id !== speakId) { report(total); return true; }
+    }
     if (serverOk !== false) {
       const urls = pieces.map(x => serverClip(x, two));   // all requested at once
       const first = await Promise.race([urls[0], new Promise(r => setTimeout(() => r(null), 15000))]);
@@ -457,16 +487,157 @@
     const m = MARK[page()] || {};
     return Object.keys(m).filter(k => { const el = document.querySelector(m[k]); return el && el.offsetParent !== null; });
   }
-  function pointAt(id) {
+  function pointAt(id, quiet) {   // quiet: scroll to it only (the guide's spotlight shows it)
     const sel = (MARK[page()] || {})[id], el = sel && document.querySelector(sel);
-    if (!el) return;
+    if (!el) return null;
     const r = el.getBoundingClientRect();
-    if (r.top < 60 || r.bottom > innerHeight) el.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+    if (r.top < topLimit() || r.bottom > innerHeight - (innerWidth <= 600 ? 190 : 20)) el.scrollIntoView({ block: r.height > innerHeight * .6 ? 'start' : 'center', behavior: reduced() ? 'auto' : 'smooth' });
     $$('.mb-glow').forEach(n => n.classList.remove('mb-glow'));
+    if (quiet && !reduced()) return el;
     el.classList.add('mb-glow');
     setTimeout(() => el.classList.remove('mb-glow'), 4500);
+    return el;
   }
+
+  // ---- Minty as a guide ------------------------------------------------------------------------------
+  // While presenting, Minty goes next to what it explains: to a part close by it glides, otherwise it vanishes
+  // in a little puff of leaf mist and appears beside the next part. Once it has landed it raises the hand on
+  // that side to point, and only then speaks. It stays where it is between lines and between the tour's stops
+  // (no flying back and forth); it goes home to its corner, the same way, only when the presentation (or the
+  // whole tour) ends. A spotlight dims the page around the part being explained. With reduced motion there is
+  // no movement: the spotlight only.
+  let guideEl = null, guideRaf = 0, guided = false, moving = false;
+  const spot = document.createElement('div');
+  spot.className = 'mb-spot'; spot.hidden = true; spot.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(spot);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const topLimit = () => (document.body.classList.contains('touring') ? (innerWidth <= 600 ? 118 : 132) : 70);   // below the tour bar
+  function placeSpot() {
+    if (!guideEl || !guideEl.isConnected) { spot.hidden = true; return; }
+    const r = guideEl.getBoundingClientRect(), pad = 10;
+    Object.assign(spot.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+    spot.hidden = false;
+  }
+  function spotFor(el) {   // the spotlight on this element (the green outline is not needed with it)
+    guideEl = el;
+    spot.classList.toggle('on', !!el);
+    placeSpot();
+  }
+  const narrow = () => innerWidth <= 600;
+  function guideSpot() {   // where Minty stands for guideEl, and which hand points
+    const r = guideEl.getBoundingClientRect(), { w, h } = dims(), gap = 14, lim = topLimit();
+    // On a phone there is no room beside the content: Minty stays in its corner and points up at the
+    // spotlit part (it never stands on the text).
+    if (narrow()) { const home = clampPos(innerWidth - w - 10, innerHeight - h - 14); return { x: home.x, y: home.y, dir: 'up' }; }
+    const top = Math.max(r.top, lim), bottom = Math.min(r.bottom, innerHeight - 10);
+    const midY = (top + Math.min(bottom, top + 240)) / 2 - h / 2;
+    let x, y, dir;
+    if (innerWidth > 600 && innerWidth - r.right >= w + gap * 2) { x = r.right + gap; y = midY; dir = 'left'; }   // room on the right: point left
+    else if (innerWidth > 600 && r.left >= w + gap * 2) { x = r.left - w - gap; y = midY; dir = 'right'; }        // room on the left: point right
+    else if (top - h - gap > lim) { x = r.left + r.width * .62 - w / 2; y = top - h - 4; dir = 'down'; }          // above it: point down
+    else if (innerHeight - Math.min(r.bottom, innerHeight) > h + gap) { x = r.left + r.width * .62 - w / 2; y = r.bottom + gap; dir = 'up'; }   // below it: point up
+    else { x = r.right - w - 8; y = top + 8; dir = 'left'; }                                                        // tuck into its corner
+    const p = clampPos(x, y);
+    return { x: p.x, y: Math.max(p.y, lim), dir };
+  }
+  function puff(x, y) {   // a little burst of leaf mist where Minty vanishes or appears
+    const box = document.createElement('div');
+    box.className = 'mb-puff'; box.style.left = x + 'px'; box.style.top = y + 'px';
+    let html = '<i class="mist"></i>';
+    for (let k = 0; k < 9; k++) {
+      const a = k / 9 * 6.283 + Math.random() * .5, d = 26 + Math.random() * 22;
+      html += `<b style="--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d * .8).toFixed(1)}px;--r:${Math.round(Math.random() * 360)}deg;--d:${(Math.random() * 90).toFixed(0)}ms"></b>`;
+    }
+    box.innerHTML = html;
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 900);
+  }
+  function setPos(x, y, dir) {
+    root.classList.add('free');
+    root.style.left = x + 'px'; root.style.top = y + 'px';
+    sayBox.classList.toggle('left', x + dims().w / 2 > innerWidth / 2);
+    root.classList.toggle('say-below', y < 190);
+    if (dir) root.dataset.point = dir;
+  }
+  // Go next to el; resolves once Minty has landed (so the line starts after the movement, never during it).
+  async function guideTo(el) {
+    if (!el || P.hidden) return;
+    spotFor(el);
+    if (reduced()) return;
+    root.classList.add('guide');
+    const to = guideSpot(), from = root.getBoundingClientRect();
+    const dist = Math.hypot(to.x - from.left, to.y - from.top);
+    if (dist < 6 && root.dataset.point) { root.dataset.point = to.dir; return; }
+    moving = true;
+    sayBox.hidden = true; delete root.dataset.point;
+    const { w, h } = dims();
+    if (dist < 260 && root.classList.contains('free')) {   // close by: a short, smooth glide
+      root.classList.add('glide');
+      setPos(to.x, to.y);
+      await wait(520);
+      root.classList.remove('glide');
+    } else {   // further: vanish in a puff of leaf mist and appear beside the next part
+      root.classList.add('poof-out');
+      puff(from.left + w / 2, from.top + h * .55);
+      await wait(260);
+      root.classList.remove('poof-out'); root.classList.add('poof-hide');
+      setPos(to.x, to.y);
+      await wait(120);
+      puff(to.x + w / 2, to.y + h * .55);
+      root.classList.remove('poof-hide'); root.classList.add('poof-in');
+      await wait(380);
+      root.classList.remove('poof-in');
+    }
+    moving = false;
+    if (guideEl === el) setPos(to.x, to.y, to.dir);   // landed: raise the hand
+    await wait(180);
+  }
+  function positionGuide() {   // follow the element while the page scrolls (no animation)
+    if (!guideEl || moving) return;
+    placeSpot();
+    if (!root.classList.contains('guide')) return;
+    const to = guideSpot();
+    setPos(to.x, to.y, to.dir);
+  }
+  // Back to the corner (the same puff), when the presentation or the whole tour is over.
+  async function endGuide() {
+    spotFor(null); spot.hidden = true;
+    if (!root.classList.contains('guide')) return;
+    if (narrow() || reduced()) { delete root.dataset.point; root.classList.remove('guide', 'say-below'); place(); return; }   // already home
+    const { w, h } = dims(), from = root.getBoundingClientRect();
+    delete root.dataset.point; sayBox.hidden = true;
+    if (!reduced()) {
+      root.classList.add('poof-out'); puff(from.left + w / 2, from.top + h * .55);
+      await wait(260);
+      root.classList.remove('poof-out'); root.classList.add('poof-hide');
+    }
+    root.classList.remove('guide', 'say-below');
+    place();
+    if (!reduced()) {
+      await wait(120);
+      const r = root.getBoundingClientRect();
+      puff(r.left + w / 2, r.top + h * .55);
+      root.classList.remove('poof-hide'); root.classList.add('poof-in');
+      await wait(380);
+      root.classList.remove('poof-in');
+      minty.react('hello');   // a wave, back home
+    }
+  }
+  // The judges' tour keeps Minty out as a guide from the first stop to the last.
+  function setGuided(on) { guided = on; if (!on && !presenting) endGuide(); }
+  addEventListener('scroll', () => { if (guideEl && !guideRaf) guideRaf = requestAnimationFrame(() => { guideRaf = 0; positionGuide(); }); }, { passive: true });
+  addEventListener('resize', () => { if (guideEl) positionGuide(); });
   // Small facts from the page for context (never sensor readings: the server has those).
+  // today's and tomorrow's weather in the visitor's city (Open-Meteo, fetched by the browser), for advice
+  async function weatherNow() {
+    if (!S.oman || !S.oman.weatherFor) return null;
+    const id = S.oman.city();
+    const w = await Promise.race([S.oman.weatherFor(id), new Promise(r => setTimeout(() => r(null), 1500))]);
+    if (!w) return null;
+    const city = t('map.r.' + id + '.city');
+    return `${city}: now ${Math.round(w.now)} C, humidity ${Math.round(w.hum)} %, today max ${Math.round(w.max)} C, rain ${w.rain} mm` +
+      (w.max2 != null ? `; tomorrow max ${Math.round(w.max2)} C, rain ${w.rain2} mm` : '');
+  }
   function pageInfo() {
     const p = page(), info = { title: document.title.slice(0, 120) };
     if (p === 'quiz' && $('#qsQ')) info.quiz_question = $('#qsQ').textContent;
@@ -485,6 +656,7 @@
   panel.innerHTML = `
     <div class="mb-head"><div class="mb-head-minty" id="mbHeadMinty"></div>
       <div class="mb-title"><b>${esc(t('mb.name'))}</b><small id="mbSub"></small></div>
+      <button type="button" class="icon-btn small" id="mbLevel">💬</button>
       <button type="button" class="icon-btn small" id="mbVoice" aria-pressed="false">🔈</button>
       <button type="button" class="icon-btn small" id="mbSize"></button>
       <button type="button" class="icon-btn small" id="mbFree" aria-pressed="true">✈️</button>
@@ -495,9 +667,9 @@
     <div class="mb-tab" data-tab="ask">
       <div role="log" aria-live="polite" class="mb-log-wrap"><ol class="mb-log" id="mbLog"></ol></div>
       <div class="chips mb-chips" id="mbChips"></div>
-      <form class="chat-form mb-form" id="mbForm"><button type="button" class="icon-btn mic" id="mbMic" hidden>${icon('mic')}</button><textarea id="mbIn" rows="1" maxlength="500"></textarea>
+      <form class="chat-form mb-form" id="mbForm"><button type="button" class="icon-btn talk" id="mbTalk" hidden aria-pressed="false">🎧</button><button type="button" class="icon-btn mic" id="mbMic" hidden>${icon('mic')}</button><button type="button" class="icon-btn photo" id="mbPhoto" hidden>${icon('camera')}</button><input type="file" id="mbPhotoIn" accept="image/*" capture="environment" hidden><textarea id="mbIn" rows="1" maxlength="500"></textarea>
         <button type="submit" class="icon-btn send" id="mbSend">${icon('send')}</button></form>
-      <p class="caption mb-foot" id="mbFoot"></p>
+      <p class="caption mb-foot"><span id="mbFoot"></span> <button type="button" class="link-btn" id="mbForget" hidden></button></p>
     </div>
     <div class="mb-tab" data-tab="missions" hidden><div id="mbMissions"></div></div>
     <div class="mb-tab" data-tab="news" hidden><ul class="mb-news" id="mbNews"></ul></div>`;
@@ -514,6 +686,9 @@
     b('#mbSize', t(P.size === 'small' ? 'mb.bigger' : 'mb.smaller')); panel.querySelector('#mbSize').textContent = P.size === 'small' ? '🔍' : '🔎';
     b('#mbFree', t('mb.free')); panel.querySelector('#mbFree').setAttribute('aria-pressed', P.free); panel.querySelector('#mbFree').classList.toggle('on', P.free);
     b('#mbHide', t('mb.hide')); b('#mbClose', t('common.close')); b('#mbMic', t('chat.mic'));
+    b('#mbLevel', t('mb.level.' + (level || 'normal'))); panel.querySelector('#mbLevel').textContent = { kid: '🧒', expert: '🎓' }[level] || '💬';
+    panel.querySelector('#mbLevel').classList.toggle('on', !!level);
+    b('#mbTalk', t(talkOn ? 'mb.talkStop' : 'mb.talk')); panel.querySelector('#mbTalk').classList.toggle('on', talkOn); panel.querySelector('#mbTalk').setAttribute('aria-pressed', talkOn);
     b('#mbVoice', t(voiceOn ? 'mb.voiceOff' : 'mb.voiceOn')); panel.querySelector('#mbVoice').textContent = voiceOn ? '🔊' : '🔈';
     panel.querySelector('#mbVoice').setAttribute('aria-pressed', voiceOn); panel.querySelector('#mbVoice').classList.toggle('on', voiceOn);
     panel.querySelector('#mbVoice').hidden = !canSpeak;
@@ -522,8 +697,11 @@
     input.placeholder = t('mb.ph'); input.setAttribute('aria-label', t('mb.ph'));
     panel.querySelector('#mbSend').setAttribute('aria-label', t('chat.send'));
     panel.querySelector('#mbFoot').textContent = t('mb.foot');
+    const fg = panel.querySelector('#mbForget'); fg.hidden = !S.user; fg.textContent = '🧹 ' + t('mb.forget');
+    const ph = panel.querySelector('#mbPhoto'); ph.hidden = !(S.user && status.enabled); ph.setAttribute('aria-label', t('mb.photo')); ph.title = t('mb.photo');
     const chips = (t('mb.chips.' + page()) !== 'mb.chips.' + page() ? t('mb.chips.' + page()) : t('mb.chips.default')).split('|');
-    panel.querySelector('#mbChips').innerHTML = chips.map(c => `<button type="button" class="chip-btn">${esc(c)}</button>`).join('');
+    panel.querySelector('#mbChips').innerHTML = chips.map(c => `<button type="button" class="chip-btn">${esc(c)}</button>`).join('')
+      + `<button type="button" class="chip-btn faq-chip" data-faq>📋 ${esc(t('ex.title'))}</button>`;
     if (tab === 'missions') paintMissions();
     if (tab === 'news') paintNews();
   }
@@ -565,22 +743,55 @@
     if (voiceOn && hello) say(t('mb.voiceHi'), 0, { voice: true });
   }
   panel.querySelector('#mbVoice').addEventListener('click', () => setVoice(!voiceOn, true));
-  if (Rec) {
+  // ---- listening: the mic asks once; 🎧 is a hands-free talk (listen, answer out loud, listen again) ----
+  let level = '';
+  try { level = localStorage.getItem('sprout-minty-level') || ''; } catch (err) { }
+  panel.querySelector('#mbLevel').addEventListener('click', () => {
+    level = { '': 'kid', kid: 'expert', expert: '' }[level];
+    try { localStorage.setItem('sprout-minty-level', level); } catch (err) { }
+    paintPanel();
+    toast(t('mb.level.' + (level || 'normal')), t('mb.levelHint'), 'info', 'chat');
+  });
+  let talkOn = false, talkMiss = 0;
+  function listenOnce(onText, onEnd) {   // one question by voice; onEnd(heard) when the listening stops
+    if (!Rec || rec) return false;
     const mic = panel.querySelector('#mbMic');
-    mic.hidden = false;
-    mic.addEventListener('click', () => {
-      if (rec) { rec.stop(); return; }
-      rec = new Rec();
-      rec.lang = speechLang(); rec.interimResults = true;
-      mic.classList.add('on'); root.classList.add('listen'); minty.react('wow');
-      rec.onresult = e => {
-        input.value = [...e.results].map(r => r[0].transcript).join(' ');
-        if (e.results[e.results.length - 1].isFinal) ask(input.value);
-      };
-      rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') toast(t('chat.micError'), '', 'warn'); };
-      rec.onend = () => { mic.classList.remove('on'); root.classList.remove('listen'); rec = null; };
-      try { rec.start(); } catch (err) { rec = null; mic.classList.remove('on'); }
-    });
+    rec = new Rec();
+    rec.lang = speechLang(); rec.interimResults = true;
+    let heard = false;
+    mic.classList.add('on'); root.classList.add('listen'); panel.classList.add('listening');
+    rec.onresult = e => {
+      input.value = [...e.results].map(r => r[0].transcript).join(' ');
+      if (e.results[e.results.length - 1].isFinal && input.value.trim()) { heard = true; onText(input.value); }
+    };
+    rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') { toast(t('chat.micError'), '', 'warn'); stopTalk(); } };
+    rec.onend = () => { mic.classList.remove('on'); root.classList.remove('listen'); panel.classList.remove('listening'); rec = null; if (onEnd) onEnd(heard); };
+    try { rec.start(); } catch (err) { rec = null; mic.classList.remove('on'); panel.classList.remove('listening'); return false; }
+    return true;
+  }
+  function talkLoop() {
+    if (!talkOn || !panelOpen()) { stopTalk(); return; }
+    listenOnce(async q => { talkMiss = 0; await ask(q); if (talkOn) setTimeout(talkLoop, 350); },
+      heard => { if (!heard && talkOn) { if (++talkMiss >= 2) { stopTalk(); line('assistant', t('mb.talkIdle'), { cls: 'act' }); } else setTimeout(talkLoop, 250); } });
+  }
+  function startTalk() {
+    if (!Rec) return;
+    talkOn = true; talkMiss = 0;
+    if (!voiceOn) setVoice(true);
+    paintPanel(); minty.react('hello');
+    say(t('mb.talkHello'), 0, { voice: true }).then(() => { if (talkOn) talkLoop(); });
+  }
+  function stopTalk() {
+    if (!talkOn) return;
+    talkOn = false;
+    if (rec) try { rec.abort(); } catch (err) { }
+    paintPanel();
+  }
+  if (Rec) {
+    const mic = panel.querySelector('#mbMic'), talk = panel.querySelector('#mbTalk');
+    mic.hidden = false; talk.hidden = false;
+    mic.addEventListener('click', () => { if (rec) { rec.stop(); return; } listenOnce(q => ask(q)); minty.react('wow'); });
+    talk.addEventListener('click', () => (talkOn ? stopTalk() : startTalk()));
   }
 
   // chat history for this visit only (the AI keeps nothing)
@@ -594,7 +805,17 @@
     const p = document.createElement('p'); p.textContent = text; p.dir = 'auto'; li.appendChild(p);
     if (role === 'assistant' && meta && meta.mode) {
       const m = document.createElement('div'); m.className = 'msg-meta';
-      m.innerHTML = `<span class="tag ${meta.mode === 'basic' ? 'basic' : 'ai'}">${esc(t(meta.mode === 'basic' ? 'ai.basic' : 'mb.aiTag'))}</span>`;
+      const tag = meta.mode === 'ready' ? ['ready', 'ex.tag'] : meta.mode === 'basic' ? ['basic', 'ai.basic'] : ['ai', 'mb.aiTag'];
+      m.innerHTML = `<span class="tag ${tag[0]}">${esc(t(tag[1]))}</span>`;
+      if (meta.q && meta.mode !== 'ready') {   // was the answer good? (the admin sees the answers people disliked)
+        m.insertAdjacentHTML('beforeend', `<span class="mb-thumbs"><button type="button" data-v="1" aria-label="${esc(t('mb.thumbUp'))}" title="${esc(t('mb.thumbUp'))}">👍</button><button type="button" data-v="-1" aria-label="${esc(t('mb.thumbDown'))}" title="${esc(t('mb.thumbDown'))}">👎</button></span>`);
+        m.querySelector('.mb-thumbs').addEventListener('click', async e => {
+          const b = e.target.closest('button');
+          if (!b) return;
+          m.querySelectorAll('.mb-thumbs button').forEach(x => x.classList.toggle('on', x === b));
+          try { await post('/api/minty/feedback', { vote: +b.dataset.v, question: meta.q, answer: text }); toast(t('mb.thumbThanks'), '', 'good', 'check'); } catch (err) { toast(err.message, '', 'bad'); }
+        });
+      }
       li.appendChild(m);
     }
     log.appendChild(li); log.scrollTop = log.scrollHeight;
@@ -722,6 +943,101 @@
     const li = document.createElement('li'); li.className = 'msg follow'; li.appendChild(b);
     log.appendChild(li); log.scrollTop = log.scrollHeight;
   }
+  // ---- a photo of a leaf: the plant doctor looks at it with the plant's readings (a guess, not a diagnosis) ----
+  function shrink(file) {   // at most 1024 px, as a JPEG data URL
+    return new Promise((ok, no) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', .85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); no(new Error(t('mb.photoBad'))); };
+      img.src = url;
+    });
+  }
+  panel.querySelector('#mbPhoto').addEventListener('click', () => panel.querySelector('#mbPhotoIn').click());
+  panel.querySelector('#mbPhotoIn').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f || sending) return;
+    sending = true;
+    const note = input.value.trim(); input.value = '';
+    const li = line('user', '📷 ' + (note || t('mb.photoSent')));
+    try {
+      const image = await shrink(f);
+      const im = document.createElement('img'); im.src = image; im.alt = ''; im.className = 'mb-shot'; li.appendChild(im);
+      const typing = line('assistant', '…', { cls: 'typing' });
+      root.classList.add('think'); setMood('think');
+      const d = await post('/api/ai/doctor', { image, note });
+      typing.remove();
+      setMood('think', 5000);
+      await typeLine(d.reply + '\n\n' + t('mb.photoNote'), { mode: 'ai', q: '📷 ' + (note || 'photo') }, I18N.lang());
+    } catch (err) {
+      panel.querySelectorAll('.msg.typing').forEach(n => n.remove());
+      line('assistant', err.message, { cls: 'error' });
+    } finally { sending = false; root.classList.remove('think'); }
+  });
+  panel.querySelector('#mbForget').addEventListener('click', async () => {
+    try { await post('/api/minty/forget'); history = []; saveHistory(); log.innerHTML = ''; restoreLog(); toast(t('mb.forgot'), '', 'good', 'check'); }
+    catch (err) { toast(err.message, '', 'bad'); }
+  });
+
+  // ---- a morning hello: the first time the app opens each day, Minty says how the plant is (from the rules) ----
+  let greeted = false;
+  document.addEventListener('sprout:live', e => {
+    const d = e.detail;
+    if (greeted || !S.user || !d || !d.eval || page() !== 'dashboard' || (S.tourOn && S.tourOn())) return;
+    greeted = true;
+    const day = new Date().toDateString();
+    try { if (localStorage.getItem('sprout-greet') === day) return; localStorage.setItem('sprout-greet', day); } catch (err) { return; }
+    const h = new Date().getHours(), name = (S.user.name || '').split(' ')[0];
+    setTimeout(() => {
+      if (panelOpen() || presenting) return;
+      const head = ($('#headline') && $('#headline').textContent) || '';
+      say(t(h < 12 ? 'mb.greetMorning' : h < 18 ? 'mb.greetDay' : 'mb.greetEvening', { n: name }) + ' ' + head, 9000);
+      minty.react('hello');
+    }, 2500);
+  });
+
+  // ---- the exhibition's questions: prepared answers (recorded voice), instant, no AI and no internet needed ----
+  const EX_N = 12;
+  const norm = x => String(x).toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length > 1);
+  function exMatch(q) {   // the closest prepared question, with a score from 0 to 1 (both languages)
+    const A = new Set(norm(q));
+    let best = null;
+    for (let n = 1; n <= EX_N; n++) for (const lang of ['ar', 'en']) {
+      const text = (I18N.dict[lang] || {})['ex.q.' + n];
+      if (!text) continue;
+      const B = new Set(norm(text)), both = [...A].filter(w => B.has(w)).length;
+      const score = A.size && B.size ? 2 * both / (A.size + B.size) : 0;
+      if (!best || score > best.score) best = { n, score };
+    }
+    return best;
+  }
+  async function readyAnswer(n, offline) {
+    const text = t('ex.a.' + n);
+    history.push({ role: 'assistant', text }); saveHistory();
+    setMood('happy', 5000); feel('happy');
+    await typeLine(text, { mode: offline ? 'basic' : 'ready' }, I18N.lang());
+  }
+  function showFaq() {
+    openPanel('ask');
+    line('assistant', t('ex.intro'));
+    for (let n = 1; n <= EX_N; n++) offer(t('ex.q.' + n));
+  }
+  // what asking for a walk through the whole site sounds like, in Arabic and English (also briefly / fully)
+  const TOUR_ASK = new RegExp([
+    'جول[ةه]', 'كل (ال)?(صفحات|واجهات|اقسام|أقسام)', 'جميع (ال)?(صفحات|واجهات|اقسام|أقسام)',
+    '(اشرح|إشرح|اشرحي|وضح|وضّح|عرف|عرّف|عرفني|عرّفني|قدم|قدّم|فرجني|ورني|أرني)\\s*(لي|لنا|ني)?\\s*(عن|على)?\\s*(ال)?(موقع|منصه|منصة|تطبيق|سبراوت|sprout)',
+    '(شرح|فكرة|نبذة)\\s*(مختصر[ةه]?|سريع[ةه]?|كامل[ةه]?|شامل[ةه]?)?\\s*(عن|لل|ل)?\\s*(ال)?(موقع|تطبيق)',
+    '(ال)?(موقع|تطبيق)\\s*(بشكل|بصوره|بصورة)\\s*(مختصر|كامل|سريع|شامل)',
+    '\\btour\\b', 'walk ?(me )?through', 'show me around',
+    '(explain|describe|present|introduce|overview of|summari[sz]e)\\\s+(me\\\s+)?(the\\\s+)?(whole\\\s+|entire\\\s+|full\\\s+)?(site|website|app|platform|sprout)',
+    'tell me (all )?about (the )?(site|website|app|platform)', 'all (the )?(pages|screens)',
+  ].join('|'), 'i');
   let sending = false;
   async function ask(q) {
     q = (q || '').trim();
@@ -731,10 +1047,26 @@
     openPanel('ask');
     line('user', q);
     input.value = ''; root.classList.remove('listen');
+    if (TOUR_ASK.test(q) && S.startTour) {   // "explain the whole site": the judges' tour, at once
+      history.push({ role: 'user', text: q });
+      line('assistant', '✅ ' + t('act.tour'), { cls: 'act' });
+      sending = false;
+      setTimeout(() => S.startTour(), 700);
+      return;
+    }
+    const hit = exMatch(q);
+    if (hit && hit.score >= .82) {   // a prepared question: answer at once with the recorded voice
+      history.push({ role: 'user', text: q });
+      try { await readyAnswer(hit.n); } finally { sending = false; }
+      document.dispatchEvent(new CustomEvent('sprout:minty-asked'));
+      return;
+    }
     const typing = line('assistant', '…', { cls: 'typing' });
     root.classList.add('think'); setMood('think');
     try {
-      const d = await post('/api/minty/ask', { question: q, lang: I18N.lang(), page: page(), targets: targets(), info: pageInfo(),
+      const info = pageInfo(), wx = await weatherNow();
+      if (wx) info.weather = wx;
+      const d = await post('/api/minty/ask', { question: q, lang: I18N.lang(), page: page(), targets: targets(), info, level,
         history: history.slice(-6).map(h => ({ role: h.role, text: h.text })) });
       typing.remove();
       history.push({ role: 'user', text: q }, { role: 'assistant', text: d.answer, mode: d.mode }); saveHistory();
@@ -743,14 +1075,16 @@
       setMood(m, 7000); if (act) minty.react(act);
       headMinty.setMood(m); if (act) headMinty.react(act);
       feel(d.mood);
-      await typeLine(d.answer, { mode: d.mode }, d.lang);
+      await typeLine(d.answer, { mode: d.mode, q }, d.lang);
       if (d.action) await doAction(d.action);
       if (d.point_to) pointAt(d.point_to);
       if (d.follow_up) offer(d.follow_up);
       document.dispatchEvent(new CustomEvent('sprout:minty-asked'));
     } catch (err) {
       typing.remove();
-      line('assistant', err.message === 'Failed to fetch' ? t('err.offline') : err.message, { cls: 'error' });
+      const offline = err.message === 'Failed to fetch' || !navigator.onLine;
+      if (offline && hit && hit.score >= .4) { await readyAnswer(hit.n, true); return; }   // no internet: the closest prepared answer
+      line('assistant', offline ? t('err.offline') : err.message, { cls: 'error' });
       setMood('sad', 3000);
     } finally { sending = false; root.classList.remove('think'); }
   }
@@ -760,7 +1094,11 @@
     input.style.height = 'auto'; input.style.height = Math.min(110, input.scrollHeight) + 'px';
     root.classList.toggle('listen', !!input.value);   // Minty leans in while you type
   });
-  panel.querySelector('#mbChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ask(b.textContent); });
+  panel.querySelector('#mbChips').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-faq')) showFaq(); else ask(b.textContent);
+  });
 
   function paintMissions() {
     const box = panel.querySelector('#mbMissions');
@@ -814,6 +1152,7 @@
   document.addEventListener('sprout:page', e => {
     const p = e.detail.page;
     if (presenting) stopPresent();
+    if (guided) { spotFor(null); spot.hidden = true; }
     if (panelOpen()) paintPanel();
     $$('.mb-glow').forEach(n => n.classList.remove('mb-glow'));
     root.classList.toggle('tv-hide', p === 'tv');
@@ -884,18 +1223,23 @@
     const next = () => {
       if (!presenting) return;
       if (i >= lines.length) { stopPresent(); if (o.onDone) o.onDone(); return; }
-      const l = lines[i++];
-      if (voiceOn || o.voice) preloadVoice((lines[i] || {}).text);   // the next line, while this one plays
-      const said = say(l.text, 60000, { voice: o.voice });
-      if (l.target) pointAt(l.target);
-      minty.react(i === 1 ? 'hello' : i === lines.length ? 'dance' : 'wow');
-      // with the voice, the next line waits until this one has been said; otherwise there is time to read it
-      said.then(ok => { if (presenting) presTimer = setTimeout(next, ok === true ? 650 : Math.max(1300, l.text.length * 55)); });
+      const l = lines[i++], n = i;
+      if (voiceOn || o.voice) preloadVoice((lines[i] || {}).text, o.lang);   // the next line, while this one plays
+      (async () => {
+        const el = l.target ? pointAt(l.target, true) : null;   // scrolls it into view
+        if (el) { await wait(reduced() ? 0 : 420); if (!presenting) return; await guideTo(el); }   // move first...
+        if (!presenting) return;
+        const said = say(l.text, 60000, { voice: o.voice, lang: o.lang });   // ...then speak
+        minty.react(n === 1 ? 'hello' : n === lines.length ? 'dance' : 'wow');
+        // with the voice, the next line waits until this one has been said; otherwise there is time to read it
+        said.then(ok => { if (presenting) presTimer = setTimeout(next, ok === true ? 550 : Math.max(1300, l.text.length * 55)); });
+      })();
     };
     next();
   }
   function stopPresent() {
     presenting = false; clearTimeout(presTimer); root.classList.remove('presenting'); hush();
+    if (!guided) endGuide();   // in the tour Minty stays out as a guide until the very end
     $$('.mb-glow').forEach(n => n.classList.remove('mb-glow'));
   }
   const presBtn = $('#mintyPresent');
@@ -915,5 +1259,6 @@
   function intro() { stopPresent(); const L = introLines(); preloadVoice(L[0].text); present(L, { voice: true }); }
   document.querySelectorAll('[data-minty-intro]').forEach(b => b.addEventListener('click', () => (presenting ? stopPresent() : intro())));
 
-  S.minty = { say, ask, present, stopPresent, openPanel, intro, react: k => minty.react(k) };
+  const calm = () => { stopTalk(); if (rec) try { rec.abort(); } catch (err) { } closePanel(); hush(); };
+  S.minty = { say, ask, present, stopPresent, openPanel, intro, calm, setGuided, preload: preloadVoice, react: k => minty.react(k) };
 })();

@@ -101,7 +101,7 @@ def test_arabic_lines_are_spoken_all_in_arabic(client, monkeypatch, tmp_path):
     fake_gem(monkeypatch, calls)
     assert client.get("/api/tts?lang=ar&text=Sprout مجاني").status_code == 200
     req = [c[1] for c in calls if c[1] is not None][0]
-    assert req["contents"][0]["parts"][0]["text"].endswith("سبراوت مجاني") and "never switch to English" in req["contents"][0]["parts"][0]["text"]
+    assert req["contents"][0]["parts"][0]["text"].endswith("سبراوت مجاني") and "11-year-old child" in req["contents"][0]["parts"][0]["text"]
     assert req["generationConfig"]["speechConfig"]["languageCode"] == "ar-EG"
 
 
@@ -120,3 +120,24 @@ def test_a_model_without_the_language_code_is_asked_again_without_it(client, mon
     monkeypatch.setattr(tts, "_gem", gem)
     assert client.get("/api/tts?lang=ar&text=مرحبا").status_code == 200
     assert ("/models/gemini-x-flash-tts:generateContent", "with-code") in calls
+
+
+def test_a_clip_with_extra_speech_is_refused_and_asked_again(client, monkeypatch, tmp_path):
+    import base64
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("SPROUT_TTS_DIR", str(tmp_path))
+    calls = []
+    fake_gem(monkeypatch, calls)
+    ok, n = tts._gem, {"gen": 0}
+    long_pcm = b"\x00\x40" * 24000 * 30   # 30 seconds of sound for a 5-letter line: the model went on talking
+
+    def gem(path, body=None, key="", timeout=25):
+        if body is None:
+            return ok(path, body, key, timeout)
+        n["gen"] += 1
+        data = long_pcm if n["gen"] == 1 else b"\x00\x40" * 12000
+        return 200, {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/L16;rate=24000", "data": base64.b64encode(data).decode()}}]}}]}
+    monkeypatch.setattr(tts, "_gem", gem)
+    r = client.get("/api/tts?lang=ar&text=مرحبا")
+    assert r.status_code == 200 and n["gen"] == 2 and len(r.data) < 24000 * 2 * 2   # the second, normal clip
+    assert tts.plausible(6, "ar", "x" * 54) and not tts.plausible(36, "ar", "x" * 54)

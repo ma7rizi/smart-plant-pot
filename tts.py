@@ -26,14 +26,15 @@ from flask import Blueprint, jsonify, request, send_file, session
 
 from webutil import limited, too_many
 
+import assistant
+
 API = "https://generativelanguage.googleapis.com/v1beta"
 VOICE = os.environ.get("TTS_VOICE", "Leda")   # a youthful prebuilt voice
 MAX_TEXT = 400
 STYLE = {
     "ar": "Read the following Arabic text aloud as a cheerful, curious 11-year-old child: a young, light, high voice, "
           "smiling and playful, never like an adult. Clear, correct Modern Standard Arabic pronunciation with full vowels, "
-          "smooth and natural pace. The text is Arabic: say it in Arabic exactly as written, from the first word to the last. "
-          "Never translate it and never switch to English or to an English accent. Say only the text:",
+          "smooth and natural pace. Say only the text:",
     "en": "Read the following text aloud as a cheerful, curious 11-year-old child: a young, light, high voice, "
           "smiling and playful, never like an adult. Clear, correct English pronunciation, smooth and natural pace. "
           "Say only the text:",
@@ -117,13 +118,19 @@ def polish(pcm, rate):
         levels.append((sum(x * x for x in chunk) / len(chunk)) ** .5)
     if not levels or max(levels) < 1:
         return pcm
-    loud = max(250, max(levels) * .04)   # speech, as opposed to hiss
+    # The speech level is what most of the clip's voiced moments reach (the 95th percentile of the 10 ms
+    # levels). After the last word the model often leaves a breath or hiss at 3-9 % of that level, which is
+    # the small noise heard at the end: anything under 12 % of the speech level at the edges is cut.
+    ref = sorted(levels)[int(len(levels) * .95)]
+    loud = max(300, ref * .12)
     spoken = [i for i, v in enumerate(levels) if v >= loud]
+    if not spoken:
+        return pcm
     first, last = spoken[0], spoken[-1]
-    start = max(0, (first - 2) * win)
-    end = min(len(a), (last + 1) * win + int(rate * .06))   # 60 ms after the last word
+    start = max(0, (first - 3) * win)
+    end = min(len(a), (last + 1) * win + int(rate * .04))   # 40 ms after the last word
     out = a[start:end]
-    fade_in, fade_out = min(len(out), int(rate * .008)), min(len(out), int(rate * .05))
+    fade_in, fade_out = min(len(out), int(rate * .01)), min(len(out), int(rate * .08))
     for i in range(fade_in):
         out[i] = int(out[i] * i / fade_in)
     for i in range(fade_out):
@@ -140,13 +147,28 @@ def wav(pcm, rate):
             + b"data" + struct.pack("<I", len(pcm)) + pcm)
 
 
+SECONDS_PER_CHAR = {"ar": .19, "en": .15}   # normal speech is about .10 (Arabic) and .07 (English) seconds a letter
+
+
+def plausible(seconds, lang, text):
+    """Is a clip of this length the line itself? (A clip far longer than the text has extra speech in it.)"""
+    return seconds <= 1.5 + SECONDS_PER_CHAR.get(lang, .19) * len(text)
+
+
+def wav_seconds(path):
+    with open(path, "rb") as f:
+        head = f.read(44)
+    rate = struct.unpack("<I", head[24:28])[0] or 24000
+    return (os.path.getsize(path) - 44) / 2 / rate
+
+
 def speak(key, lang, text):
     """Ask Gemini for the line. Returns (wav bytes or None, error code)."""
     names = models(key)
     if not names:
         return None, "no_tts_model"
-    busy = False
-    for model in names:
+    busy = bad = False
+    for model in [n for n in names for _ in (0, 1)]:   # each model twice: a clip with extra speech is asked for again
         rest = _resting.get(model)
         if rest and time.time() - rest < 600:
             busy = True
@@ -173,8 +195,12 @@ def speak(key, lang, text):
             continue
         m = re.search(r"rate=(\d+)", part["inlineData"].get("mimeType", ""))
         rate = int(m.group(1)) if m else 24000
-        return wav(polish(base64.b64decode(part["inlineData"]["data"]), rate), rate), None
-    return None, "busy" if busy else "no_audio"
+        pcm = polish(base64.b64decode(part["inlineData"]["data"]), rate)
+        if not plausible(len(pcm) / 2 / rate, lang, text):
+            bad = True
+            continue
+        return wav(pcm, rate), None
+    return None, "busy" if busy else "bad_audio" if bad else "no_audio"
 
 
 def prune(folder, max_bytes):
@@ -209,14 +235,17 @@ def make_api(core):
         if not text:
             return jsonify(error="missing"), 400
         folder = cache_dir()
-        name = hashlib.sha256(f"{VOICE}|v3|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
+        name = hashlib.sha256(f"{VOICE}|v4|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
         path = os.path.join(folder, name)
         if os.path.exists(path):   # said before: no new request
-            os.utime(path)
-            return clip(path)
+            if plausible(wav_seconds(path), ln, text):
+                os.utime(path)
+                return clip(path)
+            os.unlink(path)   # it had extra speech in it: make it again
         if limited(f"tts:{who()}", 20, 60) or limited(f"tts-day:{who()}", 300, 86400):
             return too_many()
         audio, err = speak(key, ln, text)
+        assistant.log_use(core, session.get("uid"), "voice", "gemini", audio is None)   # made now (or not: quota used up)
         if audio is None:
             return jsonify(error=err), 429 if err == "busy" else 502
         with _lock:

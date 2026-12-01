@@ -249,6 +249,7 @@
     demoTimer = setInterval(show, UI.reducedMotion() ? 9000 : 5000);
   }
   document.addEventListener('sprout:visitor', startDemo);
+  document.addEventListener('sprout:page', e => { if (e.detail && e.detail.page === 'landing') startDemo(); });   // #welcome, signed in
   I18N.onChange(() => { if (demo) { $('#demoHead').textContent = ''; } paintTests(); if (S.user) fillSettings(); loadPane(); });
 
   document.addEventListener('sprout:user', () => {
