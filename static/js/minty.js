@@ -375,6 +375,7 @@
     forest: { map: '#forestMap', count: '.forest-count', regions: '#forestRegions' }, map: { map: '#omanMap', info: '#mapInfo', calendar: '#seasonCal' },
     water: { falaj: '#falajSvg', saved: '#waterSaved' }, palm: { cards: '#palmCards', quiz: '#palmQuiz' }, photo: { lab: '#photoSvg', sliders: '#photoSliders' },
     lightmeter: { camera: '.lm-cam', result: '.lm-result' }, identify: { photo: '.id-pick', result: '#idResult' },
+    about: { faces: '#faceCards', flow: '#flow' },
     lab: { presets: '#labPresets', faces: '#labFaces', oled: '#labOled', goal: '#labGoal', sliders: '#labSliders' },
     quiz: { question: '#qsBubble', answers: '#qsOpts', hint: '#qsHelp' },
     help: { search: '#helpSearch', faq: '#faq', support: '#supportCard' },
@@ -675,7 +676,7 @@
     if (seen.has(p) || napping) return;
     seen.add(p);
     const key = 'mb.page.' + p;
-    if (t(key) !== key) setTimeout(() => { if (!panelOpen() && page() === p) say(pick(key)); }, 900);
+    if (t(key) !== key) setTimeout(() => { if (!panelOpen() && page() === p && !(S.tourOn && S.tourOn())) say(pick(key)); }, 900);
   });
   let lastLive = null;
   document.addEventListener('sprout:live', e => {
@@ -738,7 +739,7 @@
     let i = 0;
     const next = () => {
       if (!presenting) return;
-      if (i >= lines.length) { stopPresent(); return; }
+      if (i >= lines.length) { stopPresent(); if (o.onDone) o.onDone(); return; }
       const l = lines[i++];
       if (voiceOn || o.voice) preloadVoice((lines[i] || {}).text);   // the next line, while this one plays
       const said = say(l.text, 60000, { voice: o.voice });

@@ -1384,6 +1384,18 @@ body.mb-on .fabs { bottom: calc(128px + var(--sab, 0px)); }
 .mb-news li span:last-child { display: grid; } .mb-news b { font-weight: 600; font-size: 14px; } .mb-news small { color: var(--ink-3); font-size: 11.5px; }
 .mb-news-e { font-size: 20px; }
 .minty-present { justify-self: start; align-self: flex-start; width: auto; margin-top: 6px; }
+/* the judges' tour: a slim bar under the top bar while Minty walks through the site */
+.judge-tour { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  backdrop-filter: blur(10px); max-width: calc(100vw - 24px); animation: qx-rise .35s both; }
+.judge-tour[hidden] { display: none; }
+.judge-tour .jt-title { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.judge-tour .jt-n { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.judge-tour .jt-bar { width: 90px; height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.judge-tour .jt-bar i { display: block; height: 100%; background: linear-gradient(90deg, #34c77b, #1fa3a0); transition: width .5s ease; }
+.judge-tour .icon-btn[disabled] { opacity: .35; }
+@media (max-width: 600px) { .judge-tour { top: 64px; } .judge-tour .jt-bar { width: 50px; } .judge-tour .jt-title { max-width: 34vw; } }
+.land-cta .judge-tour-btn { border-color: rgba(52,199,123,.55); }
 .hero-info .minty-intro { justify-self: start; align-self: flex-start; width: auto; margin-top: 6px; }
 /* "Meet Minty": a mint-green button with a soft ring that breathes, so visitors notice it */
 .land-cta .minty-intro { background: linear-gradient(135deg, #34c77b, #1fa3a0); color: #fff; border-color: transparent; position: relative; box-shadow: 0 6px 20px rgba(52,199,123,.35); }
