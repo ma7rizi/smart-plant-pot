@@ -525,17 +525,22 @@ def _client_ip():
     return request.headers.get("X-Real-IP") or request.remote_addr or "?"
 
 
+def _username(raw):
+    """Usernames are case-insensitive, and spaces become _ ('Said Sami' -> said_sami), at sign-up and sign-in alike."""
+    return re.sub(r"\s+", "_", str(raw or "").strip().lower())
+
+
 @app.post("/api/signup")
 def signup():
     d = request.get_json(silent=True) or {}
     name = str(d.get("name", "")).strip()
-    username = str(d.get("username", "")).strip().lower()
+    username = _username(d.get("username"))
     password = str(d.get("password", ""))
     errors = {}
     if not 2 <= len(name) <= 80:
         errors["name"] = "Enter your full name."
     if not re.fullmatch(r"[a-z0-9_.]{3,20}", username):
-        errors["username"] = "Use 3 to 20 letters, numbers, _ or ."
+        errors["username"] = "Use 3 to 20 English letters, numbers, _ or ."
     elif username == ADMIN_USER:
         errors["username"] = "This username is taken. Choose another one."
     if not 8 <= len(password) <= 128:
@@ -568,7 +573,7 @@ def signup():
 @app.post("/api/login")
 def login():
     d = request.get_json(silent=True) or {}
-    username = str(d.get("username", "")).strip().lower()
+    username = _username(d.get("username"))
     password = str(d.get("password", ""))
     ip, now = _client_ip(), time.time()
     recent = [t for t in failed_logins.get(ip, []) if now - t < LOGIN_WINDOW]

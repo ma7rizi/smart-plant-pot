@@ -19,14 +19,14 @@
     'time.now': 'just now', 'time.s': '{n}s ago', 'time.m': '{n} min ago', 'time.h': '{n} h ago', 'time.d': '{n} days ago',
     'unit.lux': 'lux',
     'err.generic': 'Something went wrong. Try again.', 'err.offline': "Couldn't reach the server. Try again.",
-    'err.name': 'Enter your full name.', 'err.username': 'Use 3 to 20 letters, numbers, _ or .', 'err.enterUsername': 'Enter your username.',
+    'err.name': 'Enter your full name.', 'err.username': 'Use 3 to 20 English letters, numbers, _ or . (a space becomes _)', 'err.enterUsername': 'Enter your username.',
     'err.pwShort': 'Use at least 8 characters.', 'err.enterPassword': 'Enter your password.', 'err.email': 'Enter a valid email address, like name@example.com.',
     'err.phone': 'Enter a valid phone number, or leave it empty.', 'err.topic': 'Choose a topic.', 'err.message': 'Write at least 10 characters so we can help.',
 
     // sign in
     'auth.signin': 'Sign in', 'auth.signup': 'Sign up', 'auth.create': 'Create account', 'auth.welcome': 'Welcome back',
     'auth.welcomeSub': 'Sign in to see how your plant is doing.', 'auth.createTitle': 'Create your account', 'auth.createSub': 'Sign up to follow your plant from anywhere.',
-    'auth.pwHint': 'at least 8 characters', 'auth.userHint': '3 to 20 letters or numbers', 'auth.creating': 'Creating account…', 'auth.signingIn': 'Signing in…',
+    'auth.pwHint': 'at least 8 characters', 'auth.userHint': '3 to 20 English letters or numbers', 'auth.creating': 'Creating account…', 'auth.signingIn': 'Signing in…',
     'auth.invited': "You've been invited to follow a family plant. Your account will be able to see the dashboard and get alerts, but not change settings.",
     'form.fullName': 'Full name', 'form.username': 'Username', 'form.password': 'Password', 'form.email': 'Email', 'form.phone': 'Phone number',
     'form.topic': 'Topic', 'form.message': 'Message',
@@ -104,7 +104,7 @@
     'hist.title': 'History', 'hist.sub': 'Every reading the pot has sent, with the ideal range for the selected plant.',
     'hist.today': 'Today', 'hist.d7': '7 days', 'hist.d30': '30 days', 'hist.custom': 'Custom', 'hist.n120': 'Last 120', 'hist.n360': 'Last 360', 'hist.n1200': 'Last 1,200',
     'hist.charts': 'Charts', 'hist.table': 'Table', 'hist.from': 'From', 'hist.to': 'To', 'hist.show': 'Show', 'hist.csv': 'Export CSV',
-    'hist.score': 'Health score', 'hist.empty': 'Waiting for readings…', 'hist.band': 'ideal range', 'hist.watered': 'Watered', 'hist.state': 'State',
+    'hist.score': 'Health score', 'hist.empty': 'No readings for this period yet', 'hist.band': 'ideal range', 'hist.watered': 'Watered', 'hist.state': 'State',
     'hist.note': '{n} readings from {from} to {to} (pot clock).', 'hist.waterMarks': '{n} waterings marked', 'hist.pickDates': 'Choose the dates to export first.',
     'cal.title': 'Health calendar', 'cal.less': 'worse', 'cal.more': 'better', 'cal.day': '{d}: health {s}, healthy {h}% of the time', 'cal.noData': '{d}: no readings',
 
@@ -318,7 +318,7 @@
     'time.now': 'الآن', 'time.s': 'قبل {n} ث', 'time.m': 'قبل {n} د', 'time.h': 'قبل {n} س', 'time.d': 'قبل {n} يوم',
     'unit.lux': 'لوكس',
     'err.generic': 'حدث خطأ ما. حاول مرة أخرى.', 'err.offline': 'تعذّر الوصول إلى الخادم. حاول مرة أخرى.',
-    'err.name': 'اكتب اسمك الكامل.', 'err.username': 'استخدم من 3 إلى 20 حرفاً إنجليزياً أو رقماً أو _ أو .', 'err.enterUsername': 'اكتب اسم المستخدم.',
+    'err.name': 'اكتب اسمك الكامل.', 'err.username': 'استخدم من 3 إلى 20 حرفاً إنجليزياً أو رقماً أو _ أو . (المسافة تصبح _)', 'err.enterUsername': 'اكتب اسم المستخدم.',
     'err.pwShort': 'استخدم 8 أحرف على الأقل.', 'err.enterPassword': 'اكتب كلمة المرور.', 'err.email': 'اكتب بريداً إلكترونياً صحيحاً، مثل name@example.com.',
     'err.phone': 'اكتب رقم هاتف صحيحاً، أو اتركه فارغاً.', 'err.topic': 'اختر موضوعاً.', 'err.message': 'اكتب 10 أحرف على الأقل لنتمكن من المساعدة.',
 
@@ -397,7 +397,7 @@
     'hist.title': 'السجل', 'hist.sub': 'كل قراءة أرسلها الأصيص، مع المدى المثالي للنبتة المختارة.',
     'hist.today': 'اليوم', 'hist.d7': '7 أيام', 'hist.d30': '30 يوماً', 'hist.custom': 'مخصص', 'hist.n120': 'آخر 120', 'hist.n360': 'آخر 360', 'hist.n1200': 'آخر 1,200',
     'hist.charts': 'رسوم', 'hist.table': 'جدول', 'hist.from': 'من', 'hist.to': 'إلى', 'hist.show': 'عرض', 'hist.csv': 'تصدير CSV',
-    'hist.score': 'نقاط الصحة', 'hist.empty': 'بانتظار القراءات…', 'hist.band': 'المدى المثالي', 'hist.watered': 'تم السقي', 'hist.state': 'الحالة',
+    'hist.score': 'نقاط الصحة', 'hist.empty': 'لا توجد قراءات لهذه الفترة بعد', 'hist.band': 'المدى المثالي', 'hist.watered': 'تم السقي', 'hist.state': 'الحالة',
     'hist.note': '{n} قراءة من {from} إلى {to} (ساعة الأصيص).', 'hist.waterMarks': 'تم تعليم {n} سقية', 'hist.pickDates': 'اختر تواريخ التصدير أولاً.',
     'cal.title': 'تقويم الصحة', 'cal.less': 'أسوأ', 'cal.more': 'أفضل', 'cal.day': '{d}: الصحة {s}، بصحة جيدة {h}% من الوقت', 'cal.noData': '{d}: لا توجد قراءات',
 

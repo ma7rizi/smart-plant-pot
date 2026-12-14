@@ -320,3 +320,21 @@ def test_pot_attempts_are_logged_for_the_setup_diagnosis(client, monkeypatch):
     client.post("/api/readings", json={"soil_moisture": 40, "temperature": 25, "humidity": 50, "light": 300},
                 headers={"X-Api-Key": "right-key"})
     assert client.get("/api/setup/attempts").get_json()["diagnosis"] == "ok"
+
+
+def test_username_with_spaces_and_capitals_works(client):
+    """User test (Dec 2026): testers typed names like 'Said Sami'. Spaces become _ and case is ignored."""
+    user = signup(client, username="  Said Sami ")
+    assert user["username"] == "said_sami"
+    client.post("/api/logout")
+    assert client.post("/api/login", json={"username": "SAID SAMI", "password": "password123"}).status_code == 200
+    r = client.post("/api/signup", json={"name": "Arabic", "username": "سعيد", "password": "password123"})
+    assert r.status_code == 400 and "English" in r.get_json()["errors"]["username"]
+
+
+def test_new_account_sees_the_shared_pot_readings(client):
+    """A brand-new account sees the readings the pot has already sent (and its History)."""
+    send_reading(client, soil_moisture=44)
+    signup(client, username="newbie")
+    assert client.get("/api/live").get_json()["reading"]["soil"] == 44
+    assert client.get("/api/history").status_code == 200
