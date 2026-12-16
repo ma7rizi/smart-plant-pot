@@ -248,7 +248,29 @@ void drawFace(Expression expr, float temp, float hum, float lux, int soilMoistur
   display.display();
 }
 
-// Post one reading to the website's /api/readings endpoint. Returns true when the website got it.
+// Post one reading to one website. Returns the HTTP code (200 = the website got it).
+int postReading(const char* url, const char* key, const char* body) {
+  HTTPClient http;
+  http.begin(url);
+  http.setTimeout(10000);   // a busy free-plan server can take a few seconds to save a reading
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-Api-Key", key);  // must match API_KEY on that server
+  int code = http.POST(body);
+  http.end();
+  if (code == 200) {
+    Serial.print("Sent to ");
+    Serial.println(url);
+  } else {
+    Serial.print("Server error ");
+    Serial.print(code);
+    Serial.print(" from ");
+    Serial.println(url);
+  }
+  return code;
+}
+
+// Post one reading to the website, and to a second website too when secrets.h defines
+// SERVER2_URL and SERVER2_KEY. Returns true when at least one website got it.
 bool sendReading(const char* body) {
   // The ESP32 keeps retrying Wi-Fi on its own, so just report and skip this send
   if (WiFi.status() != WL_CONNECTED) {
@@ -256,22 +278,17 @@ bool sendReading(const char* body) {
     return false;
   }
 
-  HTTPClient http;
-  http.begin(SERVER_URL);
-  http.setTimeout(3000);
-  http.addHeader("Content-Type", "application/json");
-  http.addHeader("X-Api-Key", API_KEY);  // must match API_KEY on the server
-  int code = http.POST(body);
-  http.end();
+  int code = postReading(SERVER_URL, API_KEY, body);
+  bool ok = (code == 200);
+#if defined(SERVER2_URL) && defined(SERVER2_KEY)
+  int code2 = postReading(SERVER2_URL, SERVER2_KEY, body);
+  ok = ok || (code2 == 200);
+  if (code == 200) code = code2;   // show the second site's problem if only that one failed
+#endif
 
-  if (code == 200) {
-    netStatus = "";
-    return true;
-  }
-  netStatus = (code == 401) ? "BAD KEY" : "NO SERVER";  // 401 = the server rejected API_KEY
-  Serial.print("Server error: ");
-  Serial.println(code);
-  return false;
+  if (code == 200) netStatus = "";
+  else netStatus = (code == 401) ? "BAD KEY" : "NO SERVER";  // 401 = a server rejected the key
+  return ok;
 }
 
 void loop() {
