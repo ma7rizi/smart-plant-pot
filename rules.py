@@ -176,6 +176,16 @@ def _score(value, spec):
     return max(0.0, 100.0 - 50.0 * dist / gap)
 
 
+# The health score always agrees with the status colour: healthy (green) 75-100, normal (yellow) 50-74,
+# unhealthy (red) 0-49. Without this a pot just under a face threshold showed "needs water" with 99 points.
+SCORE_BANDS = {"healthy": (75, 100), "normal": (50, 74), "unhealthy": (0, 49)}
+
+
+def banded(score, state):
+    lo, hi = SCORE_BANDS[state]
+    return max(lo, min(hi, score))
+
+
 def evaluate_pot(reading, profile):
     """Same face as the pot's screen. Every rule that matches is shown on the sensor cards,
     and the first one in the pot's order picks the face, state and headline."""
@@ -204,7 +214,7 @@ def evaluate_pot(reading, profile):
     recommendations.sort(key=lambda r: -RANK[r["severity"]])
 
     scores = {s: levels[s]["score"] for s in SENSORS}
-    score = round(0.5 * min(scores.values()) + 0.5 * sum(scores[s] * WEIGHTS[s] for s in SENSORS))
+    score = banded(round(0.5 * min(scores.values()) + 0.5 * sum(scores[s] * WEIGHTS[s] for s in SENSORS)), state)
     if recommendations:
         subline = recommendations[0]["text"]
     elif mood == "sleeping":
@@ -243,7 +253,7 @@ def evaluate(reading, profile_id, hour, prev_levels=None):
 
     scores = {s: levels[s]["score"] for s in SENSORS}
     mean = sum(scores[s] * WEIGHTS[s] for s in SENSORS)
-    score = round(0.5 * min(scores.values()) + 0.5 * mean)
+    score = banded(round(0.5 * min(scores.values()) + 0.5 * mean), state)
 
     recommendations = []
     for s in SENSORS:

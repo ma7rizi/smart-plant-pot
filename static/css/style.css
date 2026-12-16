@@ -841,7 +841,7 @@ tr.disabled td { opacity: .55; }
   .fab { width: 52px; height: 52px; }
   .caption-bar { font-size: 15px; }
   .season-banner { font-size: 12.5px; padding-top: calc(8px + var(--sat)); }
-  body.app .season-banner + .nav { padding-top: 12px; }
+  body.app .season-banner:not([hidden]) + .nav { padding-top: 12px; }   /* only while the banner is showing */
   .ex-top { flex-direction: column; align-items: flex-start; }
 }
 /* the installed app: up to six tabs fit in the bottom bar */
@@ -1703,3 +1703,45 @@ body.touring main *, body.touring #landing * { scroll-margin-top: 150px; scroll-
 @media (max-width: 600px) { body.touring main *, body.touring #landing * { scroll-margin-top: 130px; scroll-margin-bottom: 190px; } }
 /* the tour keeps the screen calm: the points badge steps aside while Minty talks */
 body.touring .qx-hud { opacity: 0; pointer-events: none; transition: opacity .3s; }
+
+/* ---------- focus mode (js/focus.js): hide the extras, keep the plant monitoring ---------- */
+html.focus #tabs a[data-page="explore"],
+html.focus #buddy, html.focus #challengeCard,
+html.focus .card:has(#badges), html.focus .card:has(#diaryForm), html.focus .card:has(#accs),
+html.focus .card:has(#qrInviteRow), html.focus .card:has(#familyCard), html.focus #familyCard,
+html.focus .card:has(#stickers), html.focus .card:has(#growFilm),
+html.focus #potStyles, html.focus h2:has(+ #potStyles),
+html.focus label:has(#setSeason), html.focus #seasonBanner,
+html.focus #qxHud, html.focus #qxLevelUp, html.focus #mbMissions, html.focus canvas.ambient,
+html.focus #confetti { display: none !important; }
+
+/* ---------- phone: the signed-out pages ---------- */
+@media (max-width: 760px) {
+  /* show the live demo pot right under the title instead of after a wall of buttons */
+  .land-hero { display: flex; flex-direction: column; gap: 0; min-height: 0; }
+  .land-copy { display: contents; }
+  .land-mascot { display: none; }                 /* Minty already waves from the corner */
+  .land-copy .eyebrow-up { order: 1; }
+  .land-copy h1 { order: 2; font-size: clamp(30px, 9vw, 40px); margin: 10px 0 10px; }
+  .land-copy .lead { order: 3; font-size: 15.5px; margin: 0 0 16px; }
+  .land-demo { order: 4; width: 100%; max-height: 360px; }
+  .land-cta { order: 5; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 10px; }
+  .land-cta .btn { width: 100%; justify-content: center; min-height: 48px; padding-inline: 12px; }
+  .land-cta .btn.primary, .land-cta [data-auth="login"] { font-size: 16px; }
+  .land-cta .judge-tour-btn, .land-cta .minty-intro, .land-cta .qx-play-btn { font-size: 14px; }
+  .land-cta [data-share-site] { grid-column: 1 / -1; min-height: 42px; }
+  .land-copy .caption { display: none; }        /* "the pot on the right": the tag on the pot says it already */
+  #landing { padding-bottom: 110px; }           /* room for Minty in the corner at the end of the page */
+  .feat-grid .card.pad, .team .card { padding: 16px; }
+  /* iPhone zooms into any text box under 16px; this keeps the sign-in form still */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+}
+html.focus .land-cta .qx-play-btn { display: none !important; }   /* the game is part of the hidden extras */
+
+/* the page edge is clipped without making the page its own scroller, so the header can stay at the top */
+body { overflow-x: clip; }
+
+/* focus mode: close the gaps the hidden cards leave behind */
+html.focus .dash-row { grid-template-columns: minmax(0, 1fr); }              /* "today" takes the whole row */
+html.focus .plant-grid { grid-auto-flow: row dense; }
+html.focus .plant-grid > .card:has(#nameForm) { grid-row: span 2; }        /* name + share card on the left, care and spot stacked on the right */

@@ -30,7 +30,7 @@
     const g = ctx.createLinearGradient(0, 0, W, W);
     g.addColorStop(0, '#0b2a20'); g.addColorStop(1, '#07121d');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
-    const face = d && d.eval ? (Oled.faces.includes(d.eval.display) ? d.eval.display : 'HAPPY') : 'HAPPY';
+    const face = d && d.eval && S.potFace ? S.potFace(d.eval) : 'HAPPY';   // the same face as the pot
     const col = FACE_COL[face] || '#34d399';
     const glow = ctx.createRadialGradient(W / 2, 430, 40, W / 2, 430, 520); glow.addColorStop(0, col + '55'); glow.addColorStop(1, col + '00');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, W, W);
@@ -57,6 +57,7 @@
     }
     ctx.font = font('600 28px'); ctx.fillStyle = '#5f6e82'; ctx.fillText('Sprout · Smart Plant Pot · ' + new Date().toLocaleDateString(I18N.locale()), W / 2, 1045);
   }
+  S.drawShare = drawShare;
   $('#shareBtn').addEventListener('click', () => {
     drawShare();
     $('#shareCanvas').toBlob(async blob => {
@@ -70,7 +71,7 @@
 
   // ---- badges: a toast when a new one is earned ----------------------------------------
   async function loadBadges(quiet) {
-    if (!S.user) return;
+    if (!S.user || window.FOCUS) return;   // focus mode: no badges
     let d;
     try { d = await api('/api/achievements'); } catch (err) { return; }
     $('#badgeCount').textContent = t('badges.count', { n: d.earned, of: d.badges.length });
@@ -79,10 +80,10 @@
     const earned = d.badges.filter(b => b.earned).map(b => b.key);
     let stored = null;
     try { stored = JSON.parse(localStorage.getItem('sprout-badges') || 'null'); } catch (err) { }
-    if (stored && !quiet) earned.filter(k => !stored.includes(k)).forEach(k => { toast(t('badges.new'), t('badge.' + k), 'good', 'trophy'); UI.confetti(); });
+    if (stored && !quiet && !window.FOCUS) earned.filter(k => !stored.includes(k)).forEach(k => { toast(t('badges.new'), t('badge.' + k), 'good', 'trophy'); UI.confetti(); });
     try { localStorage.setItem('sprout-badges', JSON.stringify(earned)); } catch (err) { }
   }
-  S.showBadge = key => toast(t('badges.new'), t('badge.' + key), 'good', 'trophy');
+  S.showBadge = key => { if (!window.FOCUS) toast(t('badges.new'), t('badge.' + key), 'good', 'trophy'); };
 
   // ---- care reminders -------------------------------------------------------------
   function careHtml(tasks) {
@@ -135,7 +136,7 @@
     }
   });
   async function loadDiary() {
-    if (!S.user) return;
+    if (!S.user || window.FOCUS) return;   // focus mode: no diary
     let d;
     try { d = await api('/api/diary'); } catch (err) { return; }
     $('#diaryUse').textContent = t('diary.use', { u: (d.used / 1048576).toFixed(1), l: Math.round(d.limit / 1048576) });
@@ -182,8 +183,8 @@
 
   // ---- family sharing (read-only) --------------------------------------------------
   async function loadFamily() {
-    $('#familyCard').hidden = !S.user || S.viewer;
-    if (!S.user || S.viewer) return;
+    $('#familyCard').hidden = !S.user || S.viewer || window.FOCUS;
+    if (!S.user || S.viewer || window.FOCUS) return;   // focus mode: no family sharing
     let d;
     try { d = await api('/api/family'); } catch (err) { return; }
     $('#people').innerHTML = d.viewers.map(v => `<li><span class="user-ic">${esc(v.name.trim()[0].toUpperCase())}</span><span><b></b><small dir="ltr">@${esc(v.username)}</small></span>

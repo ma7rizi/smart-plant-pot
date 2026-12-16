@@ -162,9 +162,12 @@
   S.sceneParams = sceneParams;
   S.STATE = STATE;
 
+  // the face the pot shows (also used by the share card on My plant, so both always match)
+  S.potFace = e => (Oled.faces.includes(e.display) ? e.display : MOOD_FACE[e.mood]) || 'HAPPY';
   function render(d) {
     serverNow = d.now;
     lastD = d; S.live = d;
+    if (document.body.dataset.page === 'plant' && S.drawShare) S.drawShare();   // keep the share card in step
     const conn = $('#conn');
     conn.className = 'conn ' + (d.online ? 'on' : d.reading ? 'off' : '');
     const via = { usb: ' · USB', wifi: ' · Wi-Fi' }[d.via] || '';
@@ -234,7 +237,7 @@
     }
 
     // pot screen preview: the same pixels the pot draws. Without Wi-Fi the pot shows NO WIFI at the top left.
-    const potFace = Oled.faces.includes(e.display) ? e.display : MOOD_FACE[e.mood];
+    const potFace = S.potFace(e);
     Oled.render($('#oledScreen'), potFace, d.via === 'usb' ? 'NO WIFI' : '', Oled.bottomLine(r));
 
     // plant scene
@@ -287,6 +290,7 @@
   // Tap the plant: it wiggles and says a short line about how it feels.
   let bubbleTimer = null;
   $('#sceneHit').addEventListener('click', () => {
+    if (window.FOCUS) return;   // focus mode: no tap reactions
     scene.wiggle();
     const mood = lastD && lastD.eval ? lastD.eval.mood : 'neutral';
     const lines = t('tap.' + mood).split('|');
@@ -626,7 +630,8 @@
       .map(([ic, k], i) => (i ? '<div class="pipe"></div>' : '') + `<div class="node">${icon(ic)}<b>${esc(t('flow.' + k))}</b><small>${esc(t('flow.' + k + 'T'))}</small></div>`).join('');
     $('#steps').innerHTML = ['measure', 'decide', 'send', 'show'].map(k => `<li><b>${esc(t('step.' + k))}</b> ${esc(t('step.' + k + 'T'))}</li>`).join('');
     $('#parts').innerHTML = ['esp', 'soil', 'dht', 'bh', 'oled', 'flask'].map(k => `<div class="card pad"><h3>${esc(t('part.' + k))}</h3><p>${esc(t('part.' + k + 'T'))}</p></div>`).join('');
-    const feats = [['chat', 'ask'], ['camera', 'doctor'], ['sparkle', 'anim'], ['trophy', 'badges'], ['book', 'diary'], ['users', 'family'], ['bell', 'alerts'], ['help', 'help']];
+    const feats = [['chat', 'ask'], ['camera', 'doctor'], ['sparkle', 'anim'], ['trophy', 'badges'], ['book', 'diary'], ['users', 'family'], ['bell', 'alerts'], ['help', 'help']]
+      .filter(([, k]) => !(window.FOCUS && ['anim', 'badges', 'diary', 'family'].includes(k)));
     const html = feats.map(([ic, k]) => `<div class="card pad feat">${icon(ic)}<h3>${esc(t('feat.' + k))}</h3><p>${esc(t('feat.' + k + 'T'))}</p></div>`).join('');
     $('#featGrid').innerHTML = html; $('#aboutFeat').innerHTML = html;
   }
@@ -640,6 +645,7 @@
     const hash = location.hash.slice(1);
     let [page, sub] = hash.split('/');
     if (page === 'support') page = 'help';   // the old Support page is now part of the Help center
+    if (window.FOCUS && (window.FOCUS_HIDDEN || []).includes(page)) page = 'dashboard';   // focus mode
     const signedOut = !S.user;
     const pages = PAGES.concat(S.isAdmin ? ['admin'] : []);
     const welcome = page === 'welcome';   // the visitors' home page, shown even when signed in (the judges' tour starts there)

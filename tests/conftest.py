@@ -12,6 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 _tmp = tempfile.mkdtemp()
 os.environ["SPROUT_DB"] = os.path.join(_tmp, "test.db")   # must be set before app is imported
+os.environ["SPROUT_FULL"] = "1"   # the tests cover every feature; tests/test_focus.py checks focus mode
 for key in ("AI_PROVIDER", "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "AI_MODEL", "SUPPORT_WHATSAPP", "API_KEY", "REAL_POT"):
     os.environ.pop(key, None)
 
@@ -36,7 +37,7 @@ def clean_state(monkeypatch):
                   "care_done", "ticket_replies", "support_messages", "invites", "pot_attempts", "honour_board", "forest", "minty_memory"):
         db.execute(f"DELETE FROM {table}")
     db.execute("DELETE FROM users WHERE username != 'admin'")
-    db.execute("DELETE FROM settings WHERE key IN ('plant_name', 'profile', 'alert_state')")
+    db.execute("DELETE FROM settings WHERE key IN ('plant_name', 'profile', 'alert_state', 'care_start', 'care_push_day')")
     db.commit()
     sprout.live.update(reading=None, eval=None, received=0.0, device_id=None, last_watered=None,
                        profile="pot", via=None, plant_name="")

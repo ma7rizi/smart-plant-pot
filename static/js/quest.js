@@ -45,6 +45,7 @@
   const levelPct = L => L.to ? Math.round(100 * (shownXP() - L.from) / (L.to - L.from)) : 100;
 
   function award(n, from) {
+    if (window.FOCUS) return;   // focus mode: no XP or levels
     const before = level().i;
     Q.xp += n; save();
     floatXP(n, from);
@@ -80,6 +81,7 @@
   // Level up: Minty celebrates in a small dialog.
   let lvMinty = null, shownLevel = level().i;
   function levelUp(L) {
+    if (window.FOCUS) return;
     shownLevel = L.i;
     const box = $('#qxLevelUp');
     if (!lvMinty) lvMinty = Mascot.create($('#qxLvMinty'), { mood: 'love' });
@@ -124,7 +126,7 @@
     Q.done[k] = true; save();
     const m = MISSIONS.find(x => x.k === k);
     award(m ? m.xp : 10, null);
-    toast(t('qx.missionDone'), t('qx.m.' + k), 'good', 'star');
+    if (!window.FOCUS) toast(t('qx.missionDone'), t('qx.m.' + k), 'good', 'star');
   }
   const isDone = m => { const [a, b] = m.p(); return a >= b; };
   let heroMinty = null;

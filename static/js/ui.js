@@ -144,7 +144,7 @@
     return null;
   }
   function applySeason(on) {
-    const s = on ? season() : null;
+    const s = on && !window.FOCUS ? season() : null;   // focus mode: no seasonal themes
     document.body.dataset.season = s || '';
     const banner = $('#seasonBanner');
     let closed = false;
@@ -160,7 +160,7 @@
 
   // ---- confetti: a short burst on a full-screen canvas, skipped with reduced motion ---------
   function confetti() {
-    if (reducedMotion()) return;
+    if (reducedMotion() || window.FOCUS) return;
     const c = $('#confetti'), ctx = c.getContext('2d');
     const W = c.width = innerWidth, H = c.height = innerHeight;
     const colors = ['#34d399', '#fbbf24', '#60a5fa', '#f472b6', '#a78bfa', '#fb7185'];
