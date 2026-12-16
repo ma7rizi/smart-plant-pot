@@ -162,9 +162,12 @@
   S.sceneParams = sceneParams;
   S.STATE = STATE;
 
+  // the face the pot shows (also used by the share card on My plant, so both always match)
+  S.potFace = e => (Oled.faces.includes(e.display) ? e.display : MOOD_FACE[e.mood]) || 'HAPPY';
   function render(d) {
     serverNow = d.now;
     lastD = d; S.live = d;
+    if (document.body.dataset.page === 'plant' && S.drawShare) S.drawShare();   // keep the share card in step
     const conn = $('#conn');
     conn.className = 'conn ' + (d.online ? 'on' : d.reading ? 'off' : '');
     const via = { usb: ' · USB', wifi: ' · Wi-Fi' }[d.via] || '';
@@ -234,7 +237,7 @@
     }
 
     // pot screen preview: the same pixels the pot draws. Without Wi-Fi the pot shows NO WIFI at the top left.
-    const potFace = Oled.faces.includes(e.display) ? e.display : MOOD_FACE[e.mood];
+    const potFace = S.potFace(e);
     Oled.render($('#oledScreen'), potFace, d.via === 'usb' ? 'NO WIFI' : '', Oled.bottomLine(r));
 
     // plant scene

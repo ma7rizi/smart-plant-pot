@@ -30,7 +30,7 @@
     const g = ctx.createLinearGradient(0, 0, W, W);
     g.addColorStop(0, '#0b2a20'); g.addColorStop(1, '#07121d');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, W);
-    const face = d && d.eval ? (Oled.faces.includes(d.eval.display) ? d.eval.display : 'HAPPY') : 'HAPPY';
+    const face = d && d.eval && S.potFace ? S.potFace(d.eval) : 'HAPPY';   // the same face as the pot
     const col = FACE_COL[face] || '#34d399';
     const glow = ctx.createRadialGradient(W / 2, 430, 40, W / 2, 430, 520); glow.addColorStop(0, col + '55'); glow.addColorStop(1, col + '00');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, W, W);
@@ -57,6 +57,7 @@
     }
     ctx.font = font('600 28px'); ctx.fillStyle = '#5f6e82'; ctx.fillText('Sprout · Smart Plant Pot · ' + new Date().toLocaleDateString(I18N.locale()), W / 2, 1045);
   }
+  S.drawShare = drawShare;
   $('#shareBtn').addEventListener('click', () => {
     drawShare();
     $('#shareCanvas').toBlob(async blob => {

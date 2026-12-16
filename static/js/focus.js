@@ -14,4 +14,15 @@
   window.FOCUS_HIDDEN = ['explore', 'lab', 'quiz', 'oman', 'defense', 'pots', 'tv', 'forest', 'map', 'water', 'palm',
     'photo', 'lightmeter', 'identify'];
   if (window.FOCUS) document.documentElement.classList.add('focus');
+  // Words that mention the hidden extras, said without them.
+  if (window.FOCUS) addEventListener('DOMContentLoaded', () => {
+    if (!window.I18N) return;
+    I18N.add({
+      'plant.sub': 'Give your plant a name, see when it needs care, find the best spot for it and share how it is doing.',
+      'tour.plantT': 'Name your plant, see its care reminders and share a card of how it is doing under My plant.',
+    }, {
+      'plant.sub': 'سمِّ نبتتك، واعرف متى تحتاج إلى العناية، وابحث عن أفضل مكان لها، وشارك حالتها.',
+      'tour.plantT': 'سمِّ نبتتك، وتابع تذكيرات العناية، وشارك بطاقة عن حالتها في «نبتتي».',
+    });
+  });
 })();
