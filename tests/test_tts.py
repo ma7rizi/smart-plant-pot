@@ -86,7 +86,7 @@ def test_clip_is_trimmed_to_the_speech_and_faded():
     breath = [int(160 * math.sin(i / 3)) for i in range(rate // 50)]           # a small breath after it
     pcm = struct.pack("<%dh" % (len(speech) + len(hiss) + len(breath) + len(hiss)), *(speech + hiss + breath + hiss))
     out = struct.unpack("<%dh" % (len(tts.polish(pcm, rate)) // 2), tts.polish(pcm, rate))
-    assert len(out) < len(speech) + rate * .08          # the tail after the speech is cut (about 60 ms kept)
+    assert len(out) < len(speech) + rate * .14          # the hiss and the breath after the speech are cut (120 ms kept)
     assert abs(out[-1]) < 5 and abs(out[0]) < 5         # it fades in and out: no click at either end
     assert max(abs(x) for x in out[: len(speech) // 2]) > 7000   # the speech itself is kept
 
@@ -141,3 +141,31 @@ def test_a_clip_with_extra_speech_is_refused_and_asked_again(client, monkeypatch
     r = client.get("/api/tts?lang=ar&text=مرحبا")
     assert r.status_code == 200 and n["gen"] == 2 and len(r.data) < 24000 * 2 * 2   # the second, normal clip
     assert tts.plausible(6, "ar", "x" * 54) and not tts.plausible(36, "ar", "x" * 54)
+
+
+def test_extra_speech_after_a_long_pause_is_cut_and_word_endings_kept():
+    import math
+    import struct
+    rate = 24000
+    tone = lambda secs, amp: [int(amp * math.sin(i / 6)) for i in range(int(rate * secs))]
+    quiet = lambda secs: [0] * int(rate * secs)
+    # a 40-letter line said in about 4 s, a 1.5 s pause, then 3 s the model added
+    line = tone(1.8, 9000) + quiet(.2) + tone(2.0, 9000) + tone(.15, 1500)   # ends on a soft sound (a final م)
+    pcm = struct.pack("<%dh" % len(line + quiet(1.5) + tone(3, 9000)), *(line + quiet(1.5) + tone(3, 9000)))
+    out = tts.polish(pcm, rate, "x" * 40, "ar")
+    secs = len(out) / 2 / rate
+    assert 4.0 < secs < 4.5   # the added speech is gone, the soft ending is kept
+    s = struct.unpack("<%dh" % (len(out) // 2), out)
+    assert abs(s[-1]) < 5 and max(abs(x) for x in s[-240:]) < 300   # it fades to silence
+
+
+def test_a_natural_pause_between_sentences_is_kept():
+    import math
+    import struct
+    rate = 24000
+    tone = lambda secs: [int(9000 * math.sin(i / 6)) for i in range(int(rate * secs))]
+    quiet = lambda secs: [0] * int(rate * secs)
+    # two sentences of a 60-letter line (about 5.7 s), with a 0.8 s pause after the full stop: nothing is cut
+    line = tone(2.6) + quiet(.8) + tone(2.6)
+    out = tts.polish(struct.pack("<%dh" % len(line), *line), rate, "x" * 60, "ar")
+    assert len(out) / 2 / rate > 5.9

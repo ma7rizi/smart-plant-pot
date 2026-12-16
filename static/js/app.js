@@ -455,7 +455,7 @@
     const v = Object.fromEntries(['name', 'username', 'password'].map(k => [k, authForm.elements[k].value]));
     const errs = {};
     if (authMode === 'signup' && v.name.trim().length < 2) errs.name = t('err.name');
-    if (authMode === 'signup' && !/^[a-z0-9_.]{3,20}$/i.test(v.username.trim())) errs.username = t('err.username');
+    if (authMode === 'signup' && !/^[a-z0-9_.]{3,20}$/i.test(v.username.trim().replace(/\s+/g, '_'))) errs.username = t('err.username');
     if (authMode === 'login' && !v.username.trim()) errs.username = t('err.enterUsername');
     if (authMode === 'signup' ? v.password.length < 8 : !v.password) errs.password = authMode === 'signup' ? t('err.pwShort') : t('err.enterPassword');
     ['name', 'username', 'password'].forEach(k => setAuthErr(k, errs[k]));

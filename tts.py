@@ -12,6 +12,7 @@ answer is an error and the page falls back to the browser's own voice.
 import base64
 import hashlib
 import json
+import math
 import os
 import re
 import struct
@@ -104,9 +105,17 @@ def models(key):
     return _models
 
 
-def polish(pcm, rate):
-    """Trim the clip to the speech: the model leaves a little hiss and a breath after the last word (heard as a
-    small noise at the end). Keep a short tail after the last spoken 10 ms, fade it out, and fade the start in."""
+EXPECTED_PER_CHAR = {"ar": .095, "en": .065}   # a calm pace, seconds per letter
+
+
+def polish(pcm, rate, text="", lang="ar"):
+    """Make the clip exactly the line, with clean ends.
+
+    - Extra speech: sometimes the model says the line, pauses, and goes on talking (heard as a switch to English
+      or a noise at the end). Once most of the line has been said, a pause of 0.6 s or more ends it.
+    - The end: keep 120 ms after the last sound, so word endings (a final م or ن) are not cut while still loud,
+      then fade out over 100 ms to silence (no breath, hiss or click after it).
+    - The start: drop the silence before the first word, with a 10 ms fade in."""
     a = array("h")
     a.frombytes(pcm[: len(pcm) // 2 * 2])
     if sys.byteorder != "little":
@@ -118,24 +127,42 @@ def polish(pcm, rate):
         levels.append((sum(x * x for x in chunk) / len(chunk)) ** .5)
     if not levels or max(levels) < 1:
         return pcm
-    # The speech level is what most of the clip's voiced moments reach (the 95th percentile of the 10 ms
-    # levels). After the last word the model often leaves a breath or hiss at 3-9 % of that level, which is
-    # the small noise heard at the end: anything under 12 % of the speech level at the edges is cut.
-    ref = sorted(levels)[int(len(levels) * .95)]
-    loud = max(300, ref * .12)
-    spoken = [i for i, v in enumerate(levels) if v >= loud]
-    if not spoken:
+    ref = sorted(levels)[int(len(levels) * .95)]   # the speech level
+    sound = [v >= max(200, ref * .06) for v in levels]
+    if not any(sound):
         return pcm
-    first, last = spoken[0], spoken[-1]
+    first = sound.index(True)
+    # the runs of sound, split by pauses
+    runs, st, gap = [], None, 0
+    for k, on in enumerate(sound + [False] * 70):
+        if on:
+            if st is None:
+                st = k
+            gap = 0
+        elif st is not None:
+            gap += 1
+            if gap >= 6:
+                runs.append([st, k - gap + 1])
+                st, gap = None, 0
+    expected = EXPECTED_PER_CHAR.get(lang, .095) * len(text) * 100 if text else None   # in 10 ms windows
+    last = runs[-1][1]
+    # Only a clip clearly longer than its line has extra speech in it (a calm line has natural pauses too, after
+    # a full stop or a colon): then it ends at the first long pause once nearly all of the line has been said.
+    if expected and (last - first) > expected * 1.45:
+        for n in range(1, len(runs)):
+            said, pause = runs[n - 1][1] - first, runs[n][0] - runs[n - 1][1]
+            if pause >= 60 and said >= expected * .85:
+                last = runs[n - 1][1]
+                break
     start = max(0, (first - 3) * win)
-    end = min(len(a), (last + 1) * win + int(rate * .04))   # 40 ms after the last word
+    end = min(len(a), last * win + int(rate * .12))   # 120 ms after the last sound
     out = a[start:end]
-    fade_in, fade_out = min(len(out), int(rate * .01)), min(len(out), int(rate * .08))
-    for i in range(fade_in):
-        out[i] = int(out[i] * i / fade_in)
-    for i in range(fade_out):
-        k = len(out) - fade_out + i
-        out[k] = int(out[k] * (1 - (i + 1) / fade_out) ** 2)
+    fade_in, fade_out = min(len(out), int(rate * .01)), min(len(out), int(rate * .10))
+    for k in range(fade_in):
+        out[k] = int(out[k] * k / fade_in)
+    for k in range(fade_out):   # a smooth (cosine) fade to silence
+        q = len(out) - fade_out + k
+        out[q] = int(out[q] * (.5 + .5 * math.cos(math.pi * (k + 1) / fade_out)))
     if sys.byteorder != "little":
         out.byteswap()
     return out.tobytes()
@@ -147,12 +174,12 @@ def wav(pcm, rate):
             + b"data" + struct.pack("<I", len(pcm)) + pcm)
 
 
-SECONDS_PER_CHAR = {"ar": .19, "en": .15}   # normal speech is about .10 (Arabic) and .07 (English) seconds a letter
+SECONDS_PER_CHAR = {"ar": .15, "en": .11}   # normal speech is about .10 (Arabic) and .07 (English) seconds a letter
 
 
 def plausible(seconds, lang, text):
     """Is a clip of this length the line itself? (A clip far longer than the text has extra speech in it.)"""
-    return seconds <= 1.5 + SECONDS_PER_CHAR.get(lang, .19) * len(text)
+    return seconds <= .8 + SECONDS_PER_CHAR.get(lang, .15) * len(text)
 
 
 def wav_seconds(path):
@@ -195,7 +222,7 @@ def speak(key, lang, text):
             continue
         m = re.search(r"rate=(\d+)", part["inlineData"].get("mimeType", ""))
         rate = int(m.group(1)) if m else 24000
-        pcm = polish(base64.b64decode(part["inlineData"]["data"]), rate)
+        pcm = polish(base64.b64decode(part["inlineData"]["data"]), rate, text, lang)
         if not plausible(len(pcm) / 2 / rate, lang, text):
             bad = True
             continue
@@ -235,7 +262,7 @@ def make_api(core):
         if not text:
             return jsonify(error="missing"), 400
         folder = cache_dir()
-        name = hashlib.sha256(f"{VOICE}|v4|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
+        name = hashlib.sha256(f"{VOICE}|v5|{ln}|{text}".encode()).hexdigest()[:40] + ".wav"
         path = os.path.join(folder, name)
         if os.path.exists(path):   # said before: no new request
             if plausible(wav_seconds(path), ln, text):
