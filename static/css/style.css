@@ -1703,3 +1703,14 @@ body.touring main *, body.touring #landing * { scroll-margin-top: 150px; scroll-
 @media (max-width: 600px) { body.touring main *, body.touring #landing * { scroll-margin-top: 130px; scroll-margin-bottom: 190px; } }
 /* the tour keeps the screen calm: the points badge steps aside while Minty talks */
 body.touring .qx-hud { opacity: 0; pointer-events: none; transition: opacity .3s; }
+
+/* ---------- focus mode (js/focus.js): hide the extras, keep the plant monitoring ---------- */
+html.focus #tabs a[data-page="explore"],
+html.focus #buddy, html.focus #challengeCard,
+html.focus .card:has(#badges), html.focus .card:has(#diaryForm), html.focus .card:has(#accs),
+html.focus .card:has(#qrInviteRow), html.focus .card:has(#familyCard), html.focus #familyCard,
+html.focus .card:has(#stickers), html.focus .card:has(#growFilm),
+html.focus #potStyles, html.focus h2:has(+ #potStyles),
+html.focus label:has(#setSeason), html.focus #seasonBanner,
+html.focus #qxHud, html.focus #qxLevelUp, html.focus #mbMissions, html.focus canvas.ambient,
+html.focus #confetti { display: none !important; }

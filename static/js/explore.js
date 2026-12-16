@@ -8,7 +8,7 @@
 
   // ---- weekly challenge (dashboard) -------------------------------------------------
   async function loadChallenge() {
-    if (!S.user) return;
+    if (!S.user || window.FOCUS) return;   // focus mode: no challenges
     let c;
     try { c = await api('/api/challenge'); } catch (err) { return; }
     $('#challengeCard').hidden = false;
@@ -43,7 +43,7 @@
   const ACC = { none: 0, cap: 1, glasses: 3, flower: 5, massar: 7, grad: 9 };
   let accMascot = null;
   async function loadAcc() {
-    if (!S.user) return;
+    if (!S.user || window.FOCUS) return;   // focus mode: no Minty accessories
     let earned = 0;
     try { earned = (await api('/api/achievements')).earned; } catch (err) { }
     const cur = S.user.minty_acc || 'none';

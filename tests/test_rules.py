@@ -1,5 +1,6 @@
 """The face rules must not change: rules.py must give exactly the results recorded from the
-original version (tests/rules_expected.json was made with rules.py from main)."""
+original version (tests/rules_expected.json was made with rules.py from main). The only planned change
+since then is the health score, which now stays inside its status colour (see test_score_matches_status)."""
 
 import json
 import os

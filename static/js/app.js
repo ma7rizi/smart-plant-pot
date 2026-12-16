@@ -287,6 +287,7 @@
   // Tap the plant: it wiggles and says a short line about how it feels.
   let bubbleTimer = null;
   $('#sceneHit').addEventListener('click', () => {
+    if (window.FOCUS) return;   // focus mode: no tap reactions
     scene.wiggle();
     const mood = lastD && lastD.eval ? lastD.eval.mood : 'neutral';
     const lines = t('tap.' + mood).split('|');
@@ -626,7 +627,8 @@
       .map(([ic, k], i) => (i ? '<div class="pipe"></div>' : '') + `<div class="node">${icon(ic)}<b>${esc(t('flow.' + k))}</b><small>${esc(t('flow.' + k + 'T'))}</small></div>`).join('');
     $('#steps').innerHTML = ['measure', 'decide', 'send', 'show'].map(k => `<li><b>${esc(t('step.' + k))}</b> ${esc(t('step.' + k + 'T'))}</li>`).join('');
     $('#parts').innerHTML = ['esp', 'soil', 'dht', 'bh', 'oled', 'flask'].map(k => `<div class="card pad"><h3>${esc(t('part.' + k))}</h3><p>${esc(t('part.' + k + 'T'))}</p></div>`).join('');
-    const feats = [['chat', 'ask'], ['camera', 'doctor'], ['sparkle', 'anim'], ['trophy', 'badges'], ['book', 'diary'], ['users', 'family'], ['bell', 'alerts'], ['help', 'help']];
+    const feats = [['chat', 'ask'], ['camera', 'doctor'], ['sparkle', 'anim'], ['trophy', 'badges'], ['book', 'diary'], ['users', 'family'], ['bell', 'alerts'], ['help', 'help']]
+      .filter(([, k]) => !(window.FOCUS && ['anim', 'badges', 'diary', 'family'].includes(k)));
     const html = feats.map(([ic, k]) => `<div class="card pad feat">${icon(ic)}<h3>${esc(t('feat.' + k))}</h3><p>${esc(t('feat.' + k + 'T'))}</p></div>`).join('');
     $('#featGrid').innerHTML = html; $('#aboutFeat').innerHTML = html;
   }
@@ -640,6 +642,7 @@
     const hash = location.hash.slice(1);
     let [page, sub] = hash.split('/');
     if (page === 'support') page = 'help';   // the old Support page is now part of the Help center
+    if (window.FOCUS && (window.FOCUS_HIDDEN || []).includes(page)) page = 'dashboard';   // focus mode
     const signedOut = !S.user;
     const pages = PAGES.concat(S.isAdmin ? ['admin'] : []);
     const welcome = page === 'welcome';   // the visitors' home page, shown even when signed in (the judges' tour starts there)

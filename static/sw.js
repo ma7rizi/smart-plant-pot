@@ -1,9 +1,9 @@
 // Service worker: lets the website install as an app, opens instantly,
 // shows a friendly screen when there is no internet, and shows plant alerts.
 // Bump the version whenever the website changes, so installed apps fetch the new files.
-const CACHE = 'sprout-v32';
+const CACHE = 'sprout-v33';
 const VOICE = 'sprout-voice';   // Minty's recorded lines: kept across updates
-const SHELL = ['/offline.html', '/js/offline.js', '/icons/icon-192.png', '/icons/icon.svg'];
+const SHELL = ['/js/focus.js', '/offline.html', '/js/offline.js', '/icons/icon-192.png', '/icons/icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

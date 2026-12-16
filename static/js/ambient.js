@@ -9,6 +9,7 @@
 //  - The pointer's breeze pushes nearby specks, and a click on an empty spot makes a seed sprout.
 // Few particles, paused while the tab is hidden; with reduced motion only the still parts are drawn.
 (function () {
+  if (window.FOCUS) return;   // focus mode: no background animation
   const S = window.Sprout || {};
   const mk = cls => { const c = document.createElement('canvas'); c.className = 'ambient ' + cls; c.setAttribute('aria-hidden', 'true'); return c; };
   const still = mk('ambient-still'), sctx = still.getContext('2d');   // vines and fronds, redrawn only when they change

@@ -71,11 +71,17 @@ def care_list(db, profile):
     """Each care task with when it was last done and whether it is due (call with the lock held)."""
     days = CARE_DAYS[profile]
     now = time.time()
+    # A task nobody has marked yet counts from the day care tracking started, so a new pot is not
+    # told that every task is overdue on day one.
+    row = db.execute("SELECT value FROM settings WHERE key = 'care_start'").fetchone()
+    start = float(row["value"]) if row else now
+    if not row:
+        db.execute("INSERT INTO settings (key, value) VALUES ('care_start', ?)", (str(now),))
     out = []
     for task, icon in CARE_TASKS:
         last = db.execute("SELECT done_at FROM care_done WHERE task = ? ORDER BY id DESC LIMIT 1", (task,)).fetchone()
         last_t = last["done_at"] if last else None
-        due_in = days[task] - (now - last_t) / 86400 if last_t else 0
+        due_in = days[task] - (now - (last_t or start)) / 86400
         out.append({"task": task, "icon": icon, "every": days[task], "last_done": last_t,
                     "due_in_days": round(due_in, 1), "due": due_in <= 0})
     return out

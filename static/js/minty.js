@@ -1118,7 +1118,7 @@
 
   function paintMissions() {
     const box = panel.querySelector('#mbMissions');
-    if (!window.Quest) { box.innerHTML = ''; return; }
+    if (!window.Quest || window.FOCUS) { box.innerHTML = ''; box.hidden = true; return; }
     const L = Quest.level(), list = Quest.missions();
     box.innerHTML = `<div class="mb-lvl"><span class="qx-lvl-chip">${L.emoji} ${esc(t('qx.lvl.' + L.key))}</span><span class="qx-xpbar"><i style="width:${L.pct}%"></i></span><small>${L.xp} XP</small></div>
       <ul class="mb-missions">${list.map(m => `<li class="${m.done ? 'done' : ''}"><a href="${m.href}"><span>${m.done ? '✅' : m.emoji}</span><b>${esc(t('qx.m.' + m.k))}</b><small>${m.b > 1 ? `${m.a}/${m.b}` : m.done ? '' : '→'}</small></a></li>`).join('')}</ul>

@@ -1,6 +1,7 @@
 """Support tickets, feedback, achievements, CSV export, family access, diary uploads,
 account settings, security headers and the CSRF guard."""
 
+import time
 import base64
 
 import app as sprout
@@ -191,7 +192,11 @@ def test_presentation_needs_simulator(client):
 def test_care_reminders(client):
     signup(client)
     tasks = client.get("/api/care").get_json()["tasks"]
-    assert all(t["due"] for t in tasks)
+    assert not any(t["due"] for t in tasks)   # a new pot is not told that everything is overdue
+    sprout.db.execute("UPDATE settings SET value = ? WHERE key = 'care_start'", (str(time.time() - 400 * 86400),))
+    sprout.db.commit()
+    tasks = client.get("/api/care").get_json()["tasks"]
+    assert all(t["due"] for t in tasks)       # counted from the start date, so they fall due later
     tasks = client.post("/api/care/done", json={"task": "rotate"}).get_json()["tasks"]
     rotate = next(t for t in tasks if t["task"] == "rotate")
     assert not rotate["due"] and rotate["due_in_days"] == 7
@@ -203,6 +208,11 @@ def test_daily_care_reminder_is_sent_once_a_day(client, monkeypatch):
     monkeypatch.setattr(garden.threading, "Timer", lambda *a, **k: type("T", (), {"start": lambda self: None, "daemon": True})())
     signup(client)
     send_reading(client)
+    garden.remind_care(sprout)
+    assert sent == []                         # nothing is due on day one
+    sprout.db.execute("UPDATE settings SET value = ? WHERE key = 'care_start'", (str(time.time() - 400 * 86400),))
+    sprout.db.execute("DELETE FROM settings WHERE key = 'care_push_day'")
+    sprout.db.commit()
     garden.remind_care(sprout)
     garden.remind_care(sprout)
     assert len(sent) == 1 and sent[0][0][0] == "Care reminder" and sent[0][1]["category"] == "reminders"

@@ -77,6 +77,20 @@ def new_site_up():
     return _new_site["up"]
 
 
+# Focus mode (the default): the extras hidden on the website are switched off here too, so they
+# can't be used through the API either. SPROUT_FULL=1 turns everything back on.
+FOCUS = os.environ.get("SPROUT_FULL") != "1"
+FOCUS_BLOCKED = ("/api/diary", "/api/family", "/api/achievements", "/api/challenge", "/api/quiz", "/api/lab",
+                 "/api/forest", "/api/water/saved", "/api/ai/identify", "/api/pots", "/api/honour", "/api/admin/honour")
+
+
+@app.before_request
+def focus_mode():
+    if FOCUS and request.path.startswith(FOCUS_BLOCKED):
+        return jsonify(error="Not found."), 404
+    return None
+
+
 @app.before_request
 def fix_short_link():
     """A short link was created with "&alias=..." glued to the address; send it to the home page."""
