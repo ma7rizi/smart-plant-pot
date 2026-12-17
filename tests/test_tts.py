@@ -169,3 +169,22 @@ def test_a_natural_pause_between_sentences_is_kept():
     line = tone(2.6) + quiet(.8) + tone(2.6)
     out = tts.polish(struct.pack("<%dh" % len(line), *line), rate, "x" * 60, "ar")
     assert len(out) / 2 / rate > 5.9
+
+
+def test_a_slow_voice_service_does_not_hold_the_website_long(monkeypatch):
+    # The website has one worker: all the tries of one line together stop at SPEAK_BUDGET seconds.
+    import time
+    monkeypatch.setattr(tts, "SPEAK_BUDGET", 3)
+    monkeypatch.setattr(tts, "models", lambda key: ["models/a-tts", "models/b-tts"])
+    timeouts = []
+
+    def slow(path, body=None, key="", timeout=25):
+        timeouts.append(timeout)
+        time.sleep(min(timeout, 1.2))
+        return 0, None
+    monkeypatch.setattr(tts, "_gem", slow)
+    t0 = time.monotonic()
+    audio, err = tts.speak("k", "en", "Hello there, how is my plant today?")
+    assert audio is None
+    assert time.monotonic() - t0 < 4
+    assert all(t <= 3 for t in timeouts)
