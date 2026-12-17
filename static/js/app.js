@@ -279,7 +279,7 @@
         $('#connText').textContent = t('conn.server');
       }
     }
-    setTimeout(poll, document.hidden ? 4000 : 1000);
+    setTimeout(poll, document.hidden ? 6000 : 2000);   // the website has one worker: every 2 s is enough (the pot sends less often)
   }
   function relocalize() {   // language changed: fetch every notification again in the new language
     lastEvent = 0; firstLoad = true; lastRecs = ''; profileId = null; clearFeed();
@@ -555,7 +555,7 @@
       rows.slice(-60).reverse().map(r => `<tr><td dir="ltr">${esc(r.ts.replace('T', ' '))}</td><td>${num(r.soil, 1)}</td><td>${num(r.temp, 1)}</td><td>${num(r.humidity, 1)}</td><td>${num(Math.round(r.light))}</td><td>${num(r.score)}</td>
         <td><span class="badge" data-level="${lv[r.state]}">${icon(LEVEL_ICON[lv[r.state]])}${esc(t('state.' + r.state))}</span></td></tr>`).join('') + '</tbody>';
   }
-  setInterval(() => { if (!histRange || histRange === 'today') loadHistory().catch(() => { }); }, histRange ? 10000 : 2000);
+  setInterval(() => { if (!histRange || histRange === 'today') loadHistory().catch(() => { }); }, 5000);   // as often as the pot sends (every 5 s), not more: one worker
   $('#rangeSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     $('#rangeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));

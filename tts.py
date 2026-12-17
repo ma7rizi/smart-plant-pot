@@ -189,13 +189,22 @@ def wav_seconds(path):
     return (os.path.getsize(path) - 44) / 2 / rate
 
 
+SPEAK_BUDGET = 12   # seconds for all the tries of one line together
+
+
 def speak(key, lang, text):
     """Ask Gemini for the line. Returns (wav bytes or None, error code)."""
     names = models(key)
     if not names:
         return None, "no_tts_model"
     busy = bad = False
+    # The website has a single worker: every other request waits while a voice is made, so all the tries
+    # together get at most SPEAK_BUDGET seconds (the page speaks with the browser's voice meanwhile).
+    deadline = time.monotonic() + SPEAK_BUDGET
     for model in [n for n in names for _ in (0, 1)]:   # each model twice: a clip with extra speech is asked for again
+        if time.monotonic() > deadline - 2:
+            busy = True
+            break
         rest = _resting.get(model)
         if rest and time.time() - rest < 600:
             busy = True
@@ -205,11 +214,12 @@ def speak(key, lang, text):
             speech["languageCode"] = "ar-EG"   # Arabic, so the model does not guess the language
         req = {"contents": [{"parts": [{"text": STYLE[lang] + "\n" + speakable(text, lang)}]}],
                "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": speech}}
-        status, j = _gem(f"/models/{model}:generateContent", req, key=key)
+        left = lambda: max(2, deadline - time.monotonic())
+        status, j = _gem(f"/models/{model}:generateContent", req, key=key, timeout=left())
         if status == 400 and "languageCode" in speech:   # a model that does not take the language code
             _no_lang_code.add(model)
             del speech["languageCode"]
-            status, j = _gem(f"/models/{model}:generateContent", req, key=key)
+            status, j = _gem(f"/models/{model}:generateContent", req, key=key, timeout=left())
         if status == 429:   # this model's quota is used up: try the next
             _resting[model] = time.time()
             busy = True

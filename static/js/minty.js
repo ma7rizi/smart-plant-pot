@@ -111,6 +111,20 @@
     if (cur) out.push(cur);
     return out;
   }
+  // The pieces asked of the server. The website has one worker that answers one request at a time, and a
+  // long piece takes seconds to make, so a long first piece is cut after its first sentence: Minty starts
+  // talking sooner and the rest is made while it speaks.
+  function speechPieces(text) {
+    const p = splitSpeech(text);
+    if (p[0].length <= 160) return p;
+    const sentences = (p[0].match(/[^.!?؟…\n]+[.!?؟…]*\s*/g) || [p[0]]).map(x => x.trim()).filter(Boolean);
+    let head = '', k = 0;
+    while (k < sentences.length && head.length < 40) head = head ? head + ' ' + sentences[k++] : sentences[k++];   // a whole sentence or two
+    const rest = sentences.slice(k).join(' ');
+    if (!rest || head.length > 200) return p;
+    return [head, rest, ...p.slice(1)];
+  }
+  const FIRST_WAIT = 6000;   // ms to wait for the natural voice before the browser's own voice speaks instead
   // ---- the natural voice: Gemini text to speech through /api/tts, kept per sentence for this visit ----
   let serverOk = null, audio = null, endNow = null;   // serverOk: null = not tried, false = not available now
   const clips = new Map(), blobs = new Map(), VOICE_V = 6;   // VOICE_V: bump when the clips change
@@ -155,7 +169,7 @@
   }
   function preloadVoice(text, l) {   // fetch a line's voice ahead of time (the next line of a presentation)
     const c = plain(text || ''), two = (l || I18N.lang()) === 'ar' ? 'ar' : 'en';
-    if (c) readyClip(c, two).then(u => { if (!u && serverOk !== false) splitSpeech(c).forEach(x => serverClip(x, two)); });
+    if (c) readyClip(c, two).then(u => { if (!u && serverOk !== false) serverClip(speechPieces(c)[0], two); });   // only the first piece: one request at a time
   }
   // Web Audio: one audio output for the whole visit. An <audio> element opens and closes the sound output for
   // every line, and on some devices (Windows, Bluetooth) that leaves a small click or hiss at the end. Here the
@@ -278,16 +292,19 @@
       if (ok || id !== speakId) { report(total); return true; }
     }
     if (serverOk !== false) {
-      const urls = pieces.map(x => serverClip(x, two));   // all requested at once
-      const first = await Promise.race([urls[0], new Promise(r => setTimeout(() => r(null), 15000))]);
+      // One request at a time (the site's single worker would otherwise be busy with voices while pages and
+      // history wait): the next piece is asked for while the current one plays.
+      const sp = speechPieces(clean);
+      const first = await Promise.race([serverClip(sp[0], two), wait(FIRST_WAIT).then(() => null)]);
       if (id !== speakId) return true;
       if (first) {
         root.classList.add('talking');
         let base = 0, ok = true;
-        for (let i = 0; i < pieces.length && ok && id === speakId; i++) {
-          const u = i ? await urls[i] : first, b = base;
-          ok = !!u && await playClip(u, id, f => report(b + f * pieces[i].length));
-          if (ok) base += pieces[i].length;
+        for (let i = 0; i < sp.length && ok && id === speakId; i++) {
+          const u = i ? await serverClip(sp[i], two) : first, b = base;
+          if (u && i + 1 < sp.length) serverClip(sp[i + 1], two);   // made while this piece plays
+          ok = !!u && await playClip(u, id, f => report(b + f * sp[i].length));
+          if (ok) base += sp[i].length;
         }
         if (id === speakId) root.classList.remove('talking');
         if (ok || id !== speakId) { report(total); return true; }

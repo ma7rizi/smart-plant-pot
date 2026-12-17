@@ -120,6 +120,7 @@ def make_api(core):
     bp.before_request(check_origin)
     db, lock, live = core.db, core.lock, core.live
     badge_cache = {"t": 0, "data": None}
+    _calendar_cache = {}   # days -> (time, calendar)
     show = {"running": False, "step": None, "started": 0}
 
     # ---- the plant's name ------------------------------------------------------
@@ -317,8 +318,15 @@ def make_api(core):
     @core.login_required
     def calendar():
         n = max(7, min(366, request.args.get("days", 120, type=int)))
+        # Kept for a minute: the calendar goes through every stored reading, and the website's single worker
+        # would make every other request wait each time the History page opens.
+        hit = _calendar_cache.get(n)
+        if hit and time.time() - hit[0] < 60:
+            return jsonify(days=hit[1])
         with lock:
-            return jsonify(days=insights.days(db, n))
+            ds = insights.days(db, n)
+        _calendar_cache[n] = (time.time(), ds)
+        return jsonify(days=ds)
 
     @bp.get("/api/report")
     @core.login_required
