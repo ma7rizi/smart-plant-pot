@@ -2,7 +2,7 @@
 // finished mission grows, the farming map with a planting calendar, the aflaj and the water a smart pot saves,
 // palm health, and today's weather for your city (Open-Meteo, no key). Texts are in i18n-oman.js.
 (function () {
-  const { $, $$, esc, api, post, toast, num } = UI;
+  const { $, $$, esc, api, post, toast, num, icon } = UI;
   const { t } = I18N;
   const S = window.Sprout;
   const on = (page, fn) => document.addEventListener('sprout:page', e => { if (e.detail.page === page) fn(); });
@@ -115,17 +115,17 @@
     drawMap($('#omanMap'), id => { mapPick = id; paintInfo(); }, mapPick);
     paintInfo();
     const m = new Date().getMonth() + 1;
-    const SEASONS = [[9, 11, '🌱'], [12, 2, '🥬'], [3, 4, '🌾'], [5, 8, '☀️']];
+    const SEASONS = [[9, 11, 'seed'], [12, 2, 'leaf'], [3, 4, 'flower'], [5, 8, 'sun']];
     $('#seasonCal').innerHTML = SEASONS.map(([a, b, e], i) => {
       const now = a <= b ? m >= a && m <= b : m >= a || m <= b;
-      return `<div class="card pad season ${now ? 'now' : ''}" style="--d:${i * 70}ms"><span class="season-e">${e}</span>
+      return `<div class="card pad season ${now ? 'now' : ''}" style="--d:${i * 70}ms"><span class="season-e">${icon(e)}</span>
         <b>${esc(t('cal.s' + (i + 1)))}</b><small>${esc(t('cal.s' + (i + 1) + 'm'))}</small><p>${esc(t('cal.s' + (i + 1) + 'T'))}</p>${now ? `<span class="tag">${esc(t('cal.now'))}</span>` : ''}</div>`;
     }).join('');
   }
   function paintInfo() {
     const id = mapPick;
     $('#mapInfo').innerHTML = `<h2>${esc(t('map.r.' + id + '.n'))}</h2>
-      <p class="map-climate">🌡️ ${esc(t('map.r.' + id + '.c'))}</p>
+      <p class="map-climate">${icon('thermo')} ${esc(t('map.r.' + id + '.c'))}</p>
       <h3>${esc(t('map.plants'))}</h3><p>${esc(t('map.r.' + id + '.p'))}</p>
       <h3>${esc(t('map.tip'))}</h3><p>${esc(t('map.r.' + id + '.t'))}</p>
       <div class="map-weather" id="mapWeather"><span class="spinner" aria-hidden="true"></span></div>`;
@@ -167,7 +167,7 @@
     const box = $('#weatherCard'); if (!box) return;
     let id = 'muscat';
     try { id = localStorage.getItem(CKEY) || 'muscat'; } catch (err) { }
-    box.innerHTML = `<h2><span>🌤️</span><span>${esc(t('wx.title'))}</span>
+    box.innerHTML = `<h2>${icon('sun')}<span>${esc(t('wx.title'))}</span>
       <label class="select push-end"><span class="sr">${esc(t('wx.city'))}</span><select id="wxCity">${IDS.map(r => `<option value="${r}" ${r === id ? 'selected' : ''}>${esc(t('map.r.' + r + '.city'))}</option>`).join('')}</select></label></h2>
       <div id="wxBody"><span class="spinner" aria-hidden="true"></span></div>`;
     const w = await weatherFor(id);
@@ -210,11 +210,11 @@
     $('#falajSteps').innerHTML = [1, 2, 3, 4].map(i => `<li class="card pad reveal in" style="--d:${i * 80}ms"><span class="how-n">${i}</span><div><b>${esc(t('water.s' + i))}</b><p>${esc(t('water.s' + i + 'T'))}</p></div></li>`).join('');
     $('#waterTips').innerHTML = [1, 2, 3, 4].map(i => `<li>${esc(t('water.tip' + i))}</li>`).join('');
     const box = $('#waterSaved');
-    if (!S.user) { box.innerHTML = `<h3>💧 ${esc(t('water.savedTitle'))}</h3><p>${esc(t('water.savedVisitor'))}</p>`; return; }
+    if (!S.user) { box.innerHTML = `<h3>${icon('drop')} ${esc(t('water.savedTitle'))}</h3><p>${esc(t('water.savedVisitor'))}</p>`; return; }
     let d;
     try { d = await api('/api/water/saved'); } catch (err) { return; }
-    box.innerHTML = d.empty ? `<h3>💧 ${esc(t('water.savedTitle'))}</h3><p>${esc(t('water.savedEmpty'))}</p>`
-      : `<h3>💧 ${esc(t('water.savedTitle'))}</h3><div class="water-bars">
+    box.innerHTML = d.empty ? `<h3>${icon('drop')} ${esc(t('water.savedTitle'))}</h3><p>${esc(t('water.savedEmpty'))}</p>`
+      : `<h3>${icon('drop')} ${esc(t('water.savedTitle'))}</h3><div class="water-bars">
         <div><small>${esc(t('water.schedule'))}</small><span class="wb"><i style="width:100%"></i></span><b>${num(d.schedule)}</b></div>
         <div><small>${esc(t('water.smart'))}</small><span class="wb smart"><i style="width:${Math.max(4, 100 * d.waterings / d.schedule)}%"></i></span><b>${num(d.waterings)}</b></div></div>
         <p class="water-big">${esc(t('water.savedLine', { n: num(d.saved), l: num(d.litres, 1) }))}</p><small class="caption">${esc(t('water.savedNote', { days: d.days, ml: d.cup_ml }))}</small>`;
@@ -229,11 +229,11 @@
   }
 
   // ---- palm health ---------------------------------------------------------------------------------
-  const PALM = [['dubas', '🪲'], ['weevil', '🐛'], ['salt', '🧂']];
+  const PALM = [['dubas', 'bug'], ['weevil', 'bug'], ['salt', 'warn']];
   const PQ = [1, 0, 2];   // right answers of the three palm questions
   let pq = { i: 0, score: 0, answered: false };
   function paintPalm() {
-    $('#palmCards').innerHTML = PALM.map(([k, e], i) => `<article class="card pad palm-card" style="--d:${i * 90}ms"><span class="palm-e">${e}</span>
+    $('#palmCards').innerHTML = PALM.map(([k, e], i) => `<article class="card pad palm-card" style="--d:${i * 90}ms"><span class="palm-e">${icon(e)}</span>
       <h2>${esc(t('palm.' + k))}</h2><p class="subline">${esc(t('palm.' + k + 'T'))}</p>
       <h3>${esc(t('palm.signs'))}</h3><p>${esc(t('palm.' + k + 'S'))}</p>
       <h3>${esc(t('palm.do'))}</h3><p>${esc(t('palm.' + k + 'D'))}</p></article>`).join('');
@@ -243,7 +243,7 @@
   function paintPalmQ() {
     const box = $('#palmQuiz');
     if (pq.i >= 3) {
-      box.innerHTML = `<h3>🌴 ${esc(t('palm.qDone', { s: pq.score }))}</h3><button type="button" class="btn small" id="palmAgain">🔁 ${esc(t('quiz.again'))}</button>`;
+      box.innerHTML = `<h3>${icon('palm')} ${esc(t('palm.qDone', { s: pq.score }))}</h3><button type="button" class="btn small" id="palmAgain">${icon('repeat')} ${esc(t('quiz.again'))}</button>`;
       if (window.Quest) Quest.mark('palm');
       return;
     }
@@ -261,7 +261,7 @@
     $$('#palmQuiz .qs-opt').forEach(x => { x.disabled = true; if (+x.dataset.i === right) x.classList.add('right'); });
     if (!ok) b.classList.add('wrong');
     const why = $('#palmQuiz .qs-why');
-    why.textContent = (ok ? '✅ ' : '💡 ') + t(`palm.q${pq.i + 1}.why`); why.hidden = false;
+    why.innerHTML = icon(ok ? 'check' : 'bulb') + ' ' + esc(t(`palm.q${pq.i + 1}.why`)); why.hidden = false;
     setTimeout(() => { pq.i++; pq.answered = false; paintPalmQ(); }, reduced() ? 600 : 2200);
   });
 

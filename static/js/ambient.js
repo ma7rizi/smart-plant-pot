@@ -414,7 +414,7 @@
     const t = window.I18N ? I18N.t : k => k, L = window.Quest ? Quest.level() : null;
     if (!L) return;
     const name = t('qx.lvl.' + L.key);
-    tip.textContent = (L.to ? t('amb.tip', { e: L.emoji, l: name, xp: L.xp, to: L.to }) : t('amb.tipMax', { e: L.emoji, l: name, xp: L.xp }))
+    tip.textContent = (L.to ? t('amb.tip', { l: name, xp: L.xp, to: L.to }) : t('amb.tipMax', { l: name, xp: L.xp }))
       + (vigorTarget < 1 ? ' ' + t('amb.wilt') : '');
     tip.hidden = false;
     const r = tip.getBoundingClientRect();

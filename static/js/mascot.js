@@ -143,7 +143,7 @@
       if (document.documentElement.classList.contains('reduce-motion')) return;
       for (let i = 0; i < n; i++) {
         const s = document.createElement('span');
-        s.className = 'mx-burst'; s.textContent = char;
+        s.className = 'mx-burst'; s.innerHTML = UI.icon(char);
         s.style.setProperty('--dx', (Math.random() * 90 - 45) + 'px');
         s.style.animationDelay = (i * 70) + 'ms';
         host.appendChild(s);
@@ -162,10 +162,10 @@
       // A short expression change and animation; the plant's real mood comes back after it.
       react(kind) {
         const showFor = (m, ms) => { draw(svg, m); accessory(svg, acc); setTimeout(() => { draw(svg, mood); accessory(svg, acc); }, ms); };
-        if (kind === 'love') { showFor('love', 1800); burst('💚'); play('mx-jump'); }
-        else if (kind === 'water') { burst('💧', 7); play('mx-jump'); if (mood !== 'drowning') showFor('happy', 1600); }
-        else if (kind === 'sun') { burst('✨', 5); showFor(mood === 'hot' || mood === 'dazzled' ? 'dazzled' : 'happy', 1600); play('mx-pop', 500); }
-        else if (kind === 'dance') { burst('🎵', 5); play('mx-dance', 1600); showFor('happy', 1600); }
+        if (kind === 'love') { showFor('love', 1800); burst('heart'); play('mx-jump'); }
+        else if (kind === 'water') { burst('drop', 7); play('mx-jump'); if (mood !== 'drowning') showFor('happy', 1600); }
+        else if (kind === 'sun') { burst('sparkle', 5); showFor(mood === 'hot' || mood === 'dazzled' ? 'dazzled' : 'happy', 1600); play('mx-pop', 500); }
+        else if (kind === 'dance') { burst('music', 5); play('mx-dance', 1600); showFor('happy', 1600); }
         else if (kind === 'wow') { showFor('wow', 1200); play('mx-jump'); }
         else { play('mx-wave', 1300); }
       },

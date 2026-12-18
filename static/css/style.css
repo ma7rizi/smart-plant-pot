@@ -1038,7 +1038,6 @@ body.tv-mode main { padding: 0; max-width: none; }
 
 /* ==== Minty's missions (quest.js): hub, XP, quiz show, lab, flip cards, timeline, plant cards, defense deck ==== */
 .qx-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; padding: 6px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); font-weight: 600; font-size: 13px; text-decoration: none; }
-.qx-back::before { content: "🗺️"; }
 .qx-back:hover { color: var(--ink); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
 
 /* speech bubble */
@@ -1051,9 +1050,9 @@ body.tv-mode main { padding: 0; max-width: none; }
 /* hero */
 .qx-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px; align-items: center; padding: 26px 30px; margin-bottom: 8px;
   background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--good) 22%, transparent), transparent 60%), radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--info) 18%, transparent), transparent 60%), var(--surface); }
-.qx-hero::before, .qx-hero::after { content: "🌱"; position: absolute; font-size: 22px; opacity: .25; animation: qx-float-leaf 7s ease-in-out infinite; }
+.qx-hero::before, .qx-hero::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 0 70%; background: var(--good); opacity: .22; animation: qx-float-leaf 7s ease-in-out infinite; }
 .qx-hero::before { top: 14px; inset-inline-end: 8%; }
-.qx-hero::after { content: "✨"; bottom: 16px; inset-inline-end: 22%; animation-delay: -3s; }
+.qx-hero::after { width: 12px; height: 12px; bottom: 16px; inset-inline-end: 22%; animation-delay: -3s; }
 @keyframes qx-float-leaf { 50% { transform: translateY(-10px) rotate(12deg); } }
 .qx-hero-minty { width: 190px; height: 219px; cursor: pointer; border-radius: 24px; position: relative; }
 .qx-hero-minty:focus-visible { outline: 3px solid var(--good); }
@@ -1322,7 +1321,7 @@ body.mb-on .fabs { bottom: calc(128px + var(--sab, 0px)); }
 [dir="rtl"] .mb.listen .mascot { transform: rotate(8deg) translateY(-2px); }
 .mb.think .mascot { animation: mb-think 1.2s ease-in-out infinite; }
 @keyframes mb-think { 50% { transform: translateY(-4px) rotate(-3deg); } }
-.mb.think .mb-body::before { content: "💭"; position: absolute; top: -18px; inset-inline-start: -10px; font-size: 22px; animation: qx-bounce 1s ease-in-out infinite; }
+.mb.think .mb-body::before { content: "\2022\2022\2022"; position: absolute; top: -16px; inset-inline-start: -8px; padding: 0 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-3); font-size: 12px; letter-spacing: 1px; line-height: 18px; animation: qx-bounce 1s ease-in-out infinite; }
 .mb.talking .mascot, .mb-panel.talking .mb-head-minty .mascot { animation: mb-talk .26s ease-in-out infinite alternate; }
 @keyframes mb-talk { to { transform: translateY(-2px) scale(1.03, .97); } }
 .mb.feel[data-feel="excited"] .mascot { animation: mb-excited .9s cubic-bezier(.3, 1.6, .5, 1); }
@@ -1660,7 +1659,7 @@ html.on-vine, html.on-vine body { cursor: pointer; }
 .mb.guide ~ * .mb-glow, .mb-glow { outline-width: 2px; outline-color: color-mix(in srgb, var(--good) 70%, transparent); }
 .reduce-motion .mb.guide .mascot, .reduce-motion .mb.guide .mascot * { animation: none !important; }
 
-/* Minty: 👍👎 under an answer, a leaf photo in the chat, the "forget" link */
+/* Minty: thumbs under an answer, a leaf photo in the chat, the "forget" link */
 .mb-thumbs { display: inline-flex; gap: 2px; margin-inline-start: 6px; }
 .mb-thumbs button { border: 0; background: transparent; cursor: pointer; font-size: 13px; padding: 2px 4px; border-radius: 8px; opacity: .55; transition: opacity .2s, transform .2s; }
 .mb-thumbs button:hover, .mb-thumbs button:focus-visible { opacity: 1; }
@@ -1745,3 +1744,13 @@ body { overflow-x: clip; }
 html.focus .dash-row { grid-template-columns: minmax(0, 1fr); }              /* "today" takes the whole row */
 html.focus .plant-grid { grid-auto-flow: row dense; }
 html.focus .plant-grid > .card:has(#nameForm) { grid-row: span 2; }        /* name + share card on the left, care and spot stacked on the right */
+
+/* Line icons that stand where emoji used to be: they follow the text size and take the brand colour */
+.qx-hud-emoji svg.ic, .qx-node-dot svg.ic, .lab-preset span svg.ic, .lab-emoji svg.ic, .lab-goal-ic svg.ic, .lab-face svg.ic,
+.gl-emoji svg.ic, .op-emoji svg.ic, .op-meter svg.ic, .om-e svg.ic, .season-e svg.ic, .palm-e svg.ic, .mx-burst svg.ic, .mb-fx svg.ic,
+.mb-news-e svg.ic, .qx-lvl-chip svg.ic, .qs-streak svg.ic, .qs-record svg.ic { width: 1em; height: 1em; vertical-align: -.14em; }
+.qx-hud-emoji, .lab-emoji, .lab-goal-ic, .lab-face.got, .gl-emoji, .op-emoji, .om-e, .season-e, .palm-e, .mx-burst, .mb-fx, .lab-preset span { color: var(--good); }
+.qs-streak svg.ic, .qs-stats b svg.ic { color: #f08a24; }
+.lab-face:not(.got) { color: var(--ink-3); }
+.mb-news-e.on { color: var(--good); } .mb-news-e.off { color: var(--bad); }
+.qx-node.done .qx-node-dot svg.ic { stroke-width: 2.6; }

@@ -98,7 +98,7 @@
     }
     const facts = t('mb.facts').split('|');
     const say = $('#tvSay');
-    say.textContent = '🌱 ' + (line || facts[Math.floor(Math.random() * facts.length)]);
+    say.textContent = (line || facts[Math.floor(Math.random() * facts.length)]);
     say.classList.remove('pop'); void say.offsetWidth; say.classList.add('pop');
     if (tvMascot) tvMascot.react(line ? 'dance' : 'hello');
   }

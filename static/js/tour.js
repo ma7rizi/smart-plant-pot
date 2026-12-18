@@ -29,8 +29,8 @@
   const bar = document.createElement('div');
   bar.className = 'judge-tour'; bar.hidden = true; bar.setAttribute('role', 'region');
   bar.innerHTML = `<b class="jt-title"></b><span class="jt-n"></span><span class="jt-bar" aria-hidden="true"><i></i></span>
-    <button type="button" class="icon-btn small" data-jt="back">◀</button><button type="button" class="icon-btn small" data-jt="pause">⏸</button>
-    <button type="button" class="icon-btn small" data-jt="next">⏭</button><button type="button" class="icon-btn small" data-jt="stop">✕</button>`;
+    <button type="button" class="icon-btn small" data-jt="back">${UI.icon('prev')}</button><button type="button" class="icon-btn small" data-jt="pause">${UI.icon('pause')}</button>
+    <button type="button" class="icon-btn small" data-jt="next">${UI.icon('next')}</button><button type="button" class="icon-btn small" data-jt="stop">${UI.icon('x')}</button>`;
   document.body.appendChild(bar);
 
   let timers = [], paused = false, tourLang = null;
@@ -42,12 +42,12 @@
     document.body.classList.toggle('touring', i != null);
     if (i == null) return;
     bar.setAttribute('aria-label', t('jt.label'));
-    bar.querySelector('.jt-title').textContent = '🎬 ' + t('jt.' + L[i].id + '.title');
+    bar.querySelector('.jt-title').textContent = t('jt.' + L[i].id + '.title');
     bar.querySelector('.jt-n').textContent = (i + 1) + '/' + L.length;
     bar.querySelector('.jt-bar i').style.width = ((i + 1) / L.length * 100) + '%';
     const lab = { back: 'jt.back', pause: paused ? 'jt.play' : 'jt.pause', next: 'jt.next', stop: 'jt.stop' };
     bar.querySelectorAll('[data-jt]').forEach(b => { const k = lab[b.dataset.jt]; b.setAttribute('aria-label', t(k)); b.title = t(k); });
-    bar.querySelector('[data-jt="pause"]').textContent = paused ? '▶' : '⏸';
+    bar.querySelector('[data-jt="pause"]').innerHTML = UI.icon(paused ? 'play' : 'pause');
     bar.querySelector('[data-jt="back"]').disabled = i === 0;
   }
   function present(i) {   // Minty presents this stop; when done, the next one

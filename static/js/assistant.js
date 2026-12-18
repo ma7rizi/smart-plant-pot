@@ -17,7 +17,7 @@
       <span class="tag basic" id="chatBasic" hidden data-i18n="ai.basic" data-i18n-attr="title:ai.basicT"></span>
       <button type="button" class="icon-btn small" id="chatSpeak" aria-pressed="false" data-i18n-attr="aria-label:chat.readAloud;title:chat.readAloud">${icon('speaker')}</button>
       <button type="button" class="icon-btn small" id="chatClear" data-i18n-attr="aria-label:chat.clear;title:chat.clear">${icon('trash')}</button>
-      <button type="button" class="icon-btn small chat-close" id="chatClose" data-i18n-attr="aria-label:common.close">✕</button>
+      <button type="button" class="icon-btn small chat-close" id="chatClose" data-i18n-attr="aria-label:common.close">${icon('x')}</button>
     </div>
     <div role="log" aria-live="polite" class="chat-log-wrap"><ol class="chat-log" id="chatLog"></ol></div>
     <div class="chips" id="chatChips"></div>

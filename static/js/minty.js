@@ -32,7 +32,7 @@
     <button type="button" class="mb-body" id="mbBody" aria-haspopup="dialog" aria-expanded="false" aria-controls="mbPanel"><span class="mb-zzz" aria-hidden="true">z<i>z</i><b>Z</b></span></button>`;
   document.body.appendChild(root);
   const showBtn = document.createElement('button');
-  showBtn.type = 'button'; showBtn.className = 'mb-show'; showBtn.textContent = '🌱';
+  showBtn.type = 'button'; showBtn.className = 'mb-show'; showBtn.innerHTML = icon('leaf');
   document.body.appendChild(showBtn);
   const body = root.querySelector('#mbBody'), sayBox = root.querySelector('#mbSay');
   const minty = Mascot.create(body, { mood: 'happy', label: 'Minty' });
@@ -689,18 +689,18 @@
   panel.innerHTML = `
     <div class="mb-head"><div class="mb-head-minty" id="mbHeadMinty"></div>
       <div class="mb-title"><b>${esc(t('mb.name'))}</b><small id="mbSub"></small></div>
-      <button type="button" class="icon-btn small" id="mbLevel">💬</button>
-      <button type="button" class="icon-btn small" id="mbVoice" aria-pressed="false">🔈</button>
+      <button type="button" class="icon-btn small" id="mbLevel">${icon('chat')}</button>
+      <button type="button" class="icon-btn small" id="mbVoice" aria-pressed="false">${icon('speakerOff')}</button>
       <button type="button" class="icon-btn small" id="mbSize"></button>
-      <button type="button" class="icon-btn small" id="mbFree" aria-pressed="true">✈️</button>
-      <button type="button" class="icon-btn small" id="mbHide">🙈</button>
-      <button type="button" class="icon-btn small" id="mbClose">✕</button></div>
+      <button type="button" class="icon-btn small" id="mbFree" aria-pressed="true">${icon('move')}</button>
+      <button type="button" class="icon-btn small" id="mbHide">${icon('eyeOff')}</button>
+      <button type="button" class="icon-btn small" id="mbClose">${icon('x')}</button></div>
     <div class="seg mb-tabs" role="tablist">
       <button type="button" role="tab" data-tab="ask"></button><button type="button" role="tab" data-tab="missions"></button><button type="button" role="tab" data-tab="news"></button></div>
     <div class="mb-tab" data-tab="ask">
       <div role="log" aria-live="polite" class="mb-log-wrap"><ol class="mb-log" id="mbLog"></ol></div>
       <div class="chips mb-chips" id="mbChips"></div>
-      <form class="chat-form mb-form" id="mbForm"><button type="button" class="icon-btn talk" id="mbTalk" hidden aria-pressed="false">🎧</button><button type="button" class="icon-btn mic" id="mbMic" hidden>${icon('mic')}</button><button type="button" class="icon-btn photo" id="mbPhoto" hidden>${icon('camera')}</button><input type="file" id="mbPhotoIn" accept="image/*" capture="environment" hidden><textarea id="mbIn" rows="1" maxlength="500"></textarea>
+      <form class="chat-form mb-form" id="mbForm"><button type="button" class="icon-btn talk" id="mbTalk" hidden aria-pressed="false">${icon('headphones')}</button><button type="button" class="icon-btn mic" id="mbMic" hidden>${icon('mic')}</button><button type="button" class="icon-btn photo" id="mbPhoto" hidden>${icon('camera')}</button><input type="file" id="mbPhotoIn" accept="image/*" capture="environment" hidden><textarea id="mbIn" rows="1" maxlength="500"></textarea>
         <button type="submit" class="icon-btn send" id="mbSend">${icon('send')}</button></form>
       <p class="caption mb-foot"><span id="mbFoot"></span> <button type="button" class="link-btn" id="mbForget" hidden></button></p>
     </div>
@@ -716,13 +716,13 @@
     panel.setAttribute('aria-label', t('mb.name'));
     panel.querySelector('#mbSub').textContent = status.enabled ? t('mb.aiOn') : t('mb.basic');
     const b = (id, label) => { const el = panel.querySelector(id); el.setAttribute('aria-label', label); el.title = label; };
-    b('#mbSize', t(P.size === 'small' ? 'mb.bigger' : 'mb.smaller')); panel.querySelector('#mbSize').textContent = P.size === 'small' ? '🔍' : '🔎';
+    b('#mbSize', t(P.size === 'small' ? 'mb.bigger' : 'mb.smaller')); panel.querySelector('#mbSize').innerHTML = icon(P.size === 'small' ? 'zoomIn' : 'zoomOut');
     b('#mbFree', t('mb.free')); panel.querySelector('#mbFree').setAttribute('aria-pressed', P.free); panel.querySelector('#mbFree').classList.toggle('on', P.free);
     b('#mbHide', t('mb.hide')); b('#mbClose', t('common.close')); b('#mbMic', t('chat.mic'));
-    b('#mbLevel', t('mb.level.' + (level || 'normal'))); panel.querySelector('#mbLevel').textContent = { kid: '🧒', expert: '🎓' }[level] || '💬';
+    b('#mbLevel', t('mb.level.' + (level || 'normal'))); panel.querySelector('#mbLevel').innerHTML = icon({ kid: 'smile', expert: 'cap' }[level] || 'chat');
     panel.querySelector('#mbLevel').classList.toggle('on', !!level);
     b('#mbTalk', t(talkOn ? 'mb.talkStop' : 'mb.talk')); panel.querySelector('#mbTalk').classList.toggle('on', talkOn); panel.querySelector('#mbTalk').setAttribute('aria-pressed', talkOn);
-    b('#mbVoice', t(voiceOn ? 'mb.voiceOff' : 'mb.voiceOn')); panel.querySelector('#mbVoice').textContent = voiceOn ? '🔊' : '🔈';
+    b('#mbVoice', t(voiceOn ? 'mb.voiceOff' : 'mb.voiceOn')); panel.querySelector('#mbVoice').innerHTML = icon(voiceOn ? 'speaker' : 'speakerOff');
     panel.querySelector('#mbVoice').setAttribute('aria-pressed', voiceOn); panel.querySelector('#mbVoice').classList.toggle('on', voiceOn);
     panel.querySelector('#mbVoice').hidden = !canSpeak;
     panel.querySelectorAll('.mb-tabs [data-tab]').forEach(x => { x.textContent = t('mb.tab.' + x.dataset.tab); x.classList.toggle('on', x.dataset.tab === tab); x.setAttribute('aria-selected', x.dataset.tab === tab); });
@@ -730,11 +730,11 @@
     input.placeholder = t('mb.ph'); input.setAttribute('aria-label', t('mb.ph'));
     panel.querySelector('#mbSend').setAttribute('aria-label', t('chat.send'));
     panel.querySelector('#mbFoot').textContent = t('mb.foot');
-    const fg = panel.querySelector('#mbForget'); fg.hidden = !S.user; fg.textContent = '🧹 ' + t('mb.forget');
+    const fg = panel.querySelector('#mbForget'); fg.hidden = !S.user; fg.textContent = t('mb.forget');
     const ph = panel.querySelector('#mbPhoto'); ph.hidden = !(S.user && status.enabled); ph.setAttribute('aria-label', t('mb.photo')); ph.title = t('mb.photo');
     const chips = (t('mb.chips.' + page()) !== 'mb.chips.' + page() ? t('mb.chips.' + page()) : t('mb.chips.default')).split('|');
     panel.querySelector('#mbChips').innerHTML = chips.map(c => `<button type="button" class="chip-btn">${esc(c)}</button>`).join('')
-      + `<button type="button" class="chip-btn faq-chip" data-faq>📋 ${esc(t('ex.title'))}</button>`;
+      + `<button type="button" class="chip-btn faq-chip" data-faq>${icon('list')} ${esc(t('ex.title'))}</button>`;
     if (tab === 'missions') paintMissions();
     if (tab === 'news') paintNews();
   }
@@ -776,7 +776,7 @@
     if (voiceOn && hello) say(t('mb.voiceHi'), 0, { voice: true });
   }
   panel.querySelector('#mbVoice').addEventListener('click', () => setVoice(!voiceOn, true));
-  // ---- listening: the mic asks once; 🎧 is a hands-free talk (listen, answer out loud, listen again) ----
+  // ---- listening: the mic asks once; the headphones button is a hands-free talk (listen, answer out loud, listen again) ----
   let level = '';
   try { level = localStorage.getItem('sprout-minty-level') || ''; } catch (err) { }
   panel.querySelector('#mbLevel').addEventListener('click', () => {
@@ -841,7 +841,7 @@
       const tag = meta.mode === 'ready' ? ['ready', 'ex.tag'] : meta.mode === 'basic' ? ['basic', 'ai.basic'] : ['ai', 'mb.aiTag'];
       m.innerHTML = `<span class="tag ${tag[0]}">${esc(t(tag[1]))}</span>`;
       if (meta.q && meta.mode !== 'ready') {   // was the answer good? (the admin sees the answers people disliked)
-        m.insertAdjacentHTML('beforeend', `<span class="mb-thumbs"><button type="button" data-v="1" aria-label="${esc(t('mb.thumbUp'))}" title="${esc(t('mb.thumbUp'))}">👍</button><button type="button" data-v="-1" aria-label="${esc(t('mb.thumbDown'))}" title="${esc(t('mb.thumbDown'))}">👎</button></span>`);
+        m.insertAdjacentHTML('beforeend', `<span class="mb-thumbs"><button type="button" data-v="1" aria-label="${esc(t('mb.thumbUp'))}" title="${esc(t('mb.thumbUp'))}">${icon('thumbUp')}</button><button type="button" data-v="-1" aria-label="${esc(t('mb.thumbDown'))}" title="${esc(t('mb.thumbDown'))}">${icon('thumbDown')}</button></span>`);
         m.querySelector('.mb-thumbs').addEventListener('click', async e => {
           const b = e.target.closest('button');
           if (!b) return;
@@ -936,13 +936,13 @@
       setMood('sad', 3000);
       return;
     }
-    const li = line('assistant', '✅ ' + note, { cls: 'act' });
+    const li = line('assistant', note, { cls: 'act' });
     if (undo) {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip-btn act-undo'; b.textContent = '↩ ' + t('act.undo');
+      b.type = 'button'; b.className = 'chip-btn act-undo'; b.textContent = t('act.undo');
       b.addEventListener('click', async () => {
         b.disabled = true;
-        try { await undo(); b.textContent = '✓ ' + t('act.undone'); }
+        try { await undo(); b.textContent = t('act.undone'); }
         catch (err) { b.disabled = false; toast(err.message, '', 'bad'); }
       }, { once: false });
       li.appendChild(b);
@@ -951,7 +951,7 @@
     document.dispatchEvent(new CustomEvent('sprout:minty-did', { detail: a }));
   }
   // A mood-shaped burst around Minty: sparkles when excited, hearts when happy, a sweat drop when worried…
-  const FX = { excited: ['✨', '🎉', '⭐'], happy: ['💚', '🌿'], worried: ['💦'], thinking: ['💭'], unsure: ['❓'] };
+  const FX = { excited: ['sparkle', 'star'], happy: ['heart', 'leaf'], worried: ['drop'], thinking: ['chat'], unsure: ['help'] };   // line icons
   function feel(mood) {
     root.dataset.feel = mood;
     root.classList.remove('feel'); void root.offsetWidth; root.classList.add('feel');
@@ -960,7 +960,7 @@
     const chars = FX[mood] || FX.thinking, n = mood === 'excited' ? 8 : 4;
     for (let i = 0; i < n; i++) {
       const s = document.createElement('span');
-      s.className = 'mb-fx'; s.textContent = chars[i % chars.length];
+      s.className = 'mb-fx'; s.innerHTML = icon(chars[i % chars.length]);
       s.style.setProperty('--a', (i / n * 360 + Math.random() * 30) + 'deg');
       s.style.setProperty('--r', (55 + Math.random() * 35) + 'px');
       s.style.animationDelay = (i * 60) + 'ms';
@@ -971,7 +971,7 @@
   // The AI's suggested next question, as a button under the answer.
   function offer(q) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip-btn mb-follow'; b.textContent = '💬 ' + q;
+    b.type = 'button'; b.className = 'chip-btn mb-follow'; b.textContent = q;
     b.addEventListener('click', () => ask(q));
     const li = document.createElement('li'); li.className = 'msg follow'; li.appendChild(b);
     log.appendChild(li); log.scrollTop = log.scrollHeight;
@@ -997,7 +997,7 @@
     if (!f || sending) return;
     sending = true;
     const note = input.value.trim(); input.value = '';
-    const li = line('user', '📷 ' + (note || t('mb.photoSent')));
+    const li = line('user', note || t('mb.photoSent'));
     try {
       const image = await shrink(f);
       const im = document.createElement('img'); im.src = image; im.alt = ''; im.className = 'mb-shot'; li.appendChild(im);
@@ -1006,7 +1006,7 @@
       const d = await post('/api/ai/doctor', { image, note });
       typing.remove();
       setMood('think', 5000);
-      await typeLine(d.reply + '\n\n' + t('mb.photoNote'), { mode: 'ai', q: '📷 ' + (note || 'photo') }, I18N.lang());
+      await typeLine(d.reply + '\n\n' + t('mb.photoNote'), { mode: 'ai', q: note || 'photo' }, I18N.lang());
     } catch (err) {
       panel.querySelectorAll('.msg.typing').forEach(n => n.remove());
       line('assistant', err.message, { cls: 'error' });
@@ -1082,7 +1082,7 @@
     input.value = ''; root.classList.remove('listen');
     if (TOUR_ASK.test(q) && S.startTour) {   // "explain the whole site": the judges' tour, at once
       history.push({ role: 'user', text: q });
-      line('assistant', '✅ ' + t('act.tour'), { cls: 'act' });
+      line('assistant', t('act.tour'), { cls: 'act' });
       sending = false;
       setTimeout(() => S.startTour(), 700);
       return;
@@ -1137,9 +1137,9 @@
     const box = panel.querySelector('#mbMissions');
     if (!window.Quest || window.FOCUS) { box.innerHTML = ''; box.hidden = true; return; }
     const L = Quest.level(), list = Quest.missions();
-    box.innerHTML = `<div class="mb-lvl"><span class="qx-lvl-chip">${L.emoji} ${esc(t('qx.lvl.' + L.key))}</span><span class="qx-xpbar"><i style="width:${L.pct}%"></i></span><small>${L.xp} XP</small></div>
-      <ul class="mb-missions">${list.map(m => `<li class="${m.done ? 'done' : ''}"><a href="${m.href}"><span>${m.done ? '✅' : m.emoji}</span><b>${esc(t('qx.m.' + m.k))}</b><small>${m.b > 1 ? `${m.a}/${m.b}` : m.done ? '' : '→'}</small></a></li>`).join('')}</ul>
-      <a class="btn small primary" href="#explore">🗺️ ${esc(t('qx.missions'))}</a>`;
+    box.innerHTML = `<div class="mb-lvl"><span class="qx-lvl-chip">${icon(L.ic)} ${esc(t('qx.lvl.' + L.key))}</span><span class="qx-xpbar"><i style="width:${L.pct}%"></i></span><small>${L.xp} XP</small></div>
+      <ul class="mb-missions">${list.map(m => `<li class="${m.done ? 'done' : ''}"><a href="${m.href}"><span>${icon(m.done ? 'check' : m.ic)}</span><b>${esc(t('qx.m.' + m.k))}</b><small>${m.b > 1 ? `${m.a}/${m.b}` : m.done ? '' : '→'}</small></a></li>`).join('')}</ul>
+      <a class="btn small primary" href="#explore">${icon('map')} ${esc(t('qx.missions'))}</a>`;
   }
   panel.querySelector('#mbMissions').addEventListener('click', e => { if (e.target.closest('a')) closePanel(); });
 
@@ -1147,23 +1147,23 @@
   function news() {
     const out = [], live = S.live;
     if (S.user && live) {
-      if (live.reading) out.push({ e: live.online ? '🟢' : '🔴', text: live.online ? t('mb.n.online', { a: UI.ago(live.age) }) : t('mb.n.offline', { a: UI.ago(live.age) }), src: t('mb.src.pot') });
-      else out.push({ e: '📡', text: t('mb.n.waiting'), src: t('mb.src.pot') });
-      if (live.eval) out.push({ e: '💚', text: t('mb.n.health', { s: live.eval.score, st: t('state.' + (live.eval.mood === 'sleeping' ? 'sleeping' : live.eval.state)) }), src: t('mb.src.rules') });
-      if (live.last_watered) out.push({ e: '💧', text: t('mb.n.watered', { a: UI.ago(live.now - live.last_watered) }), src: t('mb.src.pot') });
+      if (live.reading) out.push({ e: 'wifi', c: live.online ? 'on' : 'off', text: live.online ? t('mb.n.online', { a: UI.ago(live.age) }) : t('mb.n.offline', { a: UI.ago(live.age) }), src: t('mb.src.pot') });
+      else out.push({ e: 'signal', text: t('mb.n.waiting'), src: t('mb.src.pot') });
+      if (live.eval) out.push({ e: 'heart', text: t('mb.n.health', { s: live.eval.score, st: t('state.' + (live.eval.mood === 'sleeping' ? 'sleeping' : live.eval.state)) }), src: t('mb.src.rules') });
+      if (live.last_watered) out.push({ e: 'drop', text: t('mb.n.watered', { a: UI.ago(live.now - live.last_watered) }), src: t('mb.src.pot') });
     }
     if (window.Quest) {
       const left = Quest.missions().filter(m => !m.done);
-      out.push({ e: '🗺️', text: left.length ? t('mb.n.missions', { n: left.length, m: t('qx.m.' + left[0].k) }) : t('qx.allDone'), src: t('mb.src.device') });
+      out.push({ e: 'map', text: left.length ? t('mb.n.missions', { n: left.length, m: t('qx.m.' + left[0].k) }) : t('qx.allDone'), src: t('mb.src.device') });
     }
     const mo = new Date().getMonth() + 1;
-    out.push({ e: mo >= 5 && mo <= 9 ? '☀️' : mo >= 11 || mo <= 2 ? '🌤️' : '🌱', text: t(mo >= 5 && mo <= 9 ? 'mb.n.summer' : mo >= 11 || mo <= 2 ? 'mb.n.winter' : 'mb.n.spring'), src: t('mb.src.tips') });
+    out.push({ e: mo >= 5 && mo <= 9 ? 'sun' : mo >= 11 || mo <= 2 ? 'cloud' : 'leaf', text: t(mo >= 5 && mo <= 9 ? 'mb.n.summer' : mo >= 11 || mo <= 2 ? 'mb.n.winter' : 'mb.n.spring'), src: t('mb.src.tips') });
     const facts = t('mb.facts').split('|'), day = Math.floor(Date.now() / 864e5);
-    out.push({ e: '💡', text: facts[day % facts.length], src: t('mb.src.project') });
+    out.push({ e: 'bulb', text: facts[day % facts.length], src: t('mb.src.project') });
     return out;
   }
   function paintNews() {
-    panel.querySelector('#mbNews').innerHTML = news().map(n => `<li><span class="mb-news-e">${n.e}</span><span><b>${esc(n.text)}</b><small>${esc(n.src)}</small></span></li>`).join('');
+    panel.querySelector('#mbNews').innerHTML = news().map(n => `<li><span class="mb-news-e ${n.c || ''}">${icon(n.e)}</span><span><b>${esc(n.text)}</b><small>${esc(n.src)}</small></span></li>`).join('');
   }
 
   // ---- talk: a word about each page, and small talk now and then -------------------------------
