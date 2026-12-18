@@ -14,6 +14,9 @@
   const KEY = 'sprout-minty';
   let P = { size: 'normal', hidden: false, free: true, pos: null };
   try { P = Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (err) { }
+  // Minty has one fixed home: the bottom corner on the reading side's end (right in English, left in Arabic).
+  // It is not dragged or moved about, so it never ends up over the page's content.
+  P.free = false; P.pos = null; P.size = 'normal';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (err) { } };
   const reduced = () => document.documentElement.classList.contains('reduce-motion');
   const pick = (key, recent = []) => {
@@ -469,35 +472,6 @@
     togglePanel();
   });
 
-  // Double-click (or double-tap) an empty spot of the page: Minty goes there and stays.
-  const BUSY = 'a, button, input, textarea, select, label, summary, canvas, svg, img, video, [contenteditable], .mb, .mb-panel, .modal, .chat-panel, .card';
-  function emptySpot(el) {
-    if (!el || el.closest(BUSY)) return false;
-    return ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
-  }
-  function goTo(x, y) {
-    if (!P.free || reduced() || P.hidden) return;
-    const { w, h } = dims(), p = clampPos(x - w / 2, y - h / 2);
-    root.classList.add('free', 'fly');
-    root.style.left = p.x + 'px'; root.style.top = p.y + 'px';
-    P.pos = p; save();
-    setTimeout(() => root.classList.remove('fly'), 700);
-    minty.react('hello');
-    say(pick('mb.landed'), 2600);
-  }
-  addEventListener('dblclick', e => {
-    if (!emptySpot(e.target)) return;
-    const sel = getSelection(); if (sel) sel.removeAllRanges();
-    goTo(e.clientX, e.clientY);
-  });
-  let lastTap = null;
-  addEventListener('pointerup', e => {
-    if (e.pointerType !== 'touch') return;
-    const now = Date.now();
-    if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30 && emptySpot(e.target)) { goTo(e.clientX, e.clientY); lastTap = null; return; }
-    lastTap = { t: now, x: e.clientX, y: e.clientY };
-  });
-
   // ---- what Minty can point at on each page -------------------------------------------------
   const MARK = {
     landing: { intro: '#mintyIntro', demo: '.land-demo', how: '.how3', features: '#featGrid', team: '#landTeam', start: '.land-cta', play: '.qx-play-btn' },
@@ -533,13 +507,9 @@
   }
 
   // ---- Minty as a guide ------------------------------------------------------------------------------
-  // While presenting, Minty goes next to what it explains: to a part close by it glides, otherwise it vanishes
-  // in a little puff of leaf mist and appears beside the next part. Once it has landed it raises the hand on
-  // that side to point, and only then speaks. It stays where it is between lines and between the tour's stops
-  // (no flying back and forth); it goes home to its corner, the same way, only when the presentation (or the
-  // whole tour) ends. A spotlight dims the page around the part being explained. With reduced motion there is
-  // no movement: the spotlight only.
-  let guideEl = null, guideRaf = 0, guided = false, moving = false;
+  // While presenting, a spotlight dims the page around the part being explained; Minty stays in its corner
+  // and raises a hand toward it, then speaks.
+  let guideEl = null, guideRaf = 0, guided = false;
   const spot = document.createElement('div');
   spot.className = 'mb-spot'; spot.hidden = true; spot.setAttribute('aria-hidden', 'true');
   document.body.appendChild(spot);
@@ -556,105 +526,17 @@
     spot.classList.toggle('on', !!el);
     placeSpot();
   }
-  const narrow = () => innerWidth <= 600;
-  function guideSpot() {   // where Minty stands for guideEl, and which hand points
-    const r = guideEl.getBoundingClientRect(), { w, h } = dims(), gap = 14, lim = topLimit();
-    // On a phone there is no room beside the content: Minty stays in its corner and points up at the
-    // spotlit part (it never stands on the text).
-    if (narrow()) { const home = clampPos(innerWidth - w - 10, innerHeight - h - 14); return { x: home.x, y: home.y, dir: 'up' }; }
-    const top = Math.max(r.top, lim), bottom = Math.min(r.bottom, innerHeight - 10);
-    const midY = (top + Math.min(bottom, top + 240)) / 2 - h / 2;
-    let x, y, dir;
-    if (innerWidth > 600 && innerWidth - r.right >= w + gap * 2) { x = r.right + gap; y = midY; dir = 'left'; }   // room on the right: point left
-    else if (innerWidth > 600 && r.left >= w + gap * 2) { x = r.left - w - gap; y = midY; dir = 'right'; }        // room on the left: point right
-    else if (top - h - gap > lim) { x = r.left + r.width * .62 - w / 2; y = top - h - 4; dir = 'down'; }          // above it: point down
-    else if (innerHeight - Math.min(r.bottom, innerHeight) > h + gap) { x = r.left + r.width * .62 - w / 2; y = r.bottom + gap; dir = 'up'; }   // below it: point up
-    else { x = r.right - w - 8; y = top + 8; dir = 'left'; }                                                        // tuck into its corner
-    const p = clampPos(x, y);
-    return { x: p.x, y: Math.max(p.y, lim), dir };
-  }
-  function puff(x, y) {   // a little burst of leaf mist where Minty vanishes or appears
-    const box = document.createElement('div');
-    box.className = 'mb-puff'; box.style.left = x + 'px'; box.style.top = y + 'px';
-    let html = '<i class="mist"></i>';
-    for (let k = 0; k < 9; k++) {
-      const a = k / 9 * 6.283 + Math.random() * .5, d = 26 + Math.random() * 22;
-      html += `<b style="--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d * .8).toFixed(1)}px;--r:${Math.round(Math.random() * 360)}deg;--d:${(Math.random() * 90).toFixed(0)}ms"></b>`;
-    }
-    box.innerHTML = html;
-    document.body.appendChild(box);
-    setTimeout(() => box.remove(), 900);
-  }
-  function setPos(x, y, dir) {
-    root.classList.add('free');
-    root.style.left = x + 'px'; root.style.top = y + 'px';
-    sayBox.classList.toggle('left', x + dims().w / 2 > innerWidth / 2);
-    root.classList.toggle('say-below', y < 190);
-    if (dir) root.dataset.point = dir;
-  }
-  // Go next to el; resolves once Minty has landed (so the line starts after the movement, never during it).
+  // Minty stays in its corner while presenting: the spotlight shows the part, and Minty raises a hand to it.
   async function guideTo(el) {
     if (!el || P.hidden) return;
     spotFor(el);
     if (reduced()) return;
-    root.classList.add('guide');
-    const to = guideSpot(), from = root.getBoundingClientRect();
-    const dist = Math.hypot(to.x - from.left, to.y - from.top);
-    if (dist < 6 && root.dataset.point) { root.dataset.point = to.dir; return; }
-    moving = true;
-    sayBox.hidden = true; delete root.dataset.point;
-    const { w, h } = dims();
-    if (dist < 260 && root.classList.contains('free')) {   // close by: a short, smooth glide
-      root.classList.add('glide');
-      setPos(to.x, to.y);
-      await wait(520);
-      root.classList.remove('glide');
-    } else {   // further: vanish in a puff of leaf mist and appear beside the next part
-      root.classList.add('poof-out');
-      puff(from.left + w / 2, from.top + h * .55);
-      await wait(260);
-      root.classList.remove('poof-out'); root.classList.add('poof-hide');
-      setPos(to.x, to.y);
-      await wait(120);
-      puff(to.x + w / 2, to.y + h * .55);
-      root.classList.remove('poof-hide'); root.classList.add('poof-in');
-      await wait(380);
-      root.classList.remove('poof-in');
-    }
-    moving = false;
-    if (guideEl === el) setPos(to.x, to.y, to.dir);   // landed: raise the hand
-    await wait(180);
+    root.classList.add('guide'); root.dataset.point = 'up';
   }
-  function positionGuide() {   // follow the element while the page scrolls (no animation)
-    if (!guideEl || moving) return;
-    placeSpot();
-    if (!root.classList.contains('guide')) return;
-    const to = guideSpot();
-    setPos(to.x, to.y, to.dir);
-  }
-  // Back to the corner (the same puff), when the presentation or the whole tour is over.
-  async function endGuide() {
+  function positionGuide() { if (guideEl) placeSpot(); }   // the spotlight follows the part while the page scrolls
+  function endGuide() {
     spotFor(null); spot.hidden = true;
-    if (!root.classList.contains('guide')) return;
-    if (narrow() || reduced()) { delete root.dataset.point; root.classList.remove('guide', 'say-below'); place(); return; }   // already home
-    const { w, h } = dims(), from = root.getBoundingClientRect();
-    delete root.dataset.point; sayBox.hidden = true;
-    if (!reduced()) {
-      root.classList.add('poof-out'); puff(from.left + w / 2, from.top + h * .55);
-      await wait(260);
-      root.classList.remove('poof-out'); root.classList.add('poof-hide');
-    }
-    root.classList.remove('guide', 'say-below');
-    place();
-    if (!reduced()) {
-      await wait(120);
-      const r = root.getBoundingClientRect();
-      puff(r.left + w / 2, r.top + h * .55);
-      root.classList.remove('poof-hide'); root.classList.add('poof-in');
-      await wait(380);
-      root.classList.remove('poof-in');
-      minty.react('hello');   // a wave, back home
-    }
+    delete root.dataset.point; root.classList.remove('guide', 'say-below');
   }
   // The judges' tour keeps Minty out as a guide from the first stop to the last.
   function setGuided(on) { guided = on; if (!on && !presenting) endGuide(); }
@@ -691,8 +573,6 @@
       <div class="mb-title"><b>${esc(t('mb.name'))}</b><small id="mbSub"></small></div>
       <button type="button" class="icon-btn small" id="mbLevel">${icon('chat')}</button>
       <button type="button" class="icon-btn small" id="mbVoice" aria-pressed="false">${icon('speakerOff')}</button>
-      <button type="button" class="icon-btn small" id="mbSize"></button>
-      <button type="button" class="icon-btn small" id="mbFree" aria-pressed="true">${icon('move')}</button>
       <button type="button" class="icon-btn small" id="mbHide">${icon('eyeOff')}</button>
       <button type="button" class="icon-btn small" id="mbClose">${icon('x')}</button></div>
     <div class="seg mb-tabs" role="tablist">
@@ -716,10 +596,8 @@
     panel.setAttribute('aria-label', t('mb.name'));
     panel.querySelector('#mbSub').textContent = status.enabled ? t('mb.aiOn') : t('mb.basic');
     const b = (id, label) => { const el = panel.querySelector(id); el.setAttribute('aria-label', label); el.title = label; };
-    b('#mbSize', t(P.size === 'small' ? 'mb.bigger' : 'mb.smaller')); panel.querySelector('#mbSize').innerHTML = icon(P.size === 'small' ? 'zoomIn' : 'zoomOut');
-    b('#mbFree', t('mb.free')); panel.querySelector('#mbFree').setAttribute('aria-pressed', P.free); panel.querySelector('#mbFree').classList.toggle('on', P.free);
     b('#mbHide', t('mb.hide')); b('#mbClose', t('common.close')); b('#mbMic', t('chat.mic'));
-    b('#mbLevel', t('mb.level.' + (level || 'normal'))); panel.querySelector('#mbLevel').innerHTML = icon({ kid: 'smile', expert: 'cap' }[level] || 'chat');
+    b('#mbLevel', t('mb.level.' + (level || 'normal'))); panel.querySelector('#mbLevel').innerHTML = icon({ kid: 'smile', expert: 'cap' }[level] || 'sliders');
     panel.querySelector('#mbLevel').classList.toggle('on', !!level);
     b('#mbTalk', t(talkOn ? 'mb.talkStop' : 'mb.talk')); panel.querySelector('#mbTalk').classList.toggle('on', talkOn); panel.querySelector('#mbTalk').setAttribute('aria-pressed', talkOn);
     b('#mbVoice', t(voiceOn ? 'mb.voiceOff' : 'mb.voiceOn')); panel.querySelector('#mbVoice').innerHTML = icon(voiceOn ? 'speaker' : 'speakerOff');
@@ -760,8 +638,6 @@
     else if (panelOpen()) { closePanel(); body.focus(); }
   });
   panel.querySelector('.mb-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; paintPanel(); } });
-  panel.querySelector('#mbSize').addEventListener('click', () => { P.size = P.size === 'small' ? 'normal' : 'small'; save(); paintSettings(); paintPanel(); });
-  panel.querySelector('#mbFree').addEventListener('click', () => { P.free = !P.free; if (!P.free) P.pos = null; save(); paintSettings(); paintPanel(); });
   panel.querySelector('#mbHide').addEventListener('click', () => { P.hidden = true; save(); closePanel(); paintSettings(); toast(t('mb.hidden'), '', 'info', 'leaf'); });
   showBtn.addEventListener('click', () => { P.hidden = false; save(); paintSettings(); minty.react('hello'); say(pick('mb.back'), 2600); });
 
