@@ -1754,3 +1754,14 @@ html.focus .plant-grid > .card:has(#nameForm) { grid-row: span 2; }        /* na
 .lab-face:not(.got) { color: var(--ink-3); }
 .mb-news-e.on { color: var(--good); } .mb-news-e.off { color: var(--bad); }
 .qx-node.done .qx-node-dot svg.ic { stroke-width: 2.6; }
+
+/* Minty's panel: quiet, frameless header icons and square-cornered input buttons (cleaner, less playful) */
+.mb-head .icon-btn { width: 32px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); transition: background .15s, color .15s; }
+.mb-head .icon-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.mb-head .icon-btn.on { border: 0; background: transparent; color: var(--good); }
+.mb-head .icon-btn .ic, .mb-form .icon-btn .ic { width: 19px; height: 19px; stroke-width: 1.6; }
+.mb-form .icon-btn { width: 42px; height: 42px; border-radius: 12px; background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
+.mb-form .icon-btn:hover { color: var(--ink); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.mb-form .icon-btn.send { background: var(--good); border: 0; color: #04130c; }
+.mb-head { gap: 2px; } .mb-title { min-width: 0; flex: 1; } .mb-title small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-theme="light"] .mb-form .icon-btn.send { color: #fff; }
