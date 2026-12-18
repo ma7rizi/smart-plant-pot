@@ -1798,3 +1798,29 @@ html.focus .card, html.focus .chip, html.focus .demo-caption { backdrop-filter: 
 /* light theme: the switch track was white on white */
 :root[data-theme="light"] .sw-t { background: rgba(16, 40, 30, .2); }
 :root[data-theme="light"] .toggle input:checked + .sw-t { background: var(--good); }
+
+/* ---- view button and its menu ---- */
+.mode-btn { gap: 7px; padding-inline: 12px 10px; }
+.mode-btn svg.ic { width: 16px; height: 16px; }
+.mode-btn .mode-chev { display: inline-flex; margin-inline-start: -2px; opacity: .6; transition: transform .2s; }
+.mode-btn .mode-chev svg.ic { width: 14px; height: 14px; }
+.mode-btn[aria-expanded="true"] { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
+.mode-btn[aria-expanded="true"] .mode-chev { transform: rotate(180deg); }
+.mode-btn.on { color: inherit; border-color: var(--line); }
+.mode-btn.on > svg.ic { color: var(--good); }
+@media (max-width: 1200px) { #modeBtn { padding: 8px 8px 8px 10px; gap: 3px; } }
+.mode-menu { position: fixed; z-index: 70; padding: 6px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line);
+  box-shadow: 0 22px 50px -18px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .12);
+  opacity: 0; transform: translateY(-4px); transition: opacity .14s ease, transform .14s ease; }
+.mode-menu.show { opacity: 1; transform: none; }
+.mode-menu-h { margin: 6px 10px 6px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ink-2); }
+.mode-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px; border: 0; border-radius: 11px; background: transparent;
+  color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.mode-item:hover, .mode-item:focus-visible { background: var(--surface-2); outline: none; }
+.mode-item-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink-2); }
+.mode-item.on .mode-item-ic { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.mode-item-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mode-item-t b { font-size: 14px; }
+.mode-item-t small { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.mode-item-ok { flex: none; width: 18px; padding-top: 8px; color: var(--good); }
+@media (prefers-reduced-motion: reduce) { .mode-menu { transition: none; } }

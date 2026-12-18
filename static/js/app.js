@@ -418,15 +418,24 @@
     emit('user', user);
   }
   // ---- site view: Simple or Full (focus.js) ------------------------------------
-  // The header button switches view; the button's label says which view is on. Settings has the same choice
-  // with a line about each; an admin can lock the site in Simple view (Admin > Status).
+  // The header button shows the view that is on and opens a small menu with both views, a line about each.
+  // Settings has the same choice; an admin can lock the site in Simple view (Admin > Status).
+  const VIEWS = [{ k: 'simple', full: false, ic: 'list' }, { k: 'full', full: true, ic: 'sparkle' }];
   function paintMode() {
     const full = window.SproutMode.full, locked = S.modeLock && !S.isAdmin;
     const btn = $('#modeBtn');
     btn.hidden = locked;
-    btn.innerHTML = `${icon(full ? 'sparkle' : 'list')}<span class="lbl">${esc(t(full ? 'mode.btnFull' : 'mode.btnSimple'))}</span>`;
-    btn.title = t(full ? 'mode.toSimple' : 'mode.toFull'); btn.setAttribute('aria-label', btn.title);
+    if (locked) closeModeMenu();
+    btn.innerHTML = `${icon(full ? 'sparkle' : 'list')}<span class="lbl">${esc(t(full ? 'mode.btnFull' : 'mode.btnSimple'))}</span><span class="mode-chev">${icon('chev')}</span>`;
+    btn.title = t('mode.title'); btn.setAttribute('aria-label', t('mode.title') + ': ' + t(full ? 'mode.btnFull' : 'mode.btnSimple'));
     btn.classList.toggle('on', full);
+    $('#modeMenu').setAttribute('aria-label', t('mode.title'));
+    $('#modeMenu').innerHTML = `<p class="mode-menu-h">${esc(t('mode.title'))}</p>` + VIEWS.map(v => `
+      <button type="button" role="menuitemradio" class="mode-item${v.full === full ? ' on' : ''}" aria-checked="${v.full === full}" data-mode="${v.k}">
+        <span class="mode-item-ic">${icon(v.ic)}</span>
+        <span class="mode-item-t"><b>${esc(t('mode.' + v.k))}</b><small>${esc(t('mode.' + v.k + 'T'))}</small></span>
+        <span class="mode-item-ok">${v.full === full ? icon('check') : ''}</span>
+      </button>`).join('');
     document.querySelectorAll('#modeCard .mode-opt').forEach(b => {
       const on = (b.dataset.mode === 'full') === full;
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.disabled = locked;
@@ -435,7 +444,42 @@
     $('#lockCard').hidden = !S.isAdmin;
     $('#modeLock').checked = !!S.modeLock;
   }
-  $('#modeBtn').addEventListener('click', () => window.SproutMode.set(!window.SproutMode.full));
+  function placeModeMenu() {   // under the button, kept inside the screen (phones, Arabic and English)
+    const m = $('#modeMenu'), r = $('#modeBtn').getBoundingClientRect(), W = document.documentElement.clientWidth;
+    const w = Math.min(290, W - 24);
+    const rtl = document.documentElement.dir === 'rtl';
+    let left = rtl ? r.left : r.right - w;
+    left = Math.max(12, Math.min(W - 12 - w, left));
+    m.style.width = w + 'px'; m.style.left = left + 'px'; m.style.top = (r.bottom + 8) + 'px';
+  }
+  function openModeMenu() {
+    const m = $('#modeMenu'); m.hidden = false; placeModeMenu();
+    $('#modeBtn').setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => m.classList.add('show'));
+    (m.querySelector('.mode-item.on') || m.querySelector('.mode-item')).focus({ preventScroll: true });
+  }
+  function closeModeMenu(focusBtn) {
+    const m = $('#modeMenu'); if (m.hidden) return;
+    m.classList.remove('show'); m.hidden = true;
+    $('#modeBtn').setAttribute('aria-expanded', 'false');
+    if (focusBtn) $('#modeBtn').focus();
+  }
+  $('#modeBtn').addEventListener('click', e => { e.stopPropagation(); $('#modeMenu').hidden ? openModeMenu() : closeModeMenu(); });
+  $('#modeMenu').addEventListener('click', e => {
+    e.stopPropagation();
+    const b = e.target.closest('.mode-item'); if (!b) return;
+    const next = b.dataset.mode === 'full';
+    closeModeMenu();
+    window.SproutMode.set(next);
+  });
+  $('#modeMenu').addEventListener('keydown', e => {
+    const items = [...$('#modeMenu').querySelectorAll('.mode-item')], i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+    if (e.key === 'Escape' || e.key === 'Tab') closeModeMenu(e.key === 'Escape');
+  });
+  document.addEventListener('click', () => closeModeMenu());
+  addEventListener('resize', () => closeModeMenu());
+  addEventListener('scroll', () => { if (!$('#modeMenu').hidden) placeModeMenu(); }, { passive: true });
   $('#modeCard').addEventListener('click', e => {
     const b = e.target.closest('.mode-opt'); if (!b || b.disabled) return;
     window.SproutMode.set(b.dataset.mode === 'full');

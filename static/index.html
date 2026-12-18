@@ -52,7 +52,8 @@
       <div class="conn" id="conn" role="status"><span class="dot"></span><span id="connText"></span></div>
       <label class="select" id="profileWrap"><span class="sr" data-i18n="nav.profile"></span><select id="profileSel"></select></label>
       <button class="btn" id="simBtn" type="button" data-i18n-attr="aria-label:nav.simulator"><span data-ic="sliders"></span><span class="lbl" data-i18n="nav.simulator"></span></button>
-      <button class="btn mode-btn" id="modeBtn" type="button"><span data-ic="list" id="modeIc"></span><span class="lbl" id="modeLbl"></span></button>
+      <button class="btn mode-btn" id="modeBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="modeMenu"></button>
+      <div class="mode-menu" id="modeMenu" role="menu" hidden></div>
       <button class="icon-btn install-btn" id="installBtn" type="button" data-install hidden data-i18n-attr="aria-label:app.install;title:app.install"><span data-ic="download"></span></button>
       <button class="icon-btn" id="langBtn" type="button" data-i18n-attr="aria-label:nav.language;title:nav.language"><b class="lang-mark" id="langMark">ع</b></button>
       <button class="icon-btn" id="themeBtn" type="button" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><span data-ic="sun" id="themeIc"></span></button>

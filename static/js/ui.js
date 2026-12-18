@@ -69,6 +69,7 @@
     phone: 'M8 3h8v18H8zM11 18h2',
     contrast: 'M12 3a9 9 0 1 0 0 18V3z',
     x: 'M6 6l12 12M18 6L6 18',
+    chev: 'M6 9l6 6 6-6',
     pause: 'M8.5 5v14M15.5 5v14',
     next: 'M6 5.5l9 6.5-9 6.5V5.5zM18 5v14',
     prev: 'M18 5.5L9 12l9 6.5V5.5zM6 5v14',
