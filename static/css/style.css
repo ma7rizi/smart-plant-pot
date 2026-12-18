@@ -891,7 +891,7 @@ a.btn.primary { color: #06120c; }
 .faults { margin-top: 18px; border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); }
 .faults h2 .ic { color: var(--warn); }
 .faults ul { margin: 0 0 12px; padding-inline-start: 20px; display: grid; gap: 4px; }
-.setup-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 860px; }
+.setup-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 860px; }
 .setup-steps h2 { gap: 12px; }
 .setup-steps .how-n { position: static; font-size: 22px; color: var(--mood); }
 .setup-steps p { color: var(--ink-2); }
@@ -1793,7 +1793,7 @@ body[data-page="ask"] .mb, body[data-page="ask"] .mb-show { display: none; }
 html.focus .card, html.focus .chip, html.focus .demo-caption { backdrop-filter: none; }
 @media (hover: none), (max-width: 1024px) { .card, .chip, .demo-caption { backdrop-filter: none; } }
 /* the view switch is one more button in the phone header: a narrower plant menu and tighter gaps keep the row on screen */
-@media (max-width: 600px) { .nav-right { gap: 6px; } .nav-right .select select { max-width: 30vw; } }
+@media (max-width: 600px) { .nav-right { gap: 6px; } .nav-right .select select { max-width: 26vw; } }
 @media (max-width: 360px) { .nav-right { gap: 4px; } .nav-right .select select { max-width: 22vw; } #simBtn, #modeBtn { padding: 8px; } }
 /* light theme: the switch track was white on white */
 :root[data-theme="light"] .sw-t { background: rgba(16, 40, 30, .2); }
@@ -1827,3 +1827,21 @@ html.focus .card, html.focus .chip, html.focus .demo-caption { backdrop-filter: 
 /* speed on phones and tablets: Minty's soft shadow filters are drawn again on every frame of its animation;
    it already stands on its own ground shadow, so they are left out there */
 @media (hover: none), (max-width: 1024px) { .mb-body, .mascot .mx-screen { filter: none; } }
+/* the smallest phones (iPhone SE): the view button keeps its icon and drops the arrow, so the whole header fits */
+@media (max-width: 360px) { #modeBtn .mode-chev { display: none; } }
+/* speed: the top bar and Minty's bubble blurred everything that scrolled under them, on every frame. In Simple
+   view and on touch screens they use a near-solid background instead (the same look, much lighter to draw). */
+html.focus .nav, html.focus .mb-say, html.focus body.app .tabs { backdrop-filter: none; }
+html.focus .nav { background: rgba(7, 11, 18, .93); }
+html.focus[data-theme="light"] .nav { background: rgba(244, 247, 242, .96); }
+@media (hover: none), (max-width: 1024px) {
+  .nav, .mb-say, body.app .tabs { backdrop-filter: none; }
+  .nav { background: rgba(7, 11, 18, .93); }
+  :root[data-theme="light"] .nav { background: rgba(244, 247, 242, .96); }
+}
+/* Simple view, every screen: the background glows stand still (their drift took half a minute, so it was hardly
+   seen) and Minty drops its soft shadow filter, which was drawn again on every frame of its idle motion.
+   Scrolling a large screen is about half again as smooth; the look is the same. */
+html.focus .aurora i { animation: none; will-change: auto; }
+html.focus .mb-body, html.focus .mascot .mx-screen { filter: none; }
+@media (hover: none), (max-width: 1024px) { .aurora i { animation: none; will-change: auto; } }

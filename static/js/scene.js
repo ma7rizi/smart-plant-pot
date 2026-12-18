@@ -151,6 +151,7 @@
     // at most 1.5 pixels per point (the plant looks the same, and scrolling and Minty stay smooth). The scene
     // also stops drawing while it is scrolled out of sight.
     const LIGHT = matchMedia('(hover: none), (max-width: 1024px)').matches || (navigator.hardwareConcurrency || 8) <= 4;
+    const CALM = LIGHT || window.FOCUS;   // Simple view: 30 frames a second on every screen (the plant sways slowly)
     let onScreen = true, sizedAt = 0;
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; }).observe(canvas);
     function resize() {
@@ -426,7 +427,7 @@
       requestAnimationFrame(frame);
       if (!canvas.offsetParent || document.hidden || !onScreen) return;   // hidden page, tab or scrolled away: skip the work
       if (reduced() && now - lastDraw < 500 && fade >= 1 && !pour && !drops.length) return;   // reduced motion: a calm 2 frames a second
-      if (LIGHT && now - lastDraw < 30) return;   // about 30 frames a second
+      if (CALM && now - lastDraw < 30) return;   // about 30 frames a second
       lastDraw = now;
       if (!W || now - sizedAt > 500) {   // the size is checked twice a second, not on every frame
         sizedAt = now;
