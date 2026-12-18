@@ -49,9 +49,11 @@
     I18N.add({
       'plant.sub': 'Give your plant a name, see when it needs care, find the best spot for it and share how it is doing.',
       'tour.plantT': 'Name your plant, see its care reminders and share a card of how it is doing under My plant.',
+      'jt.start': "Judges' tour (1.5 min)",   // Simple view: 4 stops instead of 9
     }, {
       'plant.sub': 'سمِّ نبتتك، واعرف متى تحتاج إلى العناية، وابحث عن أفضل مكان لها، وشارك حالتها.',
       'tour.plantT': 'سمِّ نبتتك، وتابع تذكيرات العناية، وشارك بطاقة عن حالتها في «نبتتي».',
+      'jt.start': 'جولة الحكّام (دقيقة ونصف)',
     });
   });
 })();
