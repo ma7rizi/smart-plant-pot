@@ -1824,3 +1824,6 @@ html.focus .card, html.focus .chip, html.focus .demo-caption { backdrop-filter: 
 .mode-item-t small { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
 .mode-item-ok { flex: none; width: 18px; padding-top: 8px; color: var(--good); }
 @media (prefers-reduced-motion: reduce) { .mode-menu { transition: none; } }
+/* speed on phones and tablets: Minty's soft shadow filters are drawn again on every frame of its animation;
+   it already stands on its own ground shadow, so they are left out there */
+@media (hover: none), (max-width: 1024px) { .mb-body, .mascot .mx-screen { filter: none; } }

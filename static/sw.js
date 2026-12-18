@@ -1,7 +1,7 @@
 // Service worker: lets the website install as an app, opens instantly,
 // shows a friendly screen when there is no internet, and shows plant alerts.
 // Bump the version whenever the website changes, so installed apps fetch the new files.
-const CACHE = 'sprout-v41';
+const CACHE = 'sprout-v42';
 const VOICE = 'sprout-voice';   // Minty's recorded lines: kept across updates
 const SHELL = ['/js/focus.js', '/offline.html', '/js/offline.js', '/icons/icon-192.png', '/icons/icon.svg'];
 
@@ -35,7 +35,17 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(req).catch(() => caches.match('/offline.html')));   // it shows the last reading kept in the browser
     return;
   }
-  // CSS, JS and icons: internet first (so updates arrive at once), cached copy when offline.
+  // JS and CSS with ?v= (the page asks for them so): the address changes with every update, so a copy on the
+  // device is always the right one. From the device first: pages open at once, also as an installed app.
+  const url = new URL(req.url);
+  if (/^\/(js|css)\//.test(url.pathname) && url.searchParams.has('v')) {
+    event.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }).catch(() => c.match(req, { ignoreSearch: true })))));   // offline after an update: the last copy kept
+    return;
+  }
+  // Other files (icons, the voice list): internet first (so updates arrive at once), cached copy when offline.
   event.respondWith(
     fetch(req)
       .then(res => {

@@ -128,6 +128,7 @@
     return [head, rest, ...p.slice(1)];
   }
   const FIRST_WAIT = 6000;   // ms to wait for the natural voice before the browser's own voice speaks instead
+  const QUICK_WAIT = 1500;   // a quick remark (a page hint, a tip): typed if its voice is not ready by then
   // ---- the natural voice: Gemini text to speech through /api/tts, kept per sentence for this visit ----
   let serverOk = null, audio = null, endNow = null;   // serverOk: null = not tried, false = not available now
   const clips = new Map(), blobs = new Map(), VOICE_V = 6;   // VOICE_V: bump when the clips change
@@ -170,9 +171,12 @@
       return job;
     });
   }
-  function preloadVoice(text, l) {   // fetch a line's voice ahead of time (the next line of a presentation)
+  let preloadQ = Promise.resolve();
+  function preloadVoice(text, l) {   // fetch a line's voice ahead of time (the next lines of a presentation, a page hint)
     const c = plain(text || ''), two = (l || I18N.lang()) === 'ar' ? 'ar' : 'en';
-    if (c) readyClip(c, two).then(u => { if (!u && serverOk !== false) serverClip(speechPieces(c)[0], two); });   // only the first piece: one request at a time
+    if (!c) return;
+    // queued: one voice request at a time, so the site's single worker stays free for pages and readings
+    preloadQ = preloadQ.then(() => readyClip(c, two)).then(u => { if (!u && serverOk !== false) return serverClip(speechPieces(c)[0], two); }).catch(() => { });
   }
   // Web Audio: one audio output for the whole visit. An <audio> element opens and closes the sound output for
   // every line, and on some devices (Windows, Bluetooth) that leaves a small click or hiss at the end. Here the
@@ -280,7 +284,9 @@
   }
   // Speak text and report how much of it has been said (0..1). Resolves true when it was spoken (or stopped),
   // false when nothing could speak it (the caller then types it out).
-  async function speakSync(text, l, onShare) {
+  // maxWait: how long to wait for a voice that is not made yet. Presentations wait (they are narrated); a quick
+  // remark waits a moment and is otherwise typed at once (the voice is still made and kept for next time).
+  async function speakSync(text, l, onShare, maxWait) {
     const id = ++speakId, two = (l || I18N.lang()) === 'ar' ? 'ar' : 'en', clean = plain(text);
     stopSound();
     if (!clean) return false;
@@ -298,8 +304,10 @@
       // One request at a time (the site's single worker would otherwise be busy with voices while pages and
       // history wait): the next piece is asked for while the current one plays.
       const sp = speechPieces(clean);
-      const first = await Promise.race([serverClip(sp[0], two), wait(FIRST_WAIT).then(() => null)]);
+      let late = false;
+      const first = await Promise.race([serverClip(sp[0], two), wait(maxWait || FIRST_WAIT).then(() => { late = true; return null; })]);
       if (id !== speakId) return true;
+      if (late && maxWait && maxWait < FIRST_WAIT) { speakId++; return false; }   // a quick remark: typed now
       if (first) {
         root.classList.add('talking');
         let base = 0, ok = true;
@@ -387,7 +395,7 @@
     });
     if ((voiceOn || o.voice) && !chatSpeaking && unlocked) {   // before the first tap the browser would not let it speak
       sayBox.textContent = '…';
-      return speakSync(text, o.lang, share => { sayBox.textContent = upto(text, share); }).then(ok => {
+      return speakSync(text, o.lang, share => { sayBox.textContent = upto(text, share); }, o.voice ? FIRST_WAIT : QUICK_WAIT).then(ok => {
         if (!ok) return typeOut();
         sayBox.textContent = text; hideLater(1800); return true;
       });
@@ -1068,7 +1076,12 @@
     if (seen.has(p) || napping) return;
     seen.add(p);
     const key = 'mb.page.' + p;
-    if (t(key) !== key) setTimeout(() => { if (!panelOpen() && page() === p && !(S.tourOn && S.tourOn())) say(pick(key)); }, 900);
+    // the dashboard: the first two lines of "Minty explains" get their voice ready in the background
+    if (p === 'dashboard' && voiceOn) setTimeout(() => { if (page() === 'dashboard' && !presenting && S.live) presentLines().slice(0, 2).forEach(x => preloadVoice(x.text)); }, 4000);
+    if (t(key) === key) return;
+    const line = pick(key);
+    if (voiceOn && !(S.tourOn && S.tourOn())) preloadVoice(line);   // loads while the page appears
+    setTimeout(() => { if (!panelOpen() && page() === p && !(S.tourOn && S.tourOn())) say(line); }, 900);
   });
   let lastLive = null;
   document.addEventListener('sprout:live', e => {
@@ -1114,7 +1127,10 @@
     const lv = live.eval.levels;
     const bad = ['soil', 'temp', 'light', 'humidity'].filter(k => lv[k].level !== 'good');
     ['soil', 'temp', 'light', 'humidity'].sort((a, b) => bad.includes(b) - bad.includes(a)).forEach(k => {
-      const v = live.reading[k], val = UI.num(v, k === 'temp' ? 1 : 0) + (k === 'temp' ? ' °C' : k === 'light' ? ' ' + t('unit.lux') : '%');
+      // said in round numbers (the cards show the exact ones): the same words come back often, so their voice
+      // is already made and Minty speaks at once
+      const r = live.reading[k], v = k === 'light' ? Math.round(r / (r >= 1000 ? 100 : 10)) * (r >= 1000 ? 100 : 10) : Math.round(r);
+      const val = UI.num(v, 0) + (k === 'temp' ? ' °C' : k === 'light' ? ' ' + t('unit.lux') : '%');
       L.push({ text: t(lv[k].level === 'good' ? 'mb.p.good' : 'mb.p.watch', { s: t('sensor.' + k), v: val }), target: 'sensor-' + k });
     });
     if (live.last_watered) L.push({ text: t('mb.n.watered', { a: UI.ago(live.now - live.last_watered) }), target: 'watered' });
@@ -1133,7 +1149,7 @@
       if (!presenting) return;
       if (i >= lines.length) { stopPresent(); if (o.onDone) o.onDone(); return; }
       const l = lines[i++], n = i;
-      if (voiceOn || o.voice) preloadVoice((lines[i] || {}).text, o.lang);   // the next line, while this one plays
+      if (voiceOn || o.voice) [lines[i], lines[i + 1]].forEach(x => x && preloadVoice(x.text, o.lang));   // the next two lines, while this one plays
       (async () => {
         const el = l.target ? pointAt(l.target, true) : null;   // scrolls it into view
         if (el) { await wait(reduced() ? 0 : 420); if (!presenting) return; await guideTo(el); }   // move first...

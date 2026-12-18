@@ -7,6 +7,7 @@ Run:  python app.py                    demo with the simulated pot
 Then open http://localhost:5000
 """
 
+import hashlib
 import hmac
 import json
 import logging
@@ -832,6 +833,23 @@ def reset():
     return jsonify(ok=True)
 
 
+def _asset_version():
+    """A short fingerprint of the site's JS and CSS: it changes whenever one of those files changes."""
+    h = hashlib.sha1()
+    for sub in ("js", "css"):
+        for root, dirs, files in os.walk(os.path.join(app.static_folder, sub)):
+            dirs.sort()
+            for f in sorted(files):
+                with open(os.path.join(root, f), "rb") as fh:
+                    h.update(f.encode() + fh.read())
+    return h.hexdigest()[:10]
+
+
+# The page asks for js/app.js?v=<fingerprint>: the browser keeps each file for a year and only fetches it
+# again after an update (a new fingerprint), instead of downloading every file on every visit.
+ASSET_V = _asset_version()
+
+
 @app.get("/")
 def index():
     # The share preview (WhatsApp, X ...) needs full links, so the page's own address is filled in.
@@ -840,12 +858,25 @@ def index():
         if request.headers.get("X-Forwarded-Proto") == "https":   # behind the hosting's HTTPS proxy
             origin = origin.replace("http://", "https://", 1)
         page = f.read().replace("{{ORIGIN}}", origin)
+    page = re.sub(r'((?:src="js/[^"?]+\.js)|(?:href="css/[^"?]+\.css))"', r'\1?v=' + ASSET_V + '"', page)
     return Response(page, mimetype="text/html")
 
 
 @app.after_request
 def no_cache(resp):
-    resp.headers["Cache-Control"] = "no-store"
+    # What the browser may keep. Plant data, pages and accounts: never (no-store), so nothing old is shown.
+    # The site's files are kept: JS and CSS with ?v= for a year (the address changes with every update),
+    # Minty's recorded lines and made voices for 30 days, and the other files are checked again each time.
+    path = request.path
+    if path.startswith(("/js/", "/css/")) and request.args.get("v") == ASSET_V and resp.status_code in (200, 304):
+        cache = "public, max-age=31536000, immutable"
+    elif (path.startswith("/voice/") and path.endswith(".mp3")) or (path == "/api/tts" and resp.status_code == 200):
+        cache = "private, max-age=2592000"
+    elif path.startswith(("/js/", "/css/", "/icons/", "/voice/")) or path in ("/manifest.json", "/offline.html", "/sw.js"):
+        cache = "no-cache"
+    else:
+        cache = "no-store"
+    resp.headers["Cache-Control"] = cache
     # Basic security headers. The page only loads its own files, plus the Arabic font from Google Fonts.
     resp.headers.setdefault("Content-Security-Policy", CSP)
     resp.headers["X-Content-Type-Options"] = "nosniff"

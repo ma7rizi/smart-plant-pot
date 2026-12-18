@@ -147,9 +147,15 @@
     const flies = Array.from({ length: 7 }, (_, i) => ({ a: Math.random() * 6, b: Math.random() * 6, s: 0.25 + Math.random() * 0.3, i }));
     const clouds = Array.from({ length: 4 }, (_, i) => ({ x: Math.random(), y: 0.1 + Math.random() * 0.3, s: 0.6 + Math.random() * 0.7, v: 0.004 + Math.random() * 0.005 }));
 
+    // Phones, tablets and small laptops draw the scene a little lighter: 30 frames a second instead of 60 and
+    // at most 1.5 pixels per point (the plant looks the same, and scrolling and Minty stay smooth). The scene
+    // also stops drawing while it is scrolled out of sight.
+    const LIGHT = matchMedia('(hover: none), (max-width: 1024px)').matches || (navigator.hardwareConcurrency || 8) <= 4;
+    let onScreen = true, sizedAt = 0;
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; }).observe(canvas);
     function resize() {
       const r = canvas.getBoundingClientRect();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(LIGHT ? 1.5 : 2, window.devicePixelRatio || 1);
       W = r.width; H = r.height;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -418,11 +424,15 @@
 
     function frame(now) {
       requestAnimationFrame(frame);
-      if (!canvas.offsetParent || document.hidden) return;   // hidden page or tab: skip the work
+      if (!canvas.offsetParent || document.hidden || !onScreen) return;   // hidden page, tab or scrolled away: skip the work
       if (reduced() && now - lastDraw < 500 && fade >= 1 && !pour && !drops.length) return;   // reduced motion: a calm 2 frames a second
+      if (LIGHT && now - lastDraw < 30) return;   // about 30 frames a second
       lastDraw = now;
-      const r = canvas.getBoundingClientRect();
-      if (Math.abs(r.width - W) > 0.5 || Math.abs(r.height - H) > 0.5) resize();
+      if (!W || now - sizedAt > 500) {   // the size is checked twice a second, not on every frame
+        sizedAt = now;
+        const r = canvas.getBoundingClientRect();
+        if (Math.abs(r.width - W) > 0.5 || Math.abs(r.height - H) > 0.5) resize();
+      }
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t = now / 1000;
 
       const k = 1 - Math.exp(-dt * 3.2);
