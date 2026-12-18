@@ -1,7 +1,7 @@
 // Hands-on labs: the camera light meter, "What plant is this?" (an AI guess from a photo), the photosynthesis
 // lab, and "inspect a moment" on the history charts (the pot's own rules explain that reading).
 (function () {
-  const { $, $$, esc, post, toast, num } = UI;
+  const { $, $$, esc, post, toast, num, icon } = UI;
   const { t } = I18N;
   const S = window.Sprout;
   if (!window.Mascot) return;
@@ -71,10 +71,10 @@
     const m = Mascot.create($('#idMinty'), { mood: 'think' }); m.react('wow');
     try {
       const d = await post('/api/ai/identify', { image: idPhoto, lang: I18N.lang() });
-      if (!d.is_plant) { box.innerHTML = `<h2>🤔 ${esc(t('id.notPlant'))}</h2><p>${esc(t('id.notPlantT'))}</p>`; return; }
+      if (!d.is_plant) { box.innerHTML = `<h2>${icon('help')} ${esc(t('id.notPlant'))}</h2><p>${esc(t('id.notPlantT'))}</p>`; return; }
       box.innerHTML = `<div class="id-head"><div class="lab-mascot" id="idMinty2"></div><div><span class="tag id-conf ${d.confidence}">${esc(t('id.conf.' + d.confidence))}</span>
         <h2></h2><i class="latin" dir="ltr"></i></div></div>
-        <h3>🪴 ${esc(t('id.care'))}</h3><p class="id-care"></p><h3>🇴🇲 ${esc(t('id.oman'))}</h3><p class="id-oman"></p>
+        <h3>${icon('pot')} ${esc(t('id.care'))}</h3><p class="id-care"></p><h3>${icon('map')} ${esc(t('id.oman'))}</h3><p class="id-oman"></p>
         <p class="doc-warn">${esc(t('id.guess'))}</p>`;
       box.querySelector('h2').textContent = d.name; box.querySelector('.latin').textContent = d.latin;
       box.querySelector('.id-care').textContent = d.care; box.querySelector('.id-oman').textContent = d.oman_tip;
@@ -87,10 +87,10 @@
 
   // ---- the photosynthesis lab --------------------------------------------------------------------------
   // light + water + carbon dioxide -> sugar + oxygen. The slowest ingredient sets the pace (the limiting factor).
-  const PS = [['light', '☀️', 70], ['water', '💧', 35], ['co2', '🫧', 60]];
+  const PS = [['light', 'sun', 70], ['water', 'drop', 35], ['co2', 'bubble', 60]];
   let psBuilt = false, psRaf = 0, psDone = false, psTouched = false;
   function buildPhoto() {
-    $('#photoSliders').innerHTML = PS.map(([k, e, v]) => `<div class="slider-row lab-slider"><label for="ps-${k}"><span class="lab-emoji" aria-hidden="true">${e}</span>${esc(t('photo.' + k))}<output id="pso-${k}"></output></label>
+    $('#photoSliders').innerHTML = PS.map(([k, e, v]) => `<div class="slider-row lab-slider"><label for="ps-${k}"><span class="lab-emoji" aria-hidden="true">${icon(e)}</span>${esc(t('photo.' + k))}<output id="pso-${k}"></output></label>
       <input type="range" id="ps-${k}" min="0" max="100" step="1" value="${v}"></div>`).join('');
     PS.forEach(([k]) => $('#ps-' + k).addEventListener('input', () => { psTouched = true; updatePhoto(); }));
     const svg = $('#photoSvg'); svg.innerHTML = '';
@@ -166,8 +166,8 @@
     const f = d.explain.fired, face = d.explain.pot_face;
     const why = f ? t('explain.fired', { face: t('face.' + face), s: t('sensor.' + f.sensor), v: num(f.value, f.sensor === 'temp' ? 1 : 0), op: t(f.op === '<' ? 'explain.under' : 'explain.over'), th: f.threshold }) : t('explain.happy');
     box.hidden = false;
-    box.innerHTML = `<button type="button" class="icon-btn small modal-x" id="inspectClose" aria-label="${esc(t('common.close'))}">✕</button>
-      <h2>🔎 ${esc(t('insp.title'))} <small dir="ltr">${esc(r.ts.replace('T', ' ').slice(0, 16))}</small></h2>
+    box.innerHTML = `<button type="button" class="icon-btn small modal-x" id="inspectClose" aria-label="${esc(t('common.close'))}">${icon('x')}</button>
+      <h2>${icon('search')} ${esc(t('insp.title'))} <small dir="ltr">${esc(r.ts.replace('T', ' ').slice(0, 16))}</small></h2>
       <div class="insp-row"><span class="oled"><canvas id="inspOled" width="128" height="64" aria-label="${esc(t('face.' + face))}"></canvas></span>
       <div><p class="insp-head"></p><p class="insp-why"></p><small class="caption">${esc(t('insp.note'))}</small></div></div>`;
     box.querySelector('.insp-head').textContent = d.local.headline;

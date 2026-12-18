@@ -57,13 +57,13 @@
     setupTimer = setTimeout(pollSetup, 2500);
   }
   // What actually reached the server from the pot, and what to do about it.
-  const DIAG_IC = { none: '📡', ok: '✅', stopped: '⏸️', wrong_key: '🔑', no_key: '🔑', missing: '🧩', bad_values: '🧩' };
+  const DIAG_IC = { none: 'signal', ok: 'check', stopped: 'pause', wrong_key: 'key', no_key: 'key', missing: 'warn', bad_values: 'warn' };
   function paintDiag(d) {
     const box = $('#potDiag'), k = d.diagnosis;
-    const rows = d.attempts.slice(0, 5).map(a => `<li class="${a.status === 200 ? 'ok' : 'bad'}"><span>${a.status === 200 ? '✅' : '⚠️'} ${esc(t('diag.r.' + a.reason.split(':')[0]))}${a.reason.includes(':') ? ` <code dir="ltr">${esc(a.reason.split(':')[1])}</code>` : ''}</span>
+    const rows = d.attempts.slice(0, 5).map(a => `<li class="${a.status === 200 ? 'ok' : 'bad'}"><span>${icon(a.status === 200 ? 'check' : 'warn')} ${esc(t('diag.r.' + a.reason.split(':')[0]))}${a.reason.includes(':') ? ` <code dir="ltr">${esc(a.reason.split(':')[1])}</code>` : ''}</span>
       <small>${esc(UI.ago(d.now - a.at))}${a.device_id ? ' · <bdi>' + esc(a.device_id) + '</bdi>' : ''}${a.agent ? ' · <bdi>' + esc(a.agent) + '</bdi>' : ''}</small></li>`).join('');
     box.dataset.level = k === 'ok' ? 'good' : k === 'none' || k === 'stopped' ? 'wait' : 'bad';
-    box.innerHTML = `<h3>${DIAG_IC[k] || '⚠️'} ${esc(t('diag.' + k))}</h3><p>${esc(t('diag.' + k + 'T'))}</p>` +
+    box.innerHTML = `<h3>${icon(DIAG_IC[k] || 'warn')} ${esc(t('diag.' + k))}</h3><p>${esc(t('diag.' + k + 'T'))}</p>` +
       (rows ? `<p class="caption">${esc(t('diag.recent'))}</p><ul class="diag-list">${rows}</ul>` : '') +
       (S.isAdmin && rows ? `<button type="button" class="btn small ghost" id="diagClear">${esc(t('diag.clear'))}</button>` : '');
   }

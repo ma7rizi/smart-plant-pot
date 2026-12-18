@@ -255,7 +255,7 @@
     emit('live', d);
   }
 
-  // 👍 / 👎 on a piece of advice or an AI answer
+  // Thumbs up / down on a piece of advice or an AI answer
   function voteButtons(kind, ref) {
     return `<span class="votes" data-kind="${kind}" data-ref="${esc(ref)}"><button type="button" data-v="1" aria-label="${esc(t('fb.up'))}" title="${esc(t('fb.up'))}">${icon('thumbUp')}</button><button type="button" data-v="-1" aria-label="${esc(t('fb.down'))}" title="${esc(t('fb.down'))}">${icon('thumbDown')}</button></span>`;
   }

@@ -32,7 +32,7 @@
 <body data-state="healthy" class="checking loading">
   <a class="skip" href="#main" data-i18n="a11y.skip"></a>
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="season-banner" id="seasonBanner" hidden><span id="seasonText"></span><button type="button" class="icon-btn small" id="seasonClose" data-i18n-attr="aria-label:common.close">✕</button></div>
+  <div class="season-banner" id="seasonBanner" hidden><span id="seasonText"></span><button type="button" class="icon-btn small" id="seasonClose" data-i18n-attr="aria-label:common.close"><span data-ic="x"></span></button></div>
 
   <header class="nav">
     <a class="brand" href="#dashboard">
@@ -80,9 +80,9 @@
         <div class="land-cta">
           <button class="btn primary big" type="button" data-auth="signup" data-i18n="land.start"></button>
           <button class="btn big" type="button" data-auth="login" data-i18n="auth.signin"></button>
-          <a class="btn big qx-play-btn" href="#explore">🎮 <span data-i18n="qx.playCta"></span></a>
-          <button class="btn big judge-tour-btn" type="button" data-judge-tour>🎬 <span data-i18n="jt.start"></span></button>
-          <button class="btn big minty-intro" type="button" id="mintyIntro" data-minty-intro data-i18n-attr="title:mb.introHint">🎙️ <span data-i18n="mb.introBtn"></span></button>
+          <a class="btn big qx-play-btn" href="#explore"><span data-ic="play"></span> <span data-i18n="qx.playCta"></span></a>
+          <button class="btn big judge-tour-btn" type="button" data-judge-tour><span data-ic="film"></span> <span data-i18n="jt.start"></span></button>
+          <button class="btn big minty-intro" type="button" id="mintyIntro" data-minty-intro data-i18n-attr="title:mb.introHint"><span data-ic="mic"></span> <span data-i18n="mb.introBtn"></span></button>
           <button class="btn big ghost" type="button" data-share-site><span data-ic="share"></span><span data-i18n="share.btn"></span></button>
         </div>
         <p class="caption" data-i18n="land.demoNote"></p>
@@ -111,7 +111,7 @@
         <p data-i18n="app.stripText"></p>
         <div class="app-plat"><span>iPhone · iPad</span><span>Android</span><span>Windows · Mac</span></div>
       </div>
-      <button class="btn primary big" type="button" data-install hidden>📲 <span data-i18n="app.install"></span></button>
+      <button class="btn primary big" type="button" data-install hidden><span data-ic="download"></span> <span data-i18n="app.install"></span></button>
     </section>
 
     <h2 class="section" data-i18n="about.team"></h2>
@@ -122,7 +122,7 @@
   <!-- ================= INSTALL THE APP ================= -->
   <div class="modal" id="installPage" hidden role="dialog" aria-modal="true" aria-labelledby="instTitle">
     <div class="card pad install-card">
-      <button class="icon-btn modal-x" type="button" data-close data-i18n-attr="aria-label:common.close">✕</button>
+      <button class="icon-btn modal-x" type="button" data-close data-i18n-attr="aria-label:common.close"><span data-ic="x"></span></button>
       <div class="inst-head">
         <img src="/icons/icon-192.png" alt="" width="68" height="68">
         <div><h1 id="instTitle" data-i18n="app.title"></h1><p class="subline" data-i18n="app.sub"></p></div>
@@ -140,7 +140,7 @@
   <!-- ================= SIGN IN / SIGN UP ================= -->
   <div class="modal" id="authPage" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="card pad auth-card">
-      <button class="icon-btn modal-x" type="button" data-close data-i18n-attr="aria-label:common.close">✕</button>
+      <button class="icon-btn modal-x" type="button" data-close data-i18n-attr="aria-label:common.close"><span data-ic="x"></span></button>
       <span class="logo auth-logo"><svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13C12 8 8.5 5.5 4 5.5 4 10 6.5 13 12 13zM12 15.5c0-4 3-6.5 8-6.5 0 4.2-2.8 6.5-8 6.5z"/></svg></span>
       <h1 id="authTitle"></h1>
       <p class="subline" id="authSub"></p>
@@ -181,9 +181,9 @@
           <h1 id="headline" class="sk-text"></h1>
           <p class="subline" id="subline"></p>
           <button type="button" class="why-link" id="whyBtn"><span data-ic="info"></span><span data-i18n="explain.why"></span></button>
-            <button class="btn small ghost minty-present" type="button" id="mintyPresent">🎤 <span data-i18n="mb.presentBtn"></span></button>
-            <button class="btn small ghost minty-intro" type="button" data-minty-intro data-i18n-attr="title:mb.introHint">🎙️ <span data-i18n="mb.introBtn"></span></button>
-            <button class="btn small ghost minty-intro" type="button" data-judge-tour>🎬 <span data-i18n="jt.start"></span></button>
+            <button class="btn small ghost minty-present" type="button" id="mintyPresent"><span data-ic="screen"></span> <span data-i18n="mb.presentBtn"></span></button>
+            <button class="btn small ghost minty-intro" type="button" data-minty-intro data-i18n-attr="title:mb.introHint"><span data-ic="mic"></span> <span data-i18n="mb.introBtn"></span></button>
+            <button class="btn small ghost minty-intro" type="button" data-judge-tour><span data-ic="film"></span> <span data-i18n="jt.start"></span></button>
 
           <div class="hero-row">
             <div class="ring" role="img" id="ringBox">
@@ -231,11 +231,11 @@
           <h2><span id="buddyName" data-i18n="buddy.title"></span></h2>
           <p class="caption" data-i18n="buddy.sub"></p>
           <div class="buddy-react" id="buddyReact" role="group" data-i18n-attr="aria-label:buddy.send">
-            <button type="button" data-r="water" data-i18n-attr="title:buddy.rWater;aria-label:buddy.rWater">💧</button>
-            <button type="button" data-r="sun" data-i18n-attr="title:buddy.rSun;aria-label:buddy.rSun">☀️</button>
-            <button type="button" data-r="love" data-i18n-attr="title:buddy.rLove;aria-label:buddy.rLove">💚</button>
-            <button type="button" data-r="dance" data-i18n-attr="title:buddy.rDance;aria-label:buddy.rDance">🎵</button>
-            <button type="button" data-r="hello" data-i18n-attr="title:buddy.rHello;aria-label:buddy.rHello">👋</button>
+            <button type="button" data-r="water" data-i18n-attr="title:buddy.rWater;aria-label:buddy.rWater"><span data-ic="drop"></span></button>
+            <button type="button" data-r="sun" data-i18n-attr="title:buddy.rSun;aria-label:buddy.rSun"><span data-ic="sun"></span></button>
+            <button type="button" data-r="love" data-i18n-attr="title:buddy.rLove;aria-label:buddy.rLove"><span data-ic="heart"></span></button>
+            <button type="button" data-r="dance" data-i18n-attr="title:buddy.rDance;aria-label:buddy.rDance"><span data-ic="music"></span></button>
+            <button type="button" data-r="hello" data-i18n-attr="title:buddy.rHello;aria-label:buddy.rHello"><span data-ic="hand"></span></button>
           </div>
         </div>
       </div>
@@ -272,7 +272,7 @@
       </div>
 
       <div class="card pad survey" id="survey" hidden>
-        <h2><span data-ic="star"></span><span data-i18n="survey.title"></span><button type="button" class="icon-btn small push-end" id="surveyClose" data-i18n-attr="aria-label:common.close">✕</button></h2>
+        <h2><span data-ic="star"></span><span data-i18n="survey.title"></span><button type="button" class="icon-btn small push-end" id="surveyClose" data-i18n-attr="aria-label:common.close"><span data-ic="x"></span></button></h2>
         <form id="surveyForm"></form>
       </div>
     </section>
@@ -545,7 +545,7 @@
         <div class="card pad app-card" data-install-only hidden>
           <h2><span data-ic="phone"></span><span data-i18n="app.title"></span></h2>
           <p class="subline" data-i18n="app.stripText"></p>
-          <button class="btn primary" type="button" data-install hidden>📲 <span data-i18n="app.install"></span></button>
+          <button class="btn primary" type="button" data-install hidden><span data-ic="download"></span> <span data-i18n="app.install"></span></button>
         </div>
         <form class="card pad" id="profileForm">
           <h2><span data-ic="user"></span><span data-i18n="set.profile"></span></h2>
@@ -658,15 +658,15 @@
           <h1 data-i18n="ex.title"></h1>
           <p class="subline" data-i18n="ex.sub"></p>
           <div class="qx-level" id="qxLevel"></div>
-          <button class="btn small ghost qx-tour" type="button" id="qxTour">🧭 <span data-i18n="tour.btn"></span></button>
-          <button class="btn small ghost qx-tour" type="button" data-judge-tour>🎬 <span data-i18n="jt.start"></span></button>
+          <button class="btn small ghost qx-tour" type="button" id="qxTour"><span data-ic="compass"></span> <span data-i18n="tour.btn"></span></button>
+          <button class="btn small ghost qx-tour" type="button" data-judge-tour><span data-ic="film"></span> <span data-i18n="jt.start"></span></button>
         </div>
       </div>
       <h2 class="section" data-i18n="qx.missions"></h2>
       <ol class="qx-path" id="qxPath"></ol>
-      <h2 class="section">🇴🇲 <span data-i18n="qx.oman"></span></h2>
+      <h2 class="section"><span data-ic="map"></span> <span data-i18n="qx.oman"></span></h2>
       <div class="qx-tools qx-oman" id="qxOman"></div>
-      <h2 class="section">🏅 <span data-i18n="hb.title"></span></h2>
+      <h2 class="section"><span data-ic="medal"></span><span data-i18n="hb.title"></span></h2>
       <ol class="honour card pad" id="qxHonour"></ol>
       <div id="qxTools"></div>
       <div class="card pad garden-code" id="gardenCode"></div>
@@ -675,7 +675,7 @@
 
     <!-- ================= WHAT IF? LAB ================= -->
     <section class="page" id="page-lab" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="lab.title"></h1><p class="subline" data-i18n="lab.sub"></p></div></div>
       <div class="lab-stage card">
         <div class="lab-minty-wrap"><div class="lab-mascot" id="labMascot"></div><p class="qx-bubble lab-bubble" id="labBubble" aria-live="polite"></p></div>
@@ -701,7 +701,7 @@
         <div class="row-btns">
           <div class="field inline"><label for="labProfile" data-i18n="nav.profile"></label><select id="labProfile"></select></div>
           <button class="btn small" type="button" id="labNow" data-i18n="lab.useNow"></button>
-          <button class="btn small ghost" type="button" id="labRandom">🎲 <span data-i18n="lab.random"></span></button>
+          <button class="btn small ghost" type="button" id="labRandom"><span data-ic="dice"></span> <span data-i18n="lab.random"></span></button>
         </div>
         <p class="caption" data-i18n="lab.note"></p>
       </div>
@@ -709,13 +709,13 @@
 
     <!-- ================= QUIZ: Minty's game show ================= -->
     <section class="page" id="page-quiz" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="quiz-show" id="quiz"></div>
     </section>
 
     <!-- ================= HOW WE BUILT SPROUT ================= -->
     <section class="page" id="page-story" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="about-hero"><span class="eyebrow" data-i18n="story.eyebrow"></span><h1 data-i18n="story.title"></h1><p class="lead" data-i18n="story.lead"></p></div>
       <ol class="story" id="story"></ol>
       <h2 class="section" data-i18n="story.wiring"></h2>
@@ -725,7 +725,7 @@
 
     <!-- ================= PLANTS FOR OMAN ================= -->
     <section class="page" id="page-oman" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="oman.title"></h1><p class="subline" data-i18n="oman.sub"></p></div></div>
       <div class="oman-plants" id="omanPlants"></div>
       <div class="card pad oman-tips"><h2><span data-ic="sun"></span><span data-i18n="oman.tipsTitle"></span></h2><ul id="omanTips"></ul></div>
@@ -733,7 +733,7 @@
 
     <!-- ================= GLOSSARY ================= -->
     <section class="page" id="page-glossary" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="gl.title"></h1><p class="subline" data-i18n="gl.sub"></p></div></div>
       <div class="gl-bar"><input class="search" id="glSearch" type="search" data-i18n-attr="placeholder:gl.search;aria-label:gl.search"><span class="gl-count" id="glCount"></span></div>
       <div class="glossary" id="glossary"></div>
@@ -741,7 +741,7 @@
 
     <!-- ================= DEFENSE Q&A ================= -->
     <section class="page" id="page-defense" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="def.title"></h1><p class="subline" data-i18n="def.sub"></p></div>
         <button class="btn small" type="button" id="defOpenAll" data-i18n="def.showAll"></button></div>
       <div class="def-deck" id="defDeck"></div>
@@ -751,42 +751,42 @@
 
     <!-- ================= SPROUT FOR OMAN ================= -->
     <section class="page" id="page-forest" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="forest.title"></h1><p class="subline" data-i18n="forest.sub"></p></div></div>
       <div class="forest-wrap">
         <div class="card pad forest-map"><div class="oman-map" id="forestMap"></div><p class="caption" data-i18n="map.rough"></p></div>
         <div class="forest-side">
           <div class="card pad forest-count"><span class="forest-num" id="forestNum">0</span><b data-i18n="forest.trees"></b><small id="forestToday"></small></div>
           <div class="card pad"><h3 data-i18n="forest.myRegion"></h3><div class="seg wrap forest-regions" id="forestRegions"></div><p class="caption" data-i18n="forest.howT"></p></div>
-          <div class="card pad forest-national"><h3>🇴🇲 <span data-i18n="forest.natTitle"></span></h3><p data-i18n="forest.natT"></p>
+          <div class="card pad forest-national"><h3><span data-ic="flag"></span> <span data-i18n="forest.natTitle"></span></h3><p data-i18n="forest.natT"></p>
             <a class="btn small ghost" href="https://ea.gov.om/en/knowledge-center/projects-initiatives/the-national-initiative-to-plant-10-million-trees" target="_blank" rel="noopener" data-i18n="forest.natLink"></a></div>
         </div>
       </div>
     </section>
 
     <section class="page" id="page-map" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="map.title"></h1><p class="subline" data-i18n="map.sub"></p></div></div>
       <div class="map-wrap">
         <div class="card pad"><div class="oman-map" id="omanMap"></div><p class="caption" data-i18n="map.rough"></p></div>
         <div class="card pad map-info" id="mapInfo" aria-live="polite"></div>
       </div>
-      <h2 class="section">🗓️ <span data-i18n="cal.title"></span></h2>
+      <h2 class="section"><span data-ic="calendar"></span><span data-i18n="cal.title"></span></h2>
       <div class="season-cal" id="seasonCal"></div>
     </section>
 
     <section class="page" id="page-water" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="water.title"></h1><p class="subline" data-i18n="water.sub"></p></div></div>
       <div class="card falaj-card"><svg class="falaj" id="falajSvg" viewBox="0 0 800 300" role="img" data-i18n-attr="aria-label:water.svgLabel"></svg></div>
       <ol class="falaj-steps" id="falajSteps"></ol>
       <div class="card pad water-saved" id="waterSaved"></div>
-      <div class="card pad"><h3>💡 <span data-i18n="water.tipsTitle"></span></h3><ul id="waterTips"></ul></div>
+      <div class="card pad"><h3><span data-ic="bulb"></span> <span data-i18n="water.tipsTitle"></span></h3><ul id="waterTips"></ul></div>
       <div class="story-end" id="waterEnd"></div>
     </section>
 
     <section class="page" id="page-palm" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="palm.title"></h1><p class="subline" data-i18n="palm.sub"></p></div></div>
       <div class="palm-cards" id="palmCards"></div>
       <div class="card pad palm-quiz" id="palmQuiz"></div>
@@ -794,7 +794,7 @@
     </section>
 
     <section class="page" id="page-photo" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="photo.title"></h1><p class="subline" data-i18n="photo.sub"></p></div></div>
       <div class="photo-lab">
         <div class="card photo-stage"><svg class="photo-svg" id="photoSvg" viewBox="0 0 520 380" role="img" data-i18n-attr="aria-label:photo.title"></svg></div>
@@ -808,21 +808,21 @@
     </section>
 
     <section class="page" id="page-lightmeter" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="lm.title"></h1><p class="subline" data-i18n="lm.sub"></p></div></div>
       <div class="lm-wrap">
         <div class="card lm-cam"><video id="lmVideo" playsinline muted></video><canvas id="lmCanvas" width="64" height="48" hidden></canvas>
-          <button class="btn primary" type="button" id="lmStart">📷 <span data-i18n="lm.start"></span></button></div>
+          <button class="btn primary" type="button" id="lmStart"><span data-ic="camera"></span> <span data-i18n="lm.start"></span></button></div>
         <div class="card pad lm-result" aria-live="polite"><div class="lab-mascot" id="lmMascot"></div><h2 id="lmBand"></h2><p class="subline" id="lmText"></p>
           <div class="lm-meter"><i id="lmNeedle"></i></div><p class="caption" data-i18n="lm.note"></p></div>
       </div>
     </section>
 
     <section class="page" id="page-identify" hidden>
-      <a class="qx-back" href="#explore" data-i18n="qx.back"></a>
+      <a class="qx-back" href="#explore"><span data-ic="map"></span><span data-i18n="qx.back"></span></a>
       <div class="page-head"><div><h1 data-i18n="id.title"></h1><p class="subline" data-i18n="id.sub"></p></div></div>
       <div class="id-wrap">
-        <div class="card pad id-pick"><label class="btn primary" for="idFile">📷 <span data-i18n="id.pick"></span></label>
+        <div class="card pad id-pick"><label class="btn primary" for="idFile"><span data-ic="camera"></span> <span data-i18n="id.pick"></span></label>
           <input id="idFile" type="file" accept="image/*" capture="environment" hidden>
           <img id="idPreview" alt="" hidden><button class="btn" type="button" id="idSend" disabled data-i18n="id.send"></button>
           <p class="caption" data-i18n="id.privacy"></p></div>
@@ -848,7 +848,7 @@
           <p class="tv-foot"><span id="tvClock"></span> · <span id="tvSeen"></span></p>
           <div class="tv-expo">
             <div class="tv-qr"><canvas id="tvQr" width="150" height="150" data-i18n-attr="aria-label:tv.scan"></canvas><b data-i18n="tv.scan"></b><small data-i18n="tv.scanT"></small></div>
-            <div class="tv-honour"><b>🏅 <span data-i18n="hb.title"></span></b><ol class="honour" id="tvHonour"></ol></div>
+            <div class="tv-honour"><b><span data-ic="medal"></span> <span data-i18n="hb.title"></span></b><ol class="honour" id="tvHonour"></ol></div>
           </div>
           <p class="tv-say" id="tvSay" aria-live="polite"></p>
         </div>
@@ -889,7 +889,7 @@ const char* API_KEY    = "…";</pre>
   <aside class="drawer" id="drawer" data-i18n-attr="aria-label:sim.title">
     <div class="drawer-head">
       <div><h2 data-i18n="sim.title"></h2><p data-i18n="sim.sub"></p></div>
-      <button class="icon-btn" id="simClose" type="button" data-i18n-attr="aria-label:common.close">✕</button>
+      <button class="icon-btn" id="simClose" type="button" data-i18n-attr="aria-label:common.close"><span data-ic="x"></span></button>
     </div>
     <div class="drawer-body">
       <button class="btn water" id="waterBtn" type="button"><span data-ic="drop"></span><span data-i18n="sim.water"></span></button>
@@ -923,7 +923,7 @@ const char* API_KEY    = "…";</pre>
   <!-- ================= "Why this face?" ================= -->
   <div class="modal" id="explainModal" hidden role="dialog" aria-modal="true" aria-labelledby="exTitle">
     <div class="card pad explain-card">
-      <button class="icon-btn modal-x" type="button" data-close data-i18n-attr="aria-label:common.close">✕</button>
+      <button class="icon-btn modal-x" type="button" data-close data-i18n-attr="aria-label:common.close"><span data-ic="x"></span></button>
       <h2 id="exTitle"><span data-ic="info"></span><span data-i18n="explain.title"></span></h2>
       <div id="explainBody"></div>
     </div>

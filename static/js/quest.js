@@ -22,7 +22,7 @@
   try { Q = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (err) { }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Q)); } catch (err) { } };
 
-  const LEVELS = [[0, 'seed', '🌰'], [40, 'sprout', '🌱'], [120, 'leaf', '🌿'], [250, 'bloom', '🌸'], [420, 'tree', '🌳']];
+  const LEVELS = [[0, 'seed', 'seed'], [40, 'sprout', 'leaf'], [120, 'leaf', 'pot'], [250, 'bloom', 'flower'], [420, 'tree', 'tree']];
   // The admin sees a chosen level (the Mighty tree by default) to preview the final look. Display only:
   // the real points are not changed, and nobody else is affected.
   const PKEY = 'sprout-admin-preview';
@@ -40,7 +40,7 @@
   function level(xp = shownXP()) {
     let i = 0;
     LEVELS.forEach((l, j) => { if (xp >= l[0]) i = j; });
-    return { i, key: LEVELS[i][1], emoji: LEVELS[i][2], from: LEVELS[i][0], to: LEVELS[i + 1] ? LEVELS[i + 1][0] : null };
+    return { i, key: LEVELS[i][1], ic: LEVELS[i][2], emoji: icon(LEVELS[i][2]), from: LEVELS[i][0], to: LEVELS[i + 1] ? LEVELS[i + 1][0] : null };
   }
   const levelPct = L => L.to ? Math.round(100 * (shownXP() - L.from) / (L.to - L.from)) : 100;
 
@@ -85,7 +85,7 @@
     shownLevel = L.i;
     const box = $('#qxLevelUp');
     if (!lvMinty) lvMinty = Mascot.create($('#qxLvMinty'), { mood: 'love' });
-    $('#qxLvTitle').textContent = `${L.emoji} ${t('qx.lvl.' + L.key)}`;
+    $('#qxLvTitle').innerHTML = `${L.emoji} ${esc(t('qx.lvl.' + L.key))}`;
     $('#qxLvText').textContent = t('qx.levelText', { l: t('qx.lvl.' + L.key) });
     box.hidden = false;
     lvMinty.react('dance');
@@ -99,18 +99,18 @@
 
   // ---- the missions page ---------------------------------------------------------------
   const MISSIONS = [
-    { k: 'quiz', href: '#quiz', emoji: '🎯', xp: 150, upTo: true, p: () => [Q.games ? 1 : 0, 1] },
-    { k: 'happy', href: '#lab', emoji: '😊', xp: 20, p: () => [Q.done.happy ? 1 : 0, 1] },
-    { k: 'faces', href: '#lab', emoji: '🔍', xp: 60, p: () => [Q.faces.length, 6] },
-    { k: 'glossary', href: '#glossary', emoji: '📖', xp: 32, p: () => [Q.flips.length, 16] },
-    { k: 'story', href: '#story', emoji: '🛠️', xp: 15, p: () => [Q.done.story ? 1 : 0, 1] },
-    { k: 'oman', href: '#oman', emoji: '🌴', xp: 16, p: () => [Q.plants.length, 8] },
-    { k: 'defense', href: '#defense', emoji: '🎤', xp: 36, p: () => [Object.keys(Q.def).length, 12] },
-    { k: 'perfect', href: '#quiz', emoji: '🏆', xp: 30, p: () => [Q.quizBest >= 10 ? 1 : 0, 1] },
-    { k: 'water', href: '#water', emoji: '💧', xp: 15, p: () => [Q.done.water ? 1 : 0, 1] },
-    { k: 'palm', href: '#palm', emoji: '🌴', xp: 20, p: () => [Q.done.palm ? 1 : 0, 1] },
-    { k: 'photo', href: '#photo', emoji: '☀️', xp: 20, p: () => [Q.done.photo ? 1 : 0, 1] },
-    { k: 'identify', href: '#identify', emoji: '📷', xp: 15, p: () => [Q.done.identify ? 1 : 0, 1] },
+    { k: 'quiz', href: '#quiz', ic: 'target', xp: 150, upTo: true, p: () => [Q.games ? 1 : 0, 1] },
+    { k: 'happy', href: '#lab', ic: 'smile', xp: 20, p: () => [Q.done.happy ? 1 : 0, 1] },
+    { k: 'faces', href: '#lab', ic: 'search', xp: 60, p: () => [Q.faces.length, 6] },
+    { k: 'glossary', href: '#glossary', ic: 'book', xp: 32, p: () => [Q.flips.length, 16] },
+    { k: 'story', href: '#story', ic: 'tool', xp: 15, p: () => [Q.done.story ? 1 : 0, 1] },
+    { k: 'oman', href: '#oman', ic: 'palm', xp: 16, p: () => [Q.plants.length, 8] },
+    { k: 'defense', href: '#defense', ic: 'mic', xp: 36, p: () => [Object.keys(Q.def).length, 12] },
+    { k: 'perfect', href: '#quiz', ic: 'trophy', xp: 30, p: () => [Q.quizBest >= 10 ? 1 : 0, 1] },
+    { k: 'water', href: '#water', ic: 'drop', xp: 15, p: () => [Q.done.water ? 1 : 0, 1] },
+    { k: 'palm', href: '#palm', ic: 'palm', xp: 20, p: () => [Q.done.palm ? 1 : 0, 1] },
+    { k: 'photo', href: '#photo', ic: 'sun', xp: 20, p: () => [Q.done.photo ? 1 : 0, 1] },
+    { k: 'identify', href: '#identify', ic: 'camera', xp: 15, p: () => [Q.done.identify ? 1 : 0, 1] },
   ];
   // Every finished mission plants one tree in the Sprout forest (once per mission, in the visitor's region).
   function plantCheck() {
@@ -151,7 +151,7 @@
       const [a, b] = m.p(), done = a >= b, cls = done ? 'done' : m === next ? 'next' : 'todo';
       return `<li class="qx-node ${cls}" style="--i:${i}">
         <a class="qx-node-card" href="${m.href}">
-          <span class="qx-node-dot" aria-hidden="true">${done ? '✓' : m.emoji}</span>
+          <span class="qx-node-dot" aria-hidden="true">${icon(done ? 'check' : m.ic)}</span>
           <span class="qx-node-body"><b>${esc(t('qx.m.' + m.k))}</b><span>${esc(t('qx.m.' + m.k + 'T'))}</span>
             ${b > 1 ? `<span class="qx-meter"><i style="width:${Math.min(100, 100 * a / b)}%"></i></span><small>${num(Math.min(a, b))} / ${num(b)}</small>` : ''}</span>
           <span class="qx-reward">${done ? esc(t('qx.doneTag')) : esc(m.upTo ? t('qx.upTo', { n: m.xp }) : `+${m.xp} XP`)}</span>
@@ -164,8 +164,8 @@
       `<button type="button" class="qx-tool" data-share-site>${icon('share')}<span><b>${esc(t('share.btn'))}</b><small>${esc(t('share.cardT'))}</small></span></button></div>`;
     $('#qxNote').textContent = S.user ? t('qx.savedHere') : t('qx.visitorNote');
     paintHonour($('#qxHonour'), 5);
-    const OMAN = [['forest', '🌳'], ['map', '🗺️'], ['water', '💧'], ['palm', '🌴'], ['photo', '☀️'], ['lightmeter', '📷'], ['identify', '🔍']];
-    $('#qxOman').innerHTML = OMAN.map(([k, e], i) => `<a class="qx-tool om-card" href="#${k}" style="--d:${i * 50}ms"><span class="om-e" aria-hidden="true">${e}</span><span><b>${esc(t('om.' + k))}</b><small>${esc(t('om.' + k + 'T'))}</small></span></a>`).join('');
+    const OMAN = [['forest', 'tree'], ['map', 'map'], ['water', 'drop'], ['palm', 'palm'], ['photo', 'sun'], ['lightmeter', 'camera'], ['identify', 'search']];
+    $('#qxOman').innerHTML = OMAN.map(([k, e], i) => `<a class="qx-tool om-card" href="#${k}" style="--d:${i * 50}ms"><span class="om-e" aria-hidden="true">${icon(e)}</span><span><b>${esc(t('om.' + k))}</b><small>${esc(t('om.' + k + 'T'))}</small></span></a>`).join('');
     paintCode();
     plantCheck();
     let toured = false;
@@ -198,8 +198,8 @@
     try { return JSON.parse(decodeURIComponent(escape(atob(m[1])))); } catch (err) { return null; }
   }
   function paintCode() {
-    $('#gardenCode').innerHTML = `<h3>🔑 ${esc(t('code.title'))}</h3><p class="caption">${esc(t('code.sub'))}</p>
-      <div class="code-row"><button type="button" class="btn small" id="codeCopy">📋 ${esc(t('code.copy'))}</button>
+    $('#gardenCode').innerHTML = `<h3>${icon('key')} ${esc(t('code.title'))}</h3><p class="caption">${esc(t('code.sub'))}</p>
+      <div class="code-row"><button type="button" class="btn small" id="codeCopy">${icon('list')} ${esc(t('code.copy'))}</button>
       <input id="codeIn" dir="ltr" placeholder="SPR1-…" aria-label="${esc(t('code.paste'))}"><button type="button" class="btn small primary" id="codeUse">${esc(t('code.use'))}</button></div>`;
   }
   document.addEventListener('click', async e => {
@@ -222,7 +222,7 @@
     if (!box) return;
     let d;
     try { d = await api('/api/honour'); } catch (err) { return; }
-    const medal = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+    const medal = i => `${i + 1}.`;
     box.innerHTML = d.top.length ? d.top.slice(0, n).map((r, i) => `<li style="--d:${i * 60}ms"><span class="hb-medal">${medal(i)}</span><bdi>${esc(r.nickname)}</bdi><b>${r.score}/10</b></li>`).join('')
       : `<li class="empty caption">${esc(t('hb.empty'))}</li>`;
   }
@@ -246,7 +246,7 @@
     $('#quiz').innerHTML = `
       <div class="qs-top">
         <ol class="qs-dots" id="qsDots" aria-label="${esc(t('qs.progressLabel'))}">${range(10).map(() => '<li></li>').join('')}</ol>
-        <div class="qs-stats"><span class="qs-streak" id="qsStreak" title="${esc(t('qs.streak'))}">🔥 0</span><span class="qs-xp" id="qsXp">0 XP</span></div>
+        <div class="qs-stats"><span class="qs-streak" id="qsStreak" title="${esc(t('qs.streak'))}">${icon('flame')} 0</span><span class="qs-xp" id="qsXp">0 XP</span></div>
       </div>
       <div class="qs-stage">
         <div class="qs-host" id="qsHost"></div>
@@ -255,7 +255,7 @@
       <div class="qs-opts" id="qsOpts"></div>
       <p class="qs-why" id="qsWhy" hidden aria-live="polite"></p>
       <div class="qs-foot">
-        <button type="button" class="btn small ghost" id="qsHelp">💡 <span>${esc(t('qs.help'))}</span></button>
+        <button type="button" class="btn small ghost" id="qsHelp">${icon('bulb')} <span>${esc(t('qs.help'))}</span></button>
         <button type="button" class="btn primary" id="qsNext" hidden></button>
       </div>`;
     host = Mascot.create($('#qsHost'), { mood: 'happy', acc: S.user && S.user.minty_acc });
@@ -296,7 +296,7 @@
     }
     G.res[G.i] = ok ? 'right' : 'wrong';
     $$('#qsDots li')[G.i].className = G.res[G.i];
-    $('#qsStreak').textContent = `🔥 ${G.streak}`;
+    $('#qsStreak').innerHTML = `${icon('flame')} ${G.streak}`;
     $('#qsStreak').classList.toggle('hot', G.streak >= 3);
     $('#qsXp').textContent = `${num(G.xp)} XP`;
     why.hidden = false;
@@ -334,17 +334,17 @@
       <p class="subline">${esc(t(msg))}</p>
       <div class="qs-end-stats">
         <div><b>${num(G.score)}/10</b><small>${esc(t('qs.correct'))}</small></div>
-        <div><b>🔥 ${num(G.bestStreak)}</b><small>${esc(t('qs.bestStreak'))}</small></div>
+        <div><b>${icon('flame')} ${num(G.bestStreak)}</b><small>${esc(t('qs.bestStreak'))}</small></div>
         <div><b>+${num(G.xp + bonus)}</b><small>XP</small></div>
       </div>
-      ${best > prevBest && prevBest > 0 ? `<p class="qs-record">🎉 ${esc(t('qs.newRecord'))}</p>` : `<p class="caption">${esc(t('quiz.best', { b: best }))}</p>`}
-      ${G.score >= 1 ? `<form class="qs-honour" id="qsHonour"><label for="qsNick">🏅 ${esc(t('hb.join'))}</label>
+      ${best > prevBest && prevBest > 0 ? `<p class="qs-record">${icon('sparkle')} ${esc(t('qs.newRecord'))}</p>` : `<p class="caption">${esc(t('quiz.best', { b: best }))}</p>`}
+      ${G.score >= 1 ? `<form class="qs-honour" id="qsHonour"><label for="qsNick">${icon('medal')} ${esc(t('hb.join'))}</label>
         <div><input id="qsNick" maxlength="16" autocomplete="nickname" placeholder="${esc(t('hb.ph'))}" value="${esc(savedNick())}">
         <button type="submit" class="btn small primary">${esc(t('hb.add'))}</button></div><small>${esc(t('hb.note'))}</small></form>` : ''}
       <div class="row-btns qs-end-btns">
-        <button type="button" class="btn primary" id="quizAgain">🔁 ${esc(t('quiz.again'))}</button>
+        <button type="button" class="btn primary" id="quizAgain">${icon('repeat')} ${esc(t('quiz.again'))}</button>
         <button type="button" class="btn" id="quizShare">${icon('share')} ${esc(t('qs.share'))}</button>
-        <a class="btn ghost" href="#explore">🗺️ ${esc(t('qx.back'))}</a>
+        <a class="btn ghost" href="#explore">${icon('map')} ${esc(t('qx.back'))}</a>
       </div></div>`;
     const m = Mascot.create($('#qsEndMinty'), { mood: stars === 3 ? 'love' : stars >= 1 ? 'happy' : 'wow', acc: S.user && S.user.minty_acc });
     setTimeout(() => m.react(stars >= 2 ? 'dance' : 'hello'), 300);
@@ -361,7 +361,7 @@
     try {
       await post('/api/honour', { nickname: nick, score: G.score });
       try { localStorage.setItem('sprout-nick', nick); } catch (err) { }
-      e.target.innerHTML = `<p class="qs-record">✅ ${esc(t('hb.added', { n: nick }))}</p>`;
+      e.target.innerHTML = `<p class="qs-record">${icon('check')} ${esc(t('hb.added', { n: nick }))}</p>`;
       UI.confetti();
     } catch (err) { toast(err.message, '', 'warn'); }
   });
@@ -386,22 +386,22 @@
   });
 
   // ---- the "What if?" lab --------------------------------------------------------------
-  const FACE_EMOJI = { HAPPY: '😊', THIRSTY: '🏜️', OVERWATERED: '🌊', HOT: '🔥', COLD: '🥶', SLEEPY: '😴' };
+  const FACE_EMOJI = { HAPPY: 'smile', THIRSTY: 'drop', OVERWATERED: 'wave', HOT: 'flame', COLD: 'snow', SLEEPY: 'moon' };
   const MOOD_FACE = { happy: 'HAPPY', thirsty: 'THIRSTY', drowning: 'OVERWATERED', hot: 'HOT', cold: 'COLD', sleeping: 'SLEEPY' };
   const LAB = [
-    { k: 'soil', e: '💧', min: 0, max: 100, step: 1, v: 14, fmt: v => num(v) + '%' },
-    { k: 'temp', e: '🌡️', min: 0, max: 45, step: 0.5, v: 26, fmt: v => num(v, 1) + ' °C' },
-    { k: 'light', e: '☀️', min: 0, max: 5, step: 0.01, v: 4, fmt: v => num(Math.round(lux(v))) + ' ' + t('unit.lux') },   // a log scale, 1 to 100,000 lux
-    { k: 'humidity', e: '🌫️', min: 0, max: 100, step: 1, v: 45, fmt: v => num(v) + '%' },
-    { k: 'hour', e: '🕐', min: 0, max: 23.75, step: 0.25, v: 11, fmt: v => String(Math.floor(v)).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0') },
+    { k: 'soil', e: 'drop', min: 0, max: 100, step: 1, v: 14, fmt: v => num(v) + '%' },
+    { k: 'temp', e: 'thermo', min: 0, max: 45, step: 0.5, v: 26, fmt: v => num(v, 1) + ' °C' },
+    { k: 'light', e: 'sun', min: 0, max: 5, step: 0.01, v: 4, fmt: v => num(Math.round(lux(v))) + ' ' + t('unit.lux') },   // a log scale, 1 to 100,000 lux
+    { k: 'humidity', e: 'fog', min: 0, max: 100, step: 1, v: 45, fmt: v => num(v) + '%' },
+    { k: 'hour', e: 'clock', min: 0, max: 23.75, step: 0.25, v: 11, fmt: v => String(Math.floor(v)).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0') },
   ];
   const PRESETS = [
-    ['perfect', '🌿', { soil: 55, temp: 24, light: 4, humidity: 55, hour: 10 }],
-    ['noon', '☀️', { soil: 32, temp: 43, light: 4.8, humidity: 20, hour: 13 }],
-    ['thirsty', '🏜️', { soil: 12, temp: 28, light: 4, humidity: 30, hour: 11 }],
-    ['flood', '💧', { soil: 96, temp: 25, light: 3.5, humidity: 70, hour: 9 }],
-    ['ac', '❄️', { soil: 50, temp: 12, light: 2.6, humidity: 40, hour: 15 }],
-    ['night', '🌙', { soil: 50, temp: 24, light: 0.3, humidity: 50, hour: 23 }],
+    ['perfect', 'leaf', { soil: 55, temp: 24, light: 4, humidity: 55, hour: 10 }],
+    ['noon', 'sun', { soil: 32, temp: 43, light: 4.8, humidity: 20, hour: 13 }],
+    ['thirsty', 'drop', { soil: 12, temp: 28, light: 4, humidity: 30, hour: 11 }],
+    ['flood', 'wave', { soil: 96, temp: 25, light: 3.5, humidity: 70, hour: 9 }],
+    ['ac', 'snow', { soil: 50, temp: 12, light: 2.6, humidity: 40, hour: 15 }],
+    ['night', 'moon', { soil: 50, temp: 24, light: 0.3, humidity: 50, hour: 23 }],
   ];
   const lux = v => v <= 0 ? 0 : Math.pow(10, v);
   let labMinty = null, labTimer = null, labBuilt = false, labMood = null, touched = false;
@@ -413,10 +413,10 @@
     $('#labNow').hidden = !S.user;
     const prev = {};   // keep the numbers when the page is painted again in another language
     LAB.forEach(s => { const el = document.getElementById('lab-' + s.k); if (el) prev[s.k] = el.value; });
-    $('#labSliders').innerHTML = LAB.map(s => `<div class="slider-row lab-slider"><label for="lab-${s.k}"><span class="lab-emoji" aria-hidden="true">${s.e}</span>${esc(t(s.k === 'hour' ? 'slider.hour' : 'sensor.' + s.k))}<output id="labo-${s.k}"></output></label>
+    $('#labSliders').innerHTML = LAB.map(s => `<div class="slider-row lab-slider"><label for="lab-${s.k}"><span class="lab-emoji" aria-hidden="true">${icon(s.e)}</span>${esc(t(s.k === 'hour' ? 'slider.hour' : 'sensor.' + s.k))}<output id="labo-${s.k}"></output></label>
       <input type="range" id="lab-${s.k}" min="${s.min}" max="${s.max}" step="${s.step}" value="${prev[s.k] ?? s.v}"></div>`).join('');
     LAB.forEach(s => $('#lab-' + s.k).addEventListener('input', () => { touched = true; runLab(); }));
-    $('#labPresets').innerHTML = PRESETS.map(([k, e]) => `<button type="button" class="lab-preset" data-p="${k}"><span aria-hidden="true">${e}</span>${esc(t('lab.p.' + k))}</button>`).join('');
+    $('#labPresets').innerHTML = PRESETS.map(([k, e]) => `<button type="button" class="lab-preset" data-p="${k}"><span aria-hidden="true">${icon(e)}</span>${esc(t('lab.p.' + k))}</button>`).join('');
     paintFaces(); paintGoal();
     labBuilt = I18N.lang();
     if (!labMood) $('#labBubble').textContent = t('lab.hello');
@@ -426,13 +426,13 @@
     $('#labFaces').innerHTML = Object.keys(FACE_EMOJI).map(f => {
       const got = Q.faces.includes(f);
       return `<span class="lab-face ${got ? 'got' : ''} ${f === fresh ? 'fresh' : ''}" title="${esc(got ? t('face.' + f) : '?')}">
-        <span aria-hidden="true">${got ? FACE_EMOJI[f] : '❔'}</span><small>${esc(got ? t('face.' + f) : '???')}</small></span>`;
+        <span aria-hidden="true">${icon(got ? FACE_EMOJI[f] : 'help')}</span><small>${esc(got ? t('face.' + f) : '???')}</small></span>`;
     }).join('');
     $('#labFaces').setAttribute('aria-label', t('lab.facesCount', { n: Q.faces.length }));
   }
   function paintGoal() {
     const done = !!Q.done.happy;
-    $('#labGoal').innerHTML = `<span class="lab-goal-ic">${done ? '✅' : '🎯'}</span><span><b>${esc(t('lab.goal'))}</b><small>${esc(t(done ? 'lab.goalDone' : 'lab.goalT'))}</small></span>
+    $('#labGoal').innerHTML = `<span class="lab-goal-ic">${icon(done ? 'check' : 'target')}</span><span><b>${esc(t('lab.goal'))}</b><small>${esc(t(done ? 'lab.goalDone' : 'lab.goalT'))}</small></span>
       <span class="lab-goal-count">${num(Q.faces.length)} / 6 ${esc(t('lab.facesShort'))}</span>`;
     $('#labGoal').classList.toggle('done', done);
   }
@@ -527,12 +527,12 @@
   $('#labMascot').addEventListener('click', () => { labMinty.react('hello'); say(pick('tap.' + (labMood || 'happy'))); });
 
   // ---- glossary: flip cards -----------------------------------------------------------
-  const GL_EMOJI = ['🧠', '📡', '🌡️', '💡', '🔆', '💧', '💦', '🖥️', '🔌', '📶', '🗄️', '🔗', '🔑', '📄', '🗃️', '📏'];
+  const GL_EMOJI = ['chip', 'signal', 'thermo', 'bulb', 'sun', 'drop', 'drop', 'screen', 'link', 'wifi', 'db', 'link', 'key', 'book', 'db', 'sliders'];
   function paintGlossary() {
     const q = $('#glSearch').value.trim().toLowerCase();
     const items = range(16).filter(i => !q || (t(`gl.${i}.t`) + ' ' + t(`gl.${i}.d`)).toLowerCase().includes(q));
     $('#glossary').innerHTML = items.length ? items.map((i, n) => `<button type="button" class="gl-card ${Q.flips.includes(i) ? 'seen' : ''}" data-i="${i}" aria-pressed="false" style="--d:${n * 40}ms">
-      <span class="gl-inner"><span class="gl-front"><span class="gl-emoji" aria-hidden="true">${GL_EMOJI[i - 1]}</span><b>${esc(t(`gl.${i}.t`))}</b><small>${esc(t('gl.tap'))}</small></span>
+      <span class="gl-inner"><span class="gl-front"><span class="gl-emoji" aria-hidden="true">${icon(GL_EMOJI[i - 1])}</span><b>${esc(t(`gl.${i}.t`))}</b><small>${esc(t('gl.tap'))}</small></span>
       <span class="gl-back"><b>${esc(t(`gl.${i}.t`))}</b><span>${esc(t(`gl.${i}.d`))}</span></span></span></button>`).join('')
       : `<p class="caption">${esc(t('help.none'))}</p>`;
     $('#glCount').textContent = t('gl.count', { n: Q.flips.length, total: 16 });
@@ -560,7 +560,7 @@
     const W = [['wire.soil', 'D32 (VCC 3V3, GND)'], ['wire.dht', 'D4'], ['wire.bh', 'SDA D21 · SCL D22'], ['wire.oled', 'SDA D21 · SCL D22']];
     $('#wiring').innerHTML = `<thead><tr><th>${esc(t('wire.part'))}</th><th>${esc(t('wire.pin'))}</th></tr></thead><tbody>` +
       W.map(([k, pin]) => `<tr><td>${esc(t(k))}</td><td dir="ltr">${esc(pin)}</td></tr>`).join('') + '</tbody>';
-    $('#storyEnd').innerHTML = Q.done.story ? `<p class="caption">✅ ${esc(t('story.doneT'))}</p>` : '';
+    $('#storyEnd').innerHTML = Q.done.story ? `<p class="caption">${icon('check')} ${esc(t('story.doneT'))}</p>` : '';
     if (storyObs) storyObs.disconnect();
     if (!('IntersectionObserver' in window) || reduced()) { $$('#story .reveal').forEach(n => n.classList.add('in')); }
     storyObs = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(en => {
@@ -573,23 +573,23 @@
   function storyRead() {
     if (Q.done.story) return;
     Q.done.story = true; save();
-    $('#storyEnd').innerHTML = `<p class="caption">✅ ${esc(t('story.doneT'))}</p>`;
+    $('#storyEnd').innerHTML = `<p class="caption">${icon('check')} ${esc(t('story.doneT'))}</p>`;
     award(15, $('#storyEnd'));
     toast(t('story.done'), '', 'good', 'star');
   }
 
   // ---- plants for Oman: cards to open ---------------------------------------------------
-  const OMAN = [['🌵', 5, 1], ['🪴', 5, 1], ['🌿', 2, 4], ['🌱', 3, 3], ['🌼', 4, 3], ['🍃', 5, 2], ['🌺', 5, 2], ['🍀', 3, 3]];   // emoji, heat, water
+  const OMAN = [['palm', 5, 1], ['pot', 5, 1], ['leaf', 2, 4], ['seed', 3, 3], ['flower', 4, 3], ['leaf', 5, 2], ['flower', 5, 2], ['leaf', 3, 3]];   // icon, heat, water
   const meter = (n, ch) => `<span class="op-meter" aria-hidden="true">${range(5).map(i => `<i class="${i <= n ? 'on' : ''}">${ch}</i>`).join('')}</span>`;
   function paintOman() {
     $('#omanTips').innerHTML = range(5).map(i => `<li>${esc(t('oman.tip.' + i))}</li>`).join('');
     $('#omanPlants').innerHTML = OMAN.map(([e, heat, water], n) => {
       const i = n + 1, met = Q.plants.includes(i);
       return `<button type="button" class="op-card ${met ? 'met' : ''}" data-i="${i}" aria-expanded="false" style="--d:${n * 50}ms">
-        <span class="op-emoji" aria-hidden="true">${e}</span>
+        <span class="op-emoji" aria-hidden="true">${icon(e)}</span>
         <b>${esc(t(`oman.p.${i}.n`))}</b><i class="latin">${esc(t(`oman.p.${i}.l`))}</i>
-        <span class="op-row"><small>${esc(t('oman.heat'))}</small>${meter(heat, '☀️')}<span class="sr">${heat}/5</span></span>
-        <span class="op-row"><small>${esc(t('oman.water'))}</small>${meter(water, '💧')}<span class="sr">${water}/5</span></span>
+        <span class="op-row"><small>${esc(t('oman.heat'))}</small>${meter(heat, icon('sun'))}<span class="sr">${heat}/5</span></span>
+        <span class="op-row"><small>${esc(t('oman.water'))}</small>${meter(water, icon('drop'))}<span class="sr">${water}/5</span></span>
         <span class="op-more">${esc(t(`oman.p.${i}.d`))}</span>
         <small class="op-hint">${esc(t(met ? 'oman.met' : 'oman.tapToMeet'))}</small></button>`;
     }).join('');
@@ -618,7 +618,7 @@
     if (D.i === null) {
       $('#defDeck').innerHTML = `<div class="def-card card pad def-summary"><div class="def-minty" id="defMinty"></div>
         <h2>${esc(t('def.summary', { k: knew, n: 12 }))}</h2><p class="subline">${esc(t(knew >= 10 ? 'def.ready' : 'def.keepGoing'))}</p>
-        <button type="button" class="btn primary" id="defAgain">🔁 ${esc(t('def.again'))}</button></div>`;
+        <button type="button" class="btn primary" id="defAgain">${icon('repeat')} ${esc(t('def.again'))}</button></div>`;
       defMinty = Mascot.create($('#defMinty'), { mood: knew >= 10 ? 'love' : 'happy' });
       defMinty.react('dance');
       return;
@@ -630,8 +630,8 @@
         <small class="eyebrow">${esc(t('def.qn', { i, n: 12 }))}</small>
         <h2>${esc(t(`def.${i}.q`))}</h2>
         ${D.shown ? `<p class="def-answer">${esc(t(`def.${i}.a`))}</p>
-          <div class="row-btns"><button type="button" class="btn primary" data-rate="k">👍 ${esc(t('def.knew'))}</button><button type="button" class="btn" data-rate="r">🔁 ${esc(t('def.review'))}</button></div>`
-        : `<p class="caption">${esc(t('def.think'))}</p><button type="button" class="btn primary" id="defShow">🤔 ${esc(t('def.reveal'))}</button>`}
+          <div class="row-btns"><button type="button" class="btn primary" data-rate="k">${icon('thumbUp')} ${esc(t('def.knew'))}</button><button type="button" class="btn" data-rate="r">${icon('repeat')} ${esc(t('def.review'))}</button></div>`
+        : `<p class="caption">${esc(t('def.think'))}</p><button type="button" class="btn primary" id="defShow">${icon('help')} ${esc(t('def.reveal'))}</button>`}
         <button type="button" class="btn small ghost def-skip" id="defSkip">${esc(t('def.skip'))}</button>
       </div>`;
     defMinty = Mascot.create($('#defMinty'), { mood: D.shown ? 'wow' : 'neutral' });
@@ -664,7 +664,7 @@
 
   // For Minty's panel: the missions with their progress, and the level.
   window.Quest = {
-    missions: () => MISSIONS.map(m => { const [a, b] = m.p(); return { k: m.k, emoji: m.emoji, href: m.href, a: Math.min(a, b), b, done: a >= b }; }),
+    missions: () => MISSIONS.map(m => { const [a, b] = m.p(); return { k: m.k, ic: m.ic, emoji: icon(m.ic), href: m.href, a: Math.min(a, b), b, done: a >= b }; }),
     level: () => ({ ...level(), xp: shownXP(), pct: levelPct(level()), preview: previewLevel() }),
     mark,
   };
@@ -675,7 +675,7 @@
     box.hidden = !S.isAdmin;
     if (!S.isAdmin) return;
     const cur = previewLevel(), opts = ['real', 0, 1, 2, 3, 4];
-    box.querySelector('.seg').innerHTML = opts.map(o => `<button type="button" data-p="${o}" class="${(o === 'real' ? cur === null : cur === o) ? 'on' : ''}">${o === 'real' ? esc(t('adm.pvReal')) : LEVELS[o][2] + ' ' + esc(t('qx.lvl.' + LEVELS[o][1]))}</button>`).join('');
+    box.querySelector('.seg').innerHTML = opts.map(o => `<button type="button" data-p="${o}" class="${(o === 'real' ? cur === null : cur === o) ? 'on' : ''}">${o === 'real' ? esc(t('adm.pvReal')) : icon(LEVELS[o][2]) + ' ' + esc(t('qx.lvl.' + LEVELS[o][1]))}</button>`).join('');
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('#adminPreview [data-p]'); if (!b) return;

@@ -156,7 +156,7 @@
     const box = document.createElement('div');
     box.className = 'film'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', t('film.btn'));
     box.innerHTML = `<div class="film-stage"><img alt=""><img alt=""><span class="film-date"></span><span class="film-bar"><i></i></span></div>
-      <button type="button" class="btn small film-close">✕ ${esc(t('common.close'))}</button>`;
+      <button type="button" class="btn small film-close">${icon('x')} ${esc(t('common.close'))}</button>`;
     document.body.appendChild(box);
     const imgs = box.querySelectorAll('img'), date = box.querySelector('.film-date'), bar = box.querySelector('.film-bar i');
     let i = 0, front = 0;

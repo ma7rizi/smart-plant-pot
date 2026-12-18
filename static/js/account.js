@@ -130,10 +130,10 @@
     const d = await api('/api/admin/feedback');
     const s = d.survey;
     $('#fbResults').innerHTML = `<div class="stat-grid">
-      ${d.votes.map(v => `<div class="card pad stat"><small>${esc(t('fbKind.' + v.kind))}</small><b>👍 ${num(v.up || 0)} · 👎 ${num(v.down || 0)}</b></div>`).join('') || `<div class="card pad stat"><small>${esc(t('admin.feedback'))}</small><b>0</b></div>`}
+      ${d.votes.map(v => `<div class="card pad stat"><small>${esc(t('fbKind.' + v.kind))}</small><b>${icon('thumbUp')} ${num(v.up || 0)} · ${icon('thumbDown')} ${num(v.down || 0)}</b></div>`).join('') || `<div class="card pad stat"><small>${esc(t('admin.feedback'))}</small><b>0</b></div>`}
       <div class="card pad stat"><small>${esc(t('survey.title'))}</small><b>${num(s.responses || 0)}</b></div>
       ${['easy', 'useful', 'recommend'].map(k => `<div class="card pad stat"><small>${esc(t('survey.' + k))}</small><b>${s[k] != null ? num(s[k], 1) + ' / 5' : '–'}</b></div>`).join('')}</div>
-      <div class="grid2"><div class="card pad"><h2>${icon('thumbDown')}<span>${esc(t('admin.disliked'))}</span></h2><ul class="plain">${d.most_disliked.map(w => `<li><b>${esc(t('fbKind.' + w.kind))}</b> · <code dir="ltr">${esc(w.ref)}</code> · 👎 ${num(w.down)} 👍 ${num(w.up)}</li>`).join('') || `<li class="caption">${esc(t('admin.none'))}</li>`}</ul></div>
+      <div class="grid2"><div class="card pad"><h2>${icon('thumbDown')}<span>${esc(t('admin.disliked'))}</span></h2><ul class="plain">${d.most_disliked.map(w => `<li><b>${esc(t('fbKind.' + w.kind))}</b> · <code dir="ltr">${esc(w.ref)}</code> · ${icon('thumbDown')} ${num(w.down)} ${icon('thumbUp')} ${num(w.up)}</li>`).join('') || `<li class="caption">${esc(t('admin.none'))}</li>`}</ul></div>
       <div class="card pad"><h2>${icon('chat')}<span>${esc(t('admin.comments'))}</span></h2><ul class="plain">${d.comments.map(c => `<li><p dir="auto">${esc(c.comment)}</p><small class="caption">@${esc(c.username || '?')} · ${esc(fmtDate(c.created_at))}</small></li>`).join('') || `<li class="caption">${esc(t('admin.none'))}</li>`}</ul></div></div>`;
   }
 

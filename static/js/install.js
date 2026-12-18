@@ -43,7 +43,7 @@
   }
   function open() {
     $('#instHow').innerHTML = deferred
-      ? `<button type="button" class="btn primary wide" id="instNow">📲 <span>${t('app.now')}</span></button>`
+      ? `<button type="button" class="btn primary wide" id="instNow">${icon('download')} <span>${t('app.now')}</span></button>`
       : how();
     openModal(sheet);
   }
@@ -89,7 +89,7 @@
     nudge.className = 'install-nudge'; nudge.setAttribute('role', 'region'); nudge.setAttribute('aria-label', t('app.nudge'));
     nudge.innerHTML = `<img src="/icons/icon-192.png" alt="" width="44" height="44"><div><b>${t('app.nudge')}</b><small>${t('app.nudgeSub')}</small></div>
       <button type="button" class="btn small primary" data-install>${t('app.installShort')}</button>
-      <button type="button" class="icon-btn small" data-later aria-label="${t('app.later')}" title="${t('app.later')}">✕</button>`;
+      <button type="button" class="icon-btn small" data-later aria-label="${t('app.later')}" title="${t('app.later')}">${icon('x')}</button>`;
     nudge.querySelector('[data-later]').addEventListener('click', () => hideNudge(true));
     document.body.appendChild(nudge);
   }
