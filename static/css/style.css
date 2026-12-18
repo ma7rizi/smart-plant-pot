@@ -1772,3 +1772,29 @@ body.mb-on main { padding-bottom: 140px; }
 @media (max-width: 600px) { body.mb-on main { padding-bottom: 112px; } }
 body.app.mb-on main { padding-bottom: calc(180px + var(--sab, 0px)); }
 body[data-page="ask"] .mb, body[data-page="ask"] .mb-show { display: none; }
+
+/* ---- site view: Simple / Full (focus.js) ---- */
+.mode-btn { gap: 6px; }
+.mode-btn.on { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+@media (max-width: 1200px) { #modeBtn .lbl { display: none; } #modeBtn { padding: 8px 10px; } }
+.mode-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.mode-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: 14px; border: 1px solid var(--line);
+  background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: border-color .15s, background .15s; }
+.mode-opt svg.ic { color: var(--ink-2); }
+.mode-opt small { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.mode-opt:hover:not(:disabled) { background: var(--surface-2); }
+.mode-opt.on { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+.mode-opt.on svg.ic { color: var(--good); }
+.mode-opt:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 420px) { .mode-pick { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- speed: the frosted-glass blur is the costliest effect to scroll and animate on phones and tablets.
+   Simple view drops it everywhere; Full view drops it on touch screens and small windows. Colours stay the same. ---- */
+html.focus .card, html.focus .chip, html.focus .demo-caption { backdrop-filter: none; }
+@media (hover: none), (max-width: 1024px) { .card, .chip, .demo-caption { backdrop-filter: none; } }
+/* the view switch is one more button in the phone header: a narrower plant menu and tighter gaps keep the row on screen */
+@media (max-width: 600px) { .nav-right { gap: 6px; } .nav-right .select select { max-width: 30vw; } }
+@media (max-width: 360px) { .nav-right { gap: 4px; } .nav-right .select select { max-width: 22vw; } #simBtn, #modeBtn { padding: 8px; } }
+/* light theme: the switch track was white on white */
+:root[data-theme="light"] .sw-t { background: rgba(16, 40, 30, .2); }
+:root[data-theme="light"] .toggle input:checked + .sw-t { background: var(--good); }

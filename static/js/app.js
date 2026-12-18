@@ -375,8 +375,12 @@
   // ---- account ----------------------------------------------------------
   // Start the dashboard only for a signed-in user; otherwise show the landing page.
   async function startApp() {
-    let user = null;
-    try { user = (await api('/api/session')).user; } catch (err) { user = null; }
+    let user = null, lockOn = false;
+    try { const res = await api('/api/session'); user = res.user; lockOn = !!res.mode_lock; } catch (err) { user = null; }
+    // Exhibition lock: everyone but the admin stays in Simple view, without the switch.
+    S.modeLock = lockOn;
+    if (lockOn && !(user && user.role === 'admin') && window.SproutMode.full) { window.SproutMode.set(false, { quiet: true }); return; }
+    paintMode();
     document.body.classList.remove('checking');
     const fail = document.querySelector('.boot-fail'); if (fail) fail.remove();
     if (!user) {
@@ -405,6 +409,7 @@
     scene.set({ potStyle: user.pot_style });
     paintUser();
     $('#adminTab').hidden = !S.isAdmin;
+    paintMode();
     document.body.classList.toggle('viewer', S.viewer);
     route();
     if (alertsOn()) pushSubscribe();   // keep this phone's push subscription up to date
@@ -412,6 +417,40 @@
     poll();
     emit('user', user);
   }
+  // ---- site view: Simple or Full (focus.js) ------------------------------------
+  // The header button switches view; the button's label says which view is on. Settings has the same choice
+  // with a line about each; an admin can lock the site in Simple view (Admin > Status).
+  function paintMode() {
+    const full = window.SproutMode.full, locked = S.modeLock && !S.isAdmin;
+    const btn = $('#modeBtn');
+    btn.hidden = locked;
+    btn.innerHTML = `${icon(full ? 'sparkle' : 'list')}<span class="lbl">${esc(t(full ? 'mode.btnFull' : 'mode.btnSimple'))}</span>`;
+    btn.title = t(full ? 'mode.toSimple' : 'mode.toFull'); btn.setAttribute('aria-label', btn.title);
+    btn.classList.toggle('on', full);
+    document.querySelectorAll('#modeCard .mode-opt').forEach(b => {
+      const on = (b.dataset.mode === 'full') === full;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.disabled = locked;
+    });
+    $('#modeLockNote').hidden = !locked;
+    $('#lockCard').hidden = !S.isAdmin;
+    $('#modeLock').checked = !!S.modeLock;
+  }
+  $('#modeBtn').addEventListener('click', () => window.SproutMode.set(!window.SproutMode.full));
+  $('#modeCard').addEventListener('click', e => {
+    const b = e.target.closest('.mode-opt'); if (!b || b.disabled) return;
+    window.SproutMode.set(b.dataset.mode === 'full');
+  });
+  $('#modeLock').addEventListener('change', async e => {
+    const on = e.target.checked;
+    try { await post('/api/admin/mode-lock', { on }); S.modeLock = on; paintMode(); toast(t(on ? 'mode.lockedT' : 'mode.unlockedT'), '', 'good', 'key'); }
+    catch (err) { e.target.checked = !on; toast(err.message, '', 'bad'); }
+  });
+  I18N.onChange(paintMode);
+  try {   // after a switch, say which view is on
+    const was = sessionStorage.getItem('sprout-mode-toast');
+    if (was) { sessionStorage.removeItem('sprout-mode-toast'); setTimeout(() => toast(t(was === 'full' ? 'mode.nowFull' : 'mode.nowSimple'), '', 'good', was === 'full' ? 'sparkle' : 'list'), 600); }
+  } catch (err) { }
+
   function paintUser() {
     const u = S.user;
     $('#userName').textContent = u.name;
@@ -555,7 +594,8 @@
       rows.slice(-60).reverse().map(r => `<tr><td dir="ltr">${esc(r.ts.replace('T', ' '))}</td><td>${num(r.soil, 1)}</td><td>${num(r.temp, 1)}</td><td>${num(r.humidity, 1)}</td><td>${num(Math.round(r.light))}</td><td>${num(r.score)}</td>
         <td><span class="badge" data-level="${lv[r.state]}">${icon(LEVEL_ICON[lv[r.state]])}${esc(t('state.' + r.state))}</span></td></tr>`).join('') + '</tbody>';
   }
-  setInterval(() => { if (!histRange || histRange === 'today') loadHistory().catch(() => { }); }, 5000);   // as often as the pot sends (every 5 s), not more: one worker
+  // Only while History is on screen (it reloads on opening the page): less work for the phone and the one worker.
+  setInterval(() => { if (document.hidden || $('#page-history').hidden) return; if (!histRange || histRange === 'today') loadHistory().catch(() => { }); }, 5000);   // as often as the pot sends (every 5 s), not more
   $('#rangeSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     $('#rangeSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));

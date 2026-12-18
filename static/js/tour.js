@@ -21,7 +21,8 @@
   const LEAD = 2200;        // let the page appear before Minty speaks
   const MAX_STOP = 70000;   // a stop never holds the tour longer than this
   const KEY = 'sprout-tour';
-  const stops = () => STOPS.filter(s => !s.user || S.user);
+  // Simple view skips the stops on pages it hides (Explore, the lab, water, the forest).
+  const stops = () => STOPS.filter(s => (!s.user || S.user) && !(window.FOCUS && (window.FOCUS_HIDDEN || []).includes(s.route)));
   const get = () => { try { const v = sessionStorage.getItem(KEY); return v == null ? null : Math.max(0, Math.min(stops().length - 1, +v || 0)); } catch (err) { return null; } };
   const set = i => { try { if (i == null) sessionStorage.removeItem(KEY); else sessionStorage.setItem(KEY, String(i)); } catch (err) { } };
   S.tourOn = () => get() != null;

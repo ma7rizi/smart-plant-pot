@@ -84,10 +84,24 @@ FOCUS_BLOCKED = ("/api/diary", "/api/family", "/api/achievements", "/api/challen
                  "/api/forest", "/api/water/saved", "/api/ai/identify", "/api/pots", "/api/honour", "/api/admin/honour")
 
 
+def mode_locked():
+    """An admin locked the site in Simple view (for the exhibition): the switch is hidden from everyone else."""
+    with lock:
+        row = db.execute("SELECT value FROM settings WHERE key='mode_lock'").fetchone()
+    return bool(row and row["value"] == "1")
+
+
 @app.before_request
 def focus_mode():
+    # Simple view is the default. A visitor who picks Full view on the website (the sprout_full cookie) gets
+    # the extras' API too, unless an admin locked the site in Simple view; an admin always keeps the choice.
     if FOCUS and request.path.startswith(FOCUS_BLOCKED):
-        return jsonify(error="Not found."), 404
+        if request.cookies.get("sprout_full") != "1":
+            return jsonify(error="Not found."), 404
+        if mode_locked():
+            user = current_user()
+            if user is None or user["role"] != "admin":
+                return jsonify(error="Not found."), 404
     return None
 
 
@@ -625,7 +639,19 @@ def me():
 def get_session():
     """Like /api/me, but answers 200 with user=null when signed out (the page checks this on every visit)."""
     user = current_user()
-    return jsonify(user=_user_json(user) if user else None)
+    extra = {"mode_lock": True} if FOCUS and mode_locked() else {}   # only said when the exhibition lock is on
+    return jsonify(user=_user_json(user) if user else None, **extra)
+
+
+@app.post("/api/admin/mode-lock")
+@admin_required
+def set_mode_lock():
+    """Lock the site in Simple view for everyone but the admin (the exhibition), or unlock it."""
+    on = bool((request.get_json(silent=True) or {}).get("on"))
+    with lock:
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('mode_lock', ?)", ("1" if on else "0",))
+        db.commit()
+    return jsonify(ok=True, on=on)
 
 
 @app.get("/api/live")

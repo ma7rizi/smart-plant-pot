@@ -51,3 +51,38 @@ def test_score_matches_status(soil, state, lo, hi):
     """24% soil used to show THIRSTY in yellow with 99 points; the score now stays inside its colour."""
     e = rules.evaluate({"soil": soil, "temp": 25, "humidity": 56, "light": 300}, "pot", 12)
     assert e["state"] == state and lo <= e["score"] <= hi
+
+
+# ---- the Simple / Full switch on the website, and the admin's exhibition lock ----
+
+def test_full_view_on_the_website_opens_the_extras(client, focus):
+    signup(client)
+    assert client.get("/api/achievements").status_code == 404
+    client.set_cookie("sprout_full", "1")
+    assert client.get("/api/achievements").status_code == 200
+    client.set_cookie("sprout_full", "0")
+    assert client.get("/api/achievements").status_code == 404
+
+
+def test_the_exhibition_lock_keeps_visitors_in_simple_view(client, focus):
+    from conftest import login_admin
+    login_admin(client)
+    assert client.post("/api/admin/mode-lock", json={"on": True}).get_json()["on"] is True
+    client.set_cookie("sprout_full", "1")
+    assert client.get("/api/achievements").status_code == 200        # the admin keeps both views
+    assert client.get("/api/session").get_json()["mode_lock"] is True
+    client.post("/api/logout")
+    signup(client)
+    assert client.get("/api/achievements").status_code == 404       # everyone else stays in Simple view
+    assert client.get("/api/session").get_json()["mode_lock"] is True
+    client.post("/api/logout")
+    login_admin(client)
+    client.post("/api/admin/mode-lock", json={"on": False})
+    client.post("/api/logout")
+    client.post("/api/login", json={"username": "mona", "password": "password123"})
+    assert client.get("/api/achievements").status_code == 200
+
+
+def test_only_the_admin_can_lock(client):
+    signup(client)
+    assert client.post("/api/admin/mode-lock", json={"on": True}).status_code == 403
