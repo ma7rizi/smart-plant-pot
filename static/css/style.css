@@ -1712,7 +1712,7 @@ html.focus .card:has(#stickers), html.focus .card:has(#growFilm),
 html.focus #potStyles, html.focus h2:has(+ #potStyles),
 html.focus label:has(#setSeason), html.focus #seasonBanner,
 html.focus #qxHud, html.focus #qxLevelUp, html.focus #mbMissions, html.focus canvas.ambient,
-html.focus #confetti { display: none !important; }
+html.focus #confetti, html.focus #adminPreview { display: none !important; }
 
 /* ---------- phone: the signed-out pages ---------- */
 @media (max-width: 760px) {
@@ -1892,3 +1892,22 @@ body[data-page="share"] .mb, body[data-page="share"] .mb-show { display: none !i
   #page-share .share-grid { display: block; }
   .share-card { margin: 40px auto; max-width: 420px; -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none; }
 }
+
+/* admin: which view the page follows */
+.admin-view { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.admin-view [data-ic] svg { width: 15px; height: 15px; }
+
+/* back button + the path you took (js/trail.js) */
+.trail { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; min-width: 0; }
+.trail-back { flex: none; display: inline-flex; align-items: center; gap: 4px; padding-inline: 10px 14px; }
+.trail-back svg { width: 16px; height: 16px; transform: rotate(90deg); }
+[dir="rtl"] .trail-back svg { transform: rotate(-90deg); }
+.trail-path { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font-size: 13.5px; color: var(--ink-2); }
+.trail-path::-webkit-scrollbar { display: none; }
+.trail-path li { display: inline-flex; align-items: center; }
+.trail-path li + li::before { content: ''; width: 6px; height: 6px; margin: 0 10px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); opacity: .55; }
+[dir="rtl"] .trail-path li + li::before { transform: rotate(135deg); }
+.trail-path a { color: var(--ink-2); text-decoration: none; padding: 4px 2px; }
+.trail-path a:hover { color: var(--ink); text-decoration: underline; }
+.trail-path [aria-current] { color: var(--ink); font-weight: 600; }
+@media (max-width: 760px) { .trail { margin-bottom: 12px; gap: 8px; } .trail-path { font-size: 12.5px; } .trail-back { min-height: 36px; } }

@@ -46,6 +46,7 @@
       <a href="#plant" data-page="plant"><span data-ic="pot"></span><span data-i18n="nav.plant"></span></a>
       <a href="#explore" data-page="explore"><span data-ic="sparkle"></span><span data-i18n="nav.explore"></span></a>
       <a href="#help" data-page="help"><span data-ic="help"></span><span data-i18n="nav.help"></span></a>
+      <a href="#share" data-page="share"><span data-ic="share"></span><span data-i18n="nav.share"></span></a>
       <a href="#admin" data-page="admin" id="adminTab" hidden><span data-ic="shield"></span><span data-i18n="nav.admin"></span></a>
     </nav>
     <div class="nav-right">
@@ -657,7 +658,8 @@
         <p class="caption adm-hb"><span data-i18n="hb.adminT"></span> <button type="button" class="btn small ghost" id="hbClear" data-i18n="hb.clear"></button></p>
       </div>
       <div class="page-head">
-        <div><h1 data-i18n="nav.admin"></h1><p class="subline" data-i18n="admin.sub"></p></div>
+        <div><h1 data-i18n="nav.admin"></h1><p class="subline" data-i18n="admin.sub"></p>
+          <p class="admin-view caption" id="adminView"><span data-ic="contrast"></span><span id="adminViewText"></span> <button type="button" class="btn small ghost" id="adminViewSwitch"></button></p></div>
         <div class="seg wrap" id="adminSeg">
           <button type="button" class="on" data-a="status" data-i18n="admin.status"></button>
           <button type="button" data-a="inbox" data-i18n="admin.inbox"></button>
@@ -1008,6 +1010,7 @@ const char* API_KEY    = "…";</pre>
   <script src="js/i18n-oman.js"></script>
   <script src="js/explore.js"></script>
   <script src="js/share.js"></script>
+  <script src="js/trail.js"></script>
   <script src="js/quest.js"></script>
   <script src="js/minty.js"></script>
   <script src="js/tour.js"></script>
