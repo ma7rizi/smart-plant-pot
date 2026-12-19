@@ -13,7 +13,12 @@
     const res = await fetch(url, opts);
     let data = {};
     try { data = await res.json(); } catch (err) { }
-    if (!res.ok) { const e = new Error(data.error || t('err.generic')); e.status = res.status; e.data = data; throw e; }
+    if (!res.ok) {
+      // The server writes its messages in English; an Arabic visitor reads them in Arabic (i18n-content.js).
+      const srv = m => (I18N.lang() === 'ar' && I18N.server && I18N.server[m]) || m;
+      if (data.errors) Object.keys(data.errors).forEach(k => { data.errors[k] = srv(data.errors[k]); });
+      const e = new Error(data.error ? srv(data.error) : t('err.generic')); e.status = res.status; e.data = data; throw e;
+    }
     return data;
   }
   const post = (url, body) => api(url, body || {});

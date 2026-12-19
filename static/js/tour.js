@@ -18,7 +18,7 @@
     { id: 'forest', route: 'forest', target: ['map', 'count'] },
     { id: 'impact', route: 'about', target: ['flow', 'faces'] },
   ];
-  const LEAD = 2200;        // let the page appear before Minty speaks
+  const LEAD = 1000;        // let the page appear before Minty speaks (pages open in under half a second)
   const MAX_STOP = 70000;   // a stop never holds the tour longer than this
   const KEY = 'sprout-tour';
   // Simple view skips the stops on pages it hides (Explore, the lab, water, the forest).
@@ -55,7 +55,7 @@
     if (paused || get() !== i || !S.minty) return;
     const s = stops()[i];
     const lines = s.target.map((target, k) => ({ text: tl(`jt.${s.id}.l${k + 1}`), target }));
-    S.minty.present(lines, { voice: true, lang: tourLang, onDone: () => { if (get() === i && !paused) timers.push(setTimeout(() => go(i + 1), 1300)); } });
+    S.minty.present(lines, { voice: true, lang: tourLang, onDone: () => { if (get() === i && !paused) timers.push(setTimeout(() => go(i + 1), 700)); } });
     timers.push(setTimeout(() => { if (get() === i && !paused) go(i + 1); }, MAX_STOP));
   }
   function go(i) {

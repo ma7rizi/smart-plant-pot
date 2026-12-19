@@ -1809,7 +1809,7 @@ html.focus .card, html.focus .chip, html.focus .demo-caption { backdrop-filter: 
 .mode-btn.on { color: inherit; border-color: var(--line); }
 .mode-btn.on > svg.ic { color: var(--good); }
 @media (max-width: 1200px) { #modeBtn { padding: 8px 8px 8px 10px; gap: 3px; } }
-.mode-menu { position: fixed; z-index: 70; padding: 6px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line);
+.mode-menu { position: fixed; z-index: 72; padding: 6px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line);
   box-shadow: 0 22px 50px -18px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .12);
   opacity: 0; transform: translateY(-4px); transition: opacity .14s ease, transform .14s ease; }
 .mode-menu.show { opacity: 1; transform: none; }

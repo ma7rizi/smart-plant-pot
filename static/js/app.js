@@ -464,6 +464,8 @@
     $('#modeBtn').setAttribute('aria-expanded', 'false');
     if (focusBtn) $('#modeBtn').focus();
   }
+  // The header is its own layer (z-index 20); out of it, the menu opens above the first-visit tips too.
+  document.body.appendChild($('#modeMenu'));
   $('#modeBtn').addEventListener('click', e => { e.stopPropagation(); $('#modeMenu').hidden ? openModeMenu() : closeModeMenu(); });
   $('#modeMenu').addEventListener('click', e => {
     e.stopPropagation();
