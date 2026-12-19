@@ -77,3 +77,16 @@ def test_reset_clears_everything_built_from_readings(client):
     d = client.get("/api/live").get_json()
     assert d["reading"] is None and d["total_readings"] == 0 and d["events"] == []
     assert not any(b["earned"] for b in client.get("/api/achievements").get_json()["badges"])
+
+
+def test_site_files_are_kept_by_the_browser(client):
+    """JS and CSS carry a fingerprint (?v=) and are kept for a year; data and pages are never kept."""
+    import re
+    import app as sprout
+    page = client.get("/").get_data(as_text=True)
+    assert 'src="js/app.js?v=' + sprout.ASSET_V + '"' in page and 'href="css/style.css?v=' + sprout.ASSET_V + '"' in page
+    assert not re.search(r'src="js/[^"?]+\.js"', page)           # every script has its fingerprint
+    assert "immutable" in client.get("/js/app.js?v=" + sprout.ASSET_V).headers["Cache-Control"]
+    assert client.get("/js/app.js").headers["Cache-Control"] == "no-cache"   # without it: checked each time
+    assert client.get("/").headers["Cache-Control"] == "no-store"
+    assert client.get("/api/session").headers["Cache-Control"] == "no-store"

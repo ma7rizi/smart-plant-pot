@@ -46,12 +46,15 @@
       <a href="#plant" data-page="plant"><span data-ic="pot"></span><span data-i18n="nav.plant"></span></a>
       <a href="#explore" data-page="explore"><span data-ic="sparkle"></span><span data-i18n="nav.explore"></span></a>
       <a href="#help" data-page="help"><span data-ic="help"></span><span data-i18n="nav.help"></span></a>
+      <a href="#share" data-page="share"><span data-ic="share"></span><span data-i18n="nav.share"></span></a>
       <a href="#admin" data-page="admin" id="adminTab" hidden><span data-ic="shield"></span><span data-i18n="nav.admin"></span></a>
     </nav>
     <div class="nav-right">
       <div class="conn" id="conn" role="status"><span class="dot"></span><span id="connText"></span></div>
       <label class="select" id="profileWrap"><span class="sr" data-i18n="nav.profile"></span><select id="profileSel"></select></label>
       <button class="btn" id="simBtn" type="button" data-i18n-attr="aria-label:nav.simulator"><span data-ic="sliders"></span><span class="lbl" data-i18n="nav.simulator"></span></button>
+      <button class="btn mode-btn" id="modeBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="modeMenu"></button>
+      <div class="mode-menu" id="modeMenu" role="menu" hidden></div>
       <button class="icon-btn install-btn" id="installBtn" type="button" data-install hidden data-i18n-attr="aria-label:app.install;title:app.install"><span data-ic="download"></span></button>
       <button class="icon-btn" id="langBtn" type="button" data-i18n-attr="aria-label:nav.language;title:nav.language"><b class="lang-mark" id="langMark">ع</b></button>
       <button class="icon-btn" id="themeBtn" type="button" data-i18n-attr="aria-label:nav.theme;title:nav.theme"><span data-ic="sun" id="themeIc"></span></button>
@@ -159,6 +162,7 @@
         <p class="form-error" id="afError" hidden role="alert"></p>
         <button class="btn primary auth-submit" type="submit" id="afSubmit"></button>
       </form>
+      <button class="auth-share" type="button" data-close data-share-site><span data-ic="share"></span><span data-i18n="sp.fromAuth"></span></button>
     </div>
   </div>
 
@@ -184,6 +188,7 @@
             <button class="btn small ghost minty-present" type="button" id="mintyPresent"><span data-ic="screen"></span> <span data-i18n="mb.presentBtn"></span></button>
             <button class="btn small ghost minty-intro" type="button" data-minty-intro data-i18n-attr="title:mb.introHint"><span data-ic="mic"></span> <span data-i18n="mb.introBtn"></span></button>
             <button class="btn small ghost minty-intro" type="button" data-judge-tour><span data-ic="film"></span> <span data-i18n="jt.start"></span></button>
+            <button class="btn small ghost minty-intro" type="button" data-share-site><span data-ic="share"></span> <span data-i18n="sp.title"></span></button>
 
           <div class="hero-row">
             <div class="ring" role="img" id="ringBox">
@@ -445,6 +450,7 @@
     <section class="page" id="page-help" hidden>
       <div class="page-head">
         <div><h1 data-i18n="help.title"></h1><p class="subline" data-i18n="help.sub"></p></div>
+        <a class="btn small" href="#share"><span data-ic="share"></span><span data-i18n="sp.title"></span></a>
       </div>
       <div class="help-grid">
         <div class="help-main">
@@ -509,6 +515,42 @@
     </section>
 
     <!-- ================= ABOUT ================= -->
+    <!-- ================= SHARE (open without an account) ================= -->
+    <section class="page" id="page-share" hidden>
+      <div class="page-head">
+        <div><h1 data-i18n="sp.title"></h1><p class="subline" data-i18n="sp.sub"></p></div>
+      </div>
+      <div class="share-grid">
+        <div class="share-card" id="shareCard">
+          <span class="logo share-logo"><svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13C12 8 8.5 5.5 4 5.5 4 10 6.5 13 12 13zM12 15.5c0-4 3-6.5 8-6.5 0 4.2-2.8 6.5-8 6.5z"/></svg></span>
+          <b class="share-name">Sprout</b>
+          <span class="share-tag" data-i18n="sp.tag"></span>
+          <div class="share-qr"><canvas id="shareQr" role="img" data-i18n-attr="aria-label:sp.scan"></canvas></div>
+          <span class="share-scan" data-i18n="sp.scan"></span>
+          <span class="share-host" id="shareHost" dir="ltr"></span>
+        </div>
+        <div class="card pad share-side no-print">
+          <label class="share-label" for="shareUrl" data-i18n="sp.link"></label>
+          <div class="share-url">
+            <input id="shareUrl" readonly dir="ltr">
+            <button class="btn primary" type="button" id="shareCopy"><span data-ic="link"></span><span data-i18n="sp.copy"></span></button>
+          </div>
+          <p class="caption" id="shareShortRow" hidden><span data-i18n="sp.short"></span> <b id="shareShort" dir="ltr"></b></p>
+          <div class="share-btns">
+            <a class="btn" id="shareWa" target="_blank" rel="noopener"><span data-ic="chat"></span><span data-i18n="sp.whatsapp"></span></a>
+            <button class="btn" type="button" id="shareSave"><span data-ic="download"></span><span data-i18n="sp.download"></span></button>
+            <button class="btn" type="button" id="shareNative" hidden><span data-ic="share"></span><span data-i18n="sp.share"></span></button>
+            <button class="btn" type="button" id="sharePrint"><span data-ic="print"></span><span data-i18n="sp.print"></span></button>
+          </div>
+          <ul class="share-notes">
+            <li><span data-ic="users"></span><span data-i18n="sp.n1"></span></li>
+            <li><span data-ic="leaf"></span><span data-i18n="sp.n2"></span></li>
+            <li><span data-ic="phone"></span><span data-i18n="sp.n3"></span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section class="page" id="page-about" hidden>
       <div class="about-hero">
         <span class="eyebrow" data-i18n="about.eyebrow"></span>
@@ -546,6 +588,15 @@
           <h2><span data-ic="phone"></span><span data-i18n="app.title"></span></h2>
           <p class="subline" data-i18n="app.stripText"></p>
           <button class="btn primary" type="button" data-install hidden><span data-ic="download"></span> <span data-i18n="app.install"></span></button>
+        </div>
+        <div class="card pad mode-card" id="modeCard">
+          <h2><span data-ic="sliders"></span><span data-i18n="mode.title"></span></h2>
+          <p class="caption" data-i18n="mode.sub"></p>
+          <div class="mode-pick" role="radiogroup" data-i18n-attr="aria-label:mode.title">
+            <button type="button" class="mode-opt" role="radio" data-mode="simple"><span data-ic="list"></span><b data-i18n="mode.simple"></b><small data-i18n="mode.simpleT"></small></button>
+            <button type="button" class="mode-opt" role="radio" data-mode="full"><span data-ic="sparkle"></span><b data-i18n="mode.full"></b><small data-i18n="mode.fullT"></small></button>
+          </div>
+          <p class="caption" id="modeLockNote" hidden data-i18n="mode.lockedNote"></p>
         </div>
         <form class="card pad" id="profileForm">
           <h2><span data-ic="user"></span><span data-i18n="set.profile"></span></h2>
@@ -607,7 +658,8 @@
         <p class="caption adm-hb"><span data-i18n="hb.adminT"></span> <button type="button" class="btn small ghost" id="hbClear" data-i18n="hb.clear"></button></p>
       </div>
       <div class="page-head">
-        <div><h1 data-i18n="nav.admin"></h1><p class="subline" data-i18n="admin.sub"></p></div>
+        <div><h1 data-i18n="nav.admin"></h1><p class="subline" data-i18n="admin.sub"></p>
+          <p class="admin-view caption" id="adminView"><span data-ic="contrast"></span><span id="adminViewText"></span> <button type="button" class="btn small ghost" id="adminViewSwitch"></button></p></div>
         <div class="seg wrap" id="adminSeg">
           <button type="button" class="on" data-a="status" data-i18n="admin.status"></button>
           <button type="button" data-a="inbox" data-i18n="admin.inbox"></button>
@@ -622,6 +674,11 @@
           <p class="caption" data-i18n="pres.sub"></p>
           <button class="btn primary" type="button" id="presBtn" data-i18n="pres.start"></button>
           <p class="test-msg" id="presMsg" hidden></p>
+        </div>
+        <div class="card pad" id="lockCard">
+          <h2><span data-ic="key"></span><span data-i18n="mode.lockTitle"></span></h2>
+          <p class="caption" data-i18n="mode.lockSub"></p>
+          <label class="toggle"><input type="checkbox" id="modeLock"><span class="sw-t"></span><span data-i18n="mode.lockOn"></span></label>
         </div>
         <div class="stat-grid" id="statGrid"></div>
         <div class="card pad backup">
@@ -952,6 +1009,8 @@ const char* API_KEY    = "…";</pre>
   <script src="js/i18n-minty.js"></script>
   <script src="js/i18n-oman.js"></script>
   <script src="js/explore.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/trail.js"></script>
   <script src="js/quest.js"></script>
   <script src="js/minty.js"></script>
   <script src="js/tour.js"></script>

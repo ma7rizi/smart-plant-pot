@@ -335,17 +335,17 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
   body.sim-open .nav { padding-inline-end: calc(var(--drawer) + 28px); }
 }
 @media (max-width: 1100px) {
-  .hero { grid-template-columns: 1fr; } .scene-wrap { min-height: 400px; }
+  .hero { grid-template-columns: minmax(0, 1fr); } .scene-wrap { min-height: 400px; }
   .sensors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .faces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .support { grid-template-columns: 1fr; }
+  .support { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
   .nav { flex-wrap: wrap; padding: 12px 16px; gap: 10px; } .tabs { order: 3; margin: 0; width: 100%; justify-content: space-between; } .tabs a { flex: 1; text-align: center; }
   .conn span:last-child { display: none; }
   .brand small, #simBtn .lbl { display: none; } .nav-right { gap: 8px; } #simBtn { padding: 8px 10px; }
   main { padding: 16px 16px 70px; }
-  .grid2, .charts, .states, .parts, .faces, .form-grid { grid-template-columns: 1fr; } .sensors { gap: 12px; }
+  .grid2, .charts, .states, .parts, .faces, .form-grid { grid-template-columns: minmax(0, 1fr); } .sensors { gap: 12px; }
   .tabs a { padding: 7px 6px; font-size: 13px; }
   .tabs { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .tabs::-webkit-scrollbar { display: none; }
   .tabs a { flex: 1 0 auto; padding: 7px 10px; white-space: nowrap; }
@@ -827,13 +827,13 @@ tr.disabled td { opacity: .55; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
-  .land-hero, .ask-grid, .help-grid { grid-template-columns: 1fr; }
+  .land-hero, .ask-grid, .help-grid { grid-template-columns: minmax(0, 1fr); }
   .feat-grid, .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .land-demo { max-height: 460px; }
 }
 @media (max-width: 760px) {
   .landing { padding: 18px 16px 90px; }
-  .how3, .plant-grid, .library, .settings-grid, .rep-two { grid-template-columns: 1fr; }
+  .how3, .plant-grid, .library, .settings-grid, .rep-two { grid-template-columns: minmax(0, 1fr); }
   .feat-grid { grid-template-columns: 1fr 1fr; }
   .badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pot-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -852,7 +852,7 @@ tr.disabled td { opacity: .55; }
   body { background: #fff !important; color: #000; }
   .nav, .tabs, .aurora, .drawer, .fabs, .chat-panel, .toasts, .season-banner, .no-print, .skip, .caption-bar { display: none !important; }
   main { padding: 0 !important; margin: 0 !important; max-width: none; }
-  .page:not(#page-report) { display: none !important; }
+  .page:not(#page-report):not(#page-share) { display: none !important; }
   .card { background: #fff !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; }
   .report, .report * { color: #000 !important; }
   .report th { background: #eee !important; }
@@ -875,7 +875,7 @@ a.btn.primary { color: #06120c; }
   .user-ic { display: grid !important; }
   .settings-signout { display: inline-flex; }
   .nav-right { gap: 6px; }
-  .select select { max-width: 46vw; text-overflow: ellipsis; }
+  .select select { max-width: 40vw; text-overflow: ellipsis; }
 }
 @media (max-width: 760px) {
   /* keep the chat box above the bottom tab bar in the installed app */
@@ -891,7 +891,7 @@ a.btn.primary { color: #06120c; }
 .faults { margin-top: 18px; border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); }
 .faults h2 .ic { color: var(--warn); }
 .faults ul { margin: 0 0 12px; padding-inline-start: 20px; display: grid; gap: 4px; }
-.setup-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; max-width: 860px; }
+.setup-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 860px; }
 .setup-steps h2 { gap: 12px; }
 .setup-steps .how-n { position: static; font-size: 22px; color: var(--mood); }
 .setup-steps p { color: var(--ink-2); }
@@ -963,7 +963,7 @@ a.btn.primary { color: #06120c; }
 .sticker { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); text-decoration: none; font-size: 11.5px; font-weight: 600; transition: transform .15s; }
 .sticker:hover { transform: translateY(-2px); border-color: var(--mood); }
 .sticker img { width: 100%; height: auto; }
-@media (max-width: 1100px) { .dash-row { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .dash-row { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .stickers { grid-template-columns: repeat(3, minmax(0, 1fr)); } .buddy { grid-template-columns: 110px minmax(0, 1fr); } .buddy-stage { width: 110px; height: 128px; } }
 
 /* ---- Explore: hub, lab, quiz, challenge, compare, accessories, story, glossary, defense, pots, big screen ---- */
@@ -1306,7 +1306,7 @@ body.mb-on .fabs { bottom: calc(128px + var(--sab, 0px)); }
 .mb.fly { transition: left .65s cubic-bezier(.3, 1.3, .5, 1), top .65s cubic-bezier(.3, 1.3, .5, 1); }
 .mb[data-size="small"] { width: 62px; height: 72px; }
 .mb.tv-hide, body.tv-mode .mb, body.tv-mode .mb-show { display: none; }
-.mb-body { width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: grab; position: relative; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .35)); -webkit-tap-highlight-color: transparent; }
+.mb-body { width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; position: relative; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .35)); -webkit-tap-highlight-color: transparent; }
 .mb-body:focus-visible { outline: 3px solid var(--good); border-radius: 24px; }
 .mb-body .mascot { width: 100%; height: 100%; display: block; }
 .mb .mascot .mx-face { transform: translate(var(--lx, 0), var(--ly, 0)); transition: transform .15s ease-out; }
@@ -1712,7 +1712,7 @@ html.focus .card:has(#stickers), html.focus .card:has(#growFilm),
 html.focus #potStyles, html.focus h2:has(+ #potStyles),
 html.focus label:has(#setSeason), html.focus #seasonBanner,
 html.focus #qxHud, html.focus #qxLevelUp, html.focus #mbMissions, html.focus canvas.ambient,
-html.focus #confetti { display: none !important; }
+html.focus #confetti, html.focus #adminPreview { display: none !important; }
 
 /* ---------- phone: the signed-out pages ---------- */
 @media (max-width: 760px) {
@@ -1754,3 +1754,160 @@ html.focus .plant-grid > .card:has(#nameForm) { grid-row: span 2; }        /* na
 .lab-face:not(.got) { color: var(--ink-3); }
 .mb-news-e.on { color: var(--good); } .mb-news-e.off { color: var(--bad); }
 .qx-node.done .qx-node-dot svg.ic { stroke-width: 2.6; }
+
+/* Minty's panel: quiet, frameless header icons and square-cornered input buttons (cleaner, less playful) */
+.mb-head .icon-btn { width: 32px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); transition: background .15s, color .15s; }
+.mb-head .icon-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.mb-head .icon-btn.on { border: 0; background: transparent; color: var(--good); }
+.mb-head .icon-btn .ic, .mb-form .icon-btn .ic { width: 19px; height: 19px; stroke-width: 1.6; }
+.mb-form .icon-btn { width: 42px; height: 42px; border-radius: 12px; background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
+.mb-form .icon-btn:hover { color: var(--ink); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.mb-form .icon-btn.send { background: var(--good); border: 0; color: #04130c; }
+.mb-head { gap: 2px; } .mb-title { min-width: 0; flex: 1; } .mb-title small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-theme="light"] .mb-form .icon-btn.send { color: #fff; }
+
+/* Minty has one fixed corner. Every page keeps room for it at the end, so the last item can always be
+   scrolled clear of it; on the Ask page (already a chat) Minty steps aside so it never sits on the input. */
+body.mb-on main { padding-bottom: 140px; }
+@media (max-width: 600px) { body.mb-on main { padding-bottom: 112px; } }
+body.app.mb-on main { padding-bottom: calc(180px + var(--sab, 0px)); }
+body[data-page="ask"] .mb, body[data-page="ask"] .mb-show { display: none; }
+
+/* ---- site view: Simple / Full (focus.js) ---- */
+.mode-btn { gap: 6px; }
+.mode-btn.on { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+@media (max-width: 1200px) { #modeBtn .lbl { display: none; } #modeBtn { padding: 8px 10px; } }
+.mode-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.mode-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: 14px; border: 1px solid var(--line);
+  background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: border-color .15s, background .15s; }
+.mode-opt svg.ic { color: var(--ink-2); }
+.mode-opt small { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.mode-opt:hover:not(:disabled) { background: var(--surface-2); }
+.mode-opt.on { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+.mode-opt.on svg.ic { color: var(--good); }
+.mode-opt:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 420px) { .mode-pick { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- speed: the frosted-glass blur is the costliest effect to scroll and animate on phones and tablets.
+   Simple view drops it everywhere; Full view drops it on touch screens and small windows. Colours stay the same. ---- */
+html.focus .card, html.focus .chip, html.focus .demo-caption { backdrop-filter: none; }
+@media (hover: none), (max-width: 1024px) { .card, .chip, .demo-caption { backdrop-filter: none; } }
+/* the view switch is one more button in the phone header: a narrower plant menu and tighter gaps keep the row on screen */
+@media (max-width: 600px) { .nav-right { gap: 6px; } .nav-right .select select { max-width: 26vw; } }
+@media (max-width: 360px) { .nav-right { gap: 4px; } .nav-right .select select { max-width: 22vw; } #simBtn, #modeBtn { padding: 8px; } }
+/* light theme: the switch track was white on white */
+:root[data-theme="light"] .sw-t { background: rgba(16, 40, 30, .2); }
+:root[data-theme="light"] .toggle input:checked + .sw-t { background: var(--good); }
+
+/* ---- view button and its menu ---- */
+.mode-btn { gap: 7px; padding-inline: 12px 10px; }
+.mode-btn svg.ic { width: 16px; height: 16px; }
+.mode-btn .mode-chev { display: inline-flex; margin-inline-start: -2px; opacity: .6; transition: transform .2s; }
+.mode-btn .mode-chev svg.ic { width: 14px; height: 14px; }
+.mode-btn[aria-expanded="true"] { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
+.mode-btn[aria-expanded="true"] .mode-chev { transform: rotate(180deg); }
+.mode-btn.on { color: inherit; border-color: var(--line); }
+.mode-btn.on > svg.ic { color: var(--good); }
+@media (max-width: 1200px) { #modeBtn { padding: 8px 8px 8px 10px; gap: 3px; } }
+.mode-menu { position: fixed; z-index: 72; padding: 6px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line);
+  box-shadow: 0 22px 50px -18px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .12);
+  opacity: 0; transform: translateY(-4px); transition: opacity .14s ease, transform .14s ease; }
+.mode-menu.show { opacity: 1; transform: none; }
+.mode-menu-h { margin: 6px 10px 6px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--ink-2); }
+.mode-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px; border: 0; border-radius: 11px; background: transparent;
+  color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.mode-item:hover, .mode-item:focus-visible { background: var(--surface-2); outline: none; }
+.mode-item-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink-2); }
+.mode-item.on .mode-item-ic { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.mode-item-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mode-item-t b { font-size: 14px; }
+.mode-item-t small { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.mode-item-ok { flex: none; width: 18px; padding-top: 8px; color: var(--good); }
+@media (prefers-reduced-motion: reduce) { .mode-menu { transition: none; } }
+/* speed on phones and tablets: Minty's soft shadow filters are drawn again on every frame of its animation;
+   it already stands on its own ground shadow, so they are left out there */
+@media (hover: none), (max-width: 1024px) { .mb-body, .mascot .mx-screen { filter: none; } }
+/* the smallest phones (iPhone SE): the view button keeps its icon and drops the arrow, so the whole header fits */
+@media (max-width: 360px) { #modeBtn .mode-chev { display: none; } }
+/* speed: the top bar and Minty's bubble blurred everything that scrolled under them, on every frame. In Simple
+   view and on touch screens they use a near-solid background instead (the same look, much lighter to draw). */
+html.focus .nav, html.focus .mb-say, html.focus body.app .tabs { backdrop-filter: none; }
+html.focus .nav { background: rgba(7, 11, 18, .93); }
+html.focus[data-theme="light"] .nav { background: rgba(244, 247, 242, .96); }
+@media (hover: none), (max-width: 1024px) {
+  .nav, .mb-say, body.app .tabs { backdrop-filter: none; }
+  .nav { background: rgba(7, 11, 18, .93); }
+  :root[data-theme="light"] .nav { background: rgba(244, 247, 242, .96); }
+}
+/* Simple view, every screen: the background glows stand still (their drift took half a minute, so it was hardly
+   seen) and Minty drops its soft shadow filter, which was drawn again on every frame of its idle motion.
+   Scrolling a large screen is about half again as smooth; the look is the same. */
+html.focus .aurora i { animation: none; will-change: auto; }
+html.focus .mb-body, html.focus .mascot .mx-screen { filter: none; }
+@media (hover: none), (max-width: 1024px) { .aurora i { animation: none; will-change: auto; } }
+
+/* ---- Share page: QR card + link (share.js) ---- */
+/* Minty steps aside here, so nothing covers the QR code while people scan it. */
+body[data-page="share"] .mb, body[data-page="share"] .mb-show { display: none !important; }
+.share-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; max-width: 980px; margin: 8px auto 0; }
+.share-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 26px 22px; border-radius: 28px; text-align: center; color: #fff;
+  background: linear-gradient(160deg, #0b2a1c, #13804a); box-shadow: 0 30px 70px -30px rgba(19, 128, 74, .7); border: 1px solid rgba(255, 255, 255, .12); }
+.share-logo { width: 56px; height: 56px; border-radius: 18px; }
+.share-logo svg { width: 34px; height: 34px; }
+.share-name { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
+.share-tag { max-width: 270px; font-size: 13.5px; color: #bff3d4; line-height: 1.5; }
+.share-qr { margin-top: 6px; padding: 12px; border-radius: 24px; background: #fff; line-height: 0; }
+.share-qr canvas { display: block; width: 240px; height: 240px; }
+.share-scan { font-weight: 700; font-size: 15px; }
+.share-host { font-size: 13px; color: #bff3d4; }
+.share-label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.share-url { display: flex; gap: 8px; }
+.share-url input { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.share-url .btn { flex: none; }
+.share-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.share-btns .btn { justify-content: center; }
+#shareNative[hidden] + #sharePrint { grid-column: 1 / -1; }
+.share-notes { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; font-size: 13.5px; color: var(--ink-2); }
+.share-notes li { display: flex; gap: 9px; align-items: flex-start; line-height: 1.55; }
+.share-notes li > span:first-child { flex: none; color: var(--good); margin-top: 2px; }
+.share-notes svg { width: 16px; height: 16px; }
+.auth-share { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin-top: 14px; padding: 8px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; border-radius: 10px; }
+.auth-share:hover { color: var(--ink); background: var(--surface); }
+.auth-share svg { width: 15px; height: 15px; }
+@media (max-width: 760px) {
+  .share-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .share-card { width: 100%; max-width: 360px; justify-self: center; }
+}
+@media (max-width: 420px) {   /* small phones: the QR is on screen without scrolling, the link has the full width */
+  #page-share .page-head { margin-bottom: 12px; }
+  #page-share .subline { font-size: 14px; }
+  .share-card { padding: 18px 18px 16px; gap: 6px; }
+  .share-logo, .share-tag { display: none; }
+  .share-url { flex-direction: column; }
+}
+@media (max-width: 360px) { .share-btns { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  #page-share:not([hidden]) { display: block !important; }
+  #page-share .page-head { display: none; }
+  #page-share .share-grid { display: block; }
+  .share-card { margin: 40px auto; max-width: 420px; -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none; }
+}
+
+/* admin: which view the page follows */
+.admin-view { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.admin-view [data-ic] svg { width: 15px; height: 15px; }
+
+/* back button + the path you took (js/trail.js) */
+.trail { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; min-width: 0; }
+.trail-back { flex: none; display: inline-flex; align-items: center; gap: 4px; padding-inline: 10px 14px; }
+.trail-back svg { width: 16px; height: 16px; transform: rotate(90deg); }
+[dir="rtl"] .trail-back svg { transform: rotate(-90deg); }
+.trail-path { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font-size: 13.5px; color: var(--ink-2); }
+.trail-path::-webkit-scrollbar { display: none; }
+.trail-path li { display: inline-flex; align-items: center; }
+.trail-path li + li::before { content: ''; width: 6px; height: 6px; margin: 0 10px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); opacity: .55; }
+[dir="rtl"] .trail-path li + li::before { transform: rotate(135deg); }
+.trail-path a { color: var(--ink-2); text-decoration: none; padding: 4px 2px; }
+.trail-path a:hover { color: var(--ink); text-decoration: underline; }
+.trail-path [aria-current] { color: var(--ink); font-weight: 600; }
+@media (max-width: 760px) { .trail { margin-bottom: 12px; gap: 8px; } .trail-path { font-size: 12.5px; } .trail-back { min-height: 36px; } }

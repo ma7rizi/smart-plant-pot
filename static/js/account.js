@@ -70,14 +70,23 @@
     if (pane === 'users') return loadUsers();
     if (pane === 'feedback') return loadFeedback();
   }
+  // Which view the admin page follows: Simple hides the parts for Full-only features (levels, diary photos).
+  function paintView() {
+    const box = $('#adminView'); if (!box) return;
+    $('#adminViewText').textContent = t(window.FOCUS ? 'admin.viewSimple' : 'admin.viewFull');
+    const sw = $('#adminViewSwitch');
+    sw.textContent = t(window.FOCUS ? 'admin.toFull' : 'admin.toSimple');
+    sw.onclick = () => window.SproutMode && SproutMode.set(!!window.FOCUS);
+  }
   async function loadStatus() {
+    paintView();
     const [s, u] = await Promise.all([api('/api/admin/status'), api('/api/admin/ai-usage')]);
     const stat = (k, v, lv) => `<div class="card pad stat" ${lv ? `data-level="${lv}"` : ''}><small>${esc(t('stat.' + k))}</small><b>${esc(v)}</b></div>`;
     $('#statGrid').innerHTML = [
       stat('pot', s.online ? t('conn.online') : t('stat.offline'), s.online ? 'good' : 'bad'),
       stat('last', s.last_reading ? UI.ago(s.age) : t('dash.notYet')),
       stat('readings', `${num(s.readings)} / ${num(s.max_readings)}`),
-      stat('db', mb(s.db_bytes)), stat('uploads', mb(s.upload_bytes)),
+      stat('db', mb(s.db_bytes)), window.FOCUS ? '' : stat('uploads', mb(s.upload_bytes)),   // diary photos: Full view only
       stat('users', num(s.users)), stat('phones', num(s.phones)), stat('tickets', num(s.open_tickets), s.open_tickets ? 'warn' : 'good'),
       stat('ai', s.ai.provider === 'off' ? t('stat.aiOff') : `${s.ai.provider} · ${s.ai.model}`, s.ai.provider === 'off' ? 'warn' : 'good'),
       stat('push', s.push ? t('common.yes') : t('common.no')), stat('whatsapp', s.whatsapp ? t('common.yes') : t('common.no')),
@@ -250,7 +259,7 @@
   }
   document.addEventListener('sprout:visitor', startDemo);
   document.addEventListener('sprout:page', e => { if (e.detail && e.detail.page === 'landing') startDemo(); });   // #welcome, signed in
-  I18N.onChange(() => { if (demo) { $('#demoHead').textContent = ''; } paintTests(); if (S.user) fillSettings(); loadPane(); });
+  I18N.onChange(() => { if (demo) { $('#demoHead').textContent = ''; } paintTests(); paintView(); if (S.user) fillSettings(); loadPane(); });
 
   document.addEventListener('sprout:user', () => {
     fillSettings(); paintTests();

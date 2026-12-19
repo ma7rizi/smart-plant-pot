@@ -7,6 +7,7 @@ Run:  python app.py                    demo with the simulated pot
 Then open http://localhost:5000
 """
 
+import hashlib
 import hmac
 import json
 import logging
@@ -84,10 +85,24 @@ FOCUS_BLOCKED = ("/api/diary", "/api/family", "/api/achievements", "/api/challen
                  "/api/forest", "/api/water/saved", "/api/ai/identify", "/api/pots", "/api/honour", "/api/admin/honour")
 
 
+def mode_locked():
+    """An admin locked the site in Simple view (for the exhibition): the switch is hidden from everyone else."""
+    with lock:
+        row = db.execute("SELECT value FROM settings WHERE key='mode_lock'").fetchone()
+    return bool(row and row["value"] == "1")
+
+
 @app.before_request
 def focus_mode():
+    # Simple view is the default. A visitor who picks Full view on the website (the sprout_full cookie) gets
+    # the extras' API too, unless an admin locked the site in Simple view; an admin always keeps the choice.
     if FOCUS and request.path.startswith(FOCUS_BLOCKED):
-        return jsonify(error="Not found."), 404
+        if request.cookies.get("sprout_full") != "1":
+            return jsonify(error="Not found."), 404
+        if mode_locked():
+            user = current_user()
+            if user is None or user["role"] != "admin":
+                return jsonify(error="Not found."), 404
     return None
 
 
@@ -625,7 +640,19 @@ def me():
 def get_session():
     """Like /api/me, but answers 200 with user=null when signed out (the page checks this on every visit)."""
     user = current_user()
-    return jsonify(user=_user_json(user) if user else None)
+    extra = {"mode_lock": True} if FOCUS and mode_locked() else {}   # only said when the exhibition lock is on
+    return jsonify(user=_user_json(user) if user else None, **extra)
+
+
+@app.post("/api/admin/mode-lock")
+@admin_required
+def set_mode_lock():
+    """Lock the site in Simple view for everyone but the admin (the exhibition), or unlock it."""
+    on = bool((request.get_json(silent=True) or {}).get("on"))
+    with lock:
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('mode_lock', ?)", ("1" if on else "0",))
+        db.commit()
+    return jsonify(ok=True, on=on)
 
 
 @app.get("/api/live")
@@ -806,6 +833,23 @@ def reset():
     return jsonify(ok=True)
 
 
+def _asset_version():
+    """A short fingerprint of the site's JS and CSS: it changes whenever one of those files changes."""
+    h = hashlib.sha1()
+    for sub in ("js", "css"):
+        for root, dirs, files in os.walk(os.path.join(app.static_folder, sub)):
+            dirs.sort()
+            for f in sorted(files):
+                with open(os.path.join(root, f), "rb") as fh:
+                    h.update(f.encode() + fh.read())
+    return h.hexdigest()[:10]
+
+
+# The page asks for js/app.js?v=<fingerprint>: the browser keeps each file for a year and only fetches it
+# again after an update (a new fingerprint), instead of downloading every file on every visit.
+ASSET_V = _asset_version()
+
+
 @app.get("/")
 def index():
     # The share preview (WhatsApp, X ...) needs full links, so the page's own address is filled in.
@@ -814,12 +858,25 @@ def index():
         if request.headers.get("X-Forwarded-Proto") == "https":   # behind the hosting's HTTPS proxy
             origin = origin.replace("http://", "https://", 1)
         page = f.read().replace("{{ORIGIN}}", origin)
+    page = re.sub(r'((?:src="js/[^"?]+\.js)|(?:href="css/[^"?]+\.css))"', r'\1?v=' + ASSET_V + '"', page)
     return Response(page, mimetype="text/html")
 
 
 @app.after_request
 def no_cache(resp):
-    resp.headers["Cache-Control"] = "no-store"
+    # What the browser may keep. Plant data, pages and accounts: never (no-store), so nothing old is shown.
+    # The site's files are kept: JS and CSS with ?v= for a year (the address changes with every update),
+    # Minty's recorded lines and made voices for 30 days, and the other files are checked again each time.
+    path = request.path
+    if path.startswith(("/js/", "/css/")) and request.args.get("v") == ASSET_V and resp.status_code in (200, 304):
+        cache = "public, max-age=31536000, immutable"
+    elif (path.startswith("/voice/") and path.endswith(".mp3")) or (path == "/api/tts" and resp.status_code == 200):
+        cache = "private, max-age=2592000"
+    elif path.startswith(("/js/", "/css/", "/icons/", "/voice/")) or path in ("/manifest.json", "/offline.html", "/sw.js"):
+        cache = "no-cache"
+    else:
+        cache = "no-store"
+    resp.headers["Cache-Control"] = cache
     # Basic security headers. The page only loads its own files, plus the Arabic font from Google Fonts.
     resp.headers.setdefault("Content-Security-Policy", CSP)
     resp.headers["X-Content-Type-Options"] = "nosniff"

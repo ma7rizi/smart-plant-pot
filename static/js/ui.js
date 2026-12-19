@@ -13,7 +13,12 @@
     const res = await fetch(url, opts);
     let data = {};
     try { data = await res.json(); } catch (err) { }
-    if (!res.ok) { const e = new Error(data.error || t('err.generic')); e.status = res.status; e.data = data; throw e; }
+    if (!res.ok) {
+      // The server writes its messages in English; an Arabic visitor reads them in Arabic (i18n-content.js).
+      const srv = m => (I18N.lang() === 'ar' && I18N.server && I18N.server[m]) || m;
+      if (data.errors) Object.keys(data.errors).forEach(k => { data.errors[k] = srv(data.errors[k]); });
+      const e = new Error(data.error ? srv(data.error) : t('err.generic')); e.status = res.status; e.data = data; throw e;
+    }
     return data;
   }
   const post = (url, body) => api(url, body || {});
@@ -69,6 +74,7 @@
     phone: 'M8 3h8v18H8zM11 18h2',
     contrast: 'M12 3a9 9 0 1 0 0 18V3z',
     x: 'M6 6l12 12M18 6L6 18',
+    chev: 'M6 9l6 6 6-6',
     pause: 'M8.5 5v14M15.5 5v14',
     next: 'M6 5.5l9 6.5-9 6.5V5.5zM18 5v14',
     prev: 'M18 5.5L9 12l9 6.5V5.5zM6 5v14',
