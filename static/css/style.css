@@ -852,7 +852,7 @@ tr.disabled td { opacity: .55; }
   body { background: #fff !important; color: #000; }
   .nav, .tabs, .aurora, .drawer, .fabs, .chat-panel, .toasts, .season-banner, .no-print, .skip, .caption-bar { display: none !important; }
   main { padding: 0 !important; margin: 0 !important; max-width: none; }
-  .page:not(#page-report) { display: none !important; }
+  .page:not(#page-report):not(#page-share) { display: none !important; }
   .card { background: #fff !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; }
   .report, .report * { color: #000 !important; }
   .report th { background: #eee !important; }
@@ -1845,3 +1845,50 @@ html.focus[data-theme="light"] .nav { background: rgba(244, 247, 242, .96); }
 html.focus .aurora i { animation: none; will-change: auto; }
 html.focus .mb-body, html.focus .mascot .mx-screen { filter: none; }
 @media (hover: none), (max-width: 1024px) { .aurora i { animation: none; will-change: auto; } }
+
+/* ---- Share page: QR card + link (share.js) ---- */
+/* Minty steps aside here, so nothing covers the QR code while people scan it. */
+body[data-page="share"] .mb, body[data-page="share"] .mb-show { display: none !important; }
+.share-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; max-width: 980px; margin: 8px auto 0; }
+.share-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 26px 22px; border-radius: 28px; text-align: center; color: #fff;
+  background: linear-gradient(160deg, #0b2a1c, #13804a); box-shadow: 0 30px 70px -30px rgba(19, 128, 74, .7); border: 1px solid rgba(255, 255, 255, .12); }
+.share-logo { width: 56px; height: 56px; border-radius: 18px; }
+.share-logo svg { width: 34px; height: 34px; }
+.share-name { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
+.share-tag { max-width: 270px; font-size: 13.5px; color: #bff3d4; line-height: 1.5; }
+.share-qr { margin-top: 6px; padding: 12px; border-radius: 24px; background: #fff; line-height: 0; }
+.share-qr canvas { display: block; width: 240px; height: 240px; }
+.share-scan { font-weight: 700; font-size: 15px; }
+.share-host { font-size: 13px; color: #bff3d4; }
+.share-label { display: block; font-weight: 600; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
+.share-url { display: flex; gap: 8px; }
+.share-url input { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.share-url .btn { flex: none; }
+.share-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.share-btns .btn { justify-content: center; }
+#shareNative[hidden] + #sharePrint { grid-column: 1 / -1; }
+.share-notes { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; font-size: 13.5px; color: var(--ink-2); }
+.share-notes li { display: flex; gap: 9px; align-items: flex-start; line-height: 1.55; }
+.share-notes li > span:first-child { flex: none; color: var(--good); margin-top: 2px; }
+.share-notes svg { width: 16px; height: 16px; }
+.auth-share { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin-top: 14px; padding: 8px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; border-radius: 10px; }
+.auth-share:hover { color: var(--ink); background: var(--surface); }
+.auth-share svg { width: 15px; height: 15px; }
+@media (max-width: 760px) {
+  .share-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .share-card { width: 100%; max-width: 360px; justify-self: center; }
+}
+@media (max-width: 420px) {   /* small phones: the QR is on screen without scrolling, the link has the full width */
+  #page-share .page-head { margin-bottom: 12px; }
+  #page-share .subline { font-size: 14px; }
+  .share-card { padding: 18px 18px 16px; gap: 6px; }
+  .share-logo, .share-tag { display: none; }
+  .share-url { flex-direction: column; }
+}
+@media (max-width: 360px) { .share-btns { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  #page-share:not([hidden]) { display: block !important; }
+  #page-share .page-head { display: none; }
+  #page-share .share-grid { display: block; }
+  .share-card { margin: 40px auto; max-width: 420px; -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none; }
+}

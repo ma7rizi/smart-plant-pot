@@ -724,8 +724,8 @@
   renderAbout();
 
   // ---- pages ----------------------------------------------------------------
-  const PUBLIC = ['about', 'help', 'explore', 'lab', 'quiz', 'story', 'glossary', 'oman', 'defense', 'forest', 'map', 'water', 'palm', 'photo', 'lightmeter', 'identify'];   // open without an account
-  const PAGES = ['dashboard', 'history', 'ask', 'plant', 'library', 'report', 'help', 'about', 'settings', 'setup',
+  const PUBLIC = ['about', 'help', 'share', 'explore', 'lab', 'quiz', 'story', 'glossary', 'oman', 'defense', 'forest', 'map', 'water', 'palm', 'photo', 'lightmeter', 'identify'];   // open without an account
+  const PAGES = ['dashboard', 'history', 'ask', 'plant', 'library', 'report', 'help', 'about', 'share', 'settings', 'setup',
     'explore', 'lab', 'quiz', 'story', 'oman', 'glossary', 'defense', 'pots', 'tv', 'forest', 'map', 'water', 'palm', 'photo', 'lightmeter', 'identify'];
   function route() {
     const hash = location.hash.slice(1);

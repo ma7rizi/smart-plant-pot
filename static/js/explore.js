@@ -134,16 +134,10 @@
     try { await post('/api/admin/honour/clear', {}); toast(t('hb.cleared'), '', 'good'); } catch (err) { toast(err.message, '', 'warn'); }
   });
 
-  // ---- share the website: the phone's share sheet, or copy the link ---------------------
-  document.addEventListener('click', async e => {
+  // ---- share the website: the Share page (QR code, link, WhatsApp, card; share.js) ------
+  document.addEventListener('click', e => {
     if (!e.target.closest('[data-share-site]')) return;
-    const url = location.origin + '/';
-    if (navigator.share) {
-      try { await navigator.share({ title: 'Smart Plant Pot · Sprout', text: t('share.text'), url }); return; }
-      catch (err) { if (err.name === 'AbortError') return; }
-    }
-    try { await navigator.clipboard.writeText(url); toast(t('share.copied'), url, 'good', 'link'); }
-    catch (err) { window.prompt(t('share.copy'), url); }
+    location.hash = '#share';
   });
 
   // ---- wiring ------------------------------------------------------------------

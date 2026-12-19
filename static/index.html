@@ -161,6 +161,7 @@
         <p class="form-error" id="afError" hidden role="alert"></p>
         <button class="btn primary auth-submit" type="submit" id="afSubmit"></button>
       </form>
+      <button class="auth-share" type="button" data-close data-share-site><span data-ic="share"></span><span data-i18n="sp.fromAuth"></span></button>
     </div>
   </div>
 
@@ -186,6 +187,7 @@
             <button class="btn small ghost minty-present" type="button" id="mintyPresent"><span data-ic="screen"></span> <span data-i18n="mb.presentBtn"></span></button>
             <button class="btn small ghost minty-intro" type="button" data-minty-intro data-i18n-attr="title:mb.introHint"><span data-ic="mic"></span> <span data-i18n="mb.introBtn"></span></button>
             <button class="btn small ghost minty-intro" type="button" data-judge-tour><span data-ic="film"></span> <span data-i18n="jt.start"></span></button>
+            <button class="btn small ghost minty-intro" type="button" data-share-site><span data-ic="share"></span> <span data-i18n="sp.title"></span></button>
 
           <div class="hero-row">
             <div class="ring" role="img" id="ringBox">
@@ -447,6 +449,7 @@
     <section class="page" id="page-help" hidden>
       <div class="page-head">
         <div><h1 data-i18n="help.title"></h1><p class="subline" data-i18n="help.sub"></p></div>
+        <a class="btn small" href="#share"><span data-ic="share"></span><span data-i18n="sp.title"></span></a>
       </div>
       <div class="help-grid">
         <div class="help-main">
@@ -511,6 +514,42 @@
     </section>
 
     <!-- ================= ABOUT ================= -->
+    <!-- ================= SHARE (open without an account) ================= -->
+    <section class="page" id="page-share" hidden>
+      <div class="page-head">
+        <div><h1 data-i18n="sp.title"></h1><p class="subline" data-i18n="sp.sub"></p></div>
+      </div>
+      <div class="share-grid">
+        <div class="share-card" id="shareCard">
+          <span class="logo share-logo"><svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13C12 8 8.5 5.5 4 5.5 4 10 6.5 13 12 13zM12 15.5c0-4 3-6.5 8-6.5 0 4.2-2.8 6.5-8 6.5z"/></svg></span>
+          <b class="share-name">Sprout</b>
+          <span class="share-tag" data-i18n="sp.tag"></span>
+          <div class="share-qr"><canvas id="shareQr" role="img" data-i18n-attr="aria-label:sp.scan"></canvas></div>
+          <span class="share-scan" data-i18n="sp.scan"></span>
+          <span class="share-host" id="shareHost" dir="ltr"></span>
+        </div>
+        <div class="card pad share-side no-print">
+          <label class="share-label" for="shareUrl" data-i18n="sp.link"></label>
+          <div class="share-url">
+            <input id="shareUrl" readonly dir="ltr">
+            <button class="btn primary" type="button" id="shareCopy"><span data-ic="link"></span><span data-i18n="sp.copy"></span></button>
+          </div>
+          <p class="caption" id="shareShortRow" hidden><span data-i18n="sp.short"></span> <b id="shareShort" dir="ltr"></b></p>
+          <div class="share-btns">
+            <a class="btn" id="shareWa" target="_blank" rel="noopener"><span data-ic="chat"></span><span data-i18n="sp.whatsapp"></span></a>
+            <button class="btn" type="button" id="shareSave"><span data-ic="download"></span><span data-i18n="sp.download"></span></button>
+            <button class="btn" type="button" id="shareNative" hidden><span data-ic="share"></span><span data-i18n="sp.share"></span></button>
+            <button class="btn" type="button" id="sharePrint"><span data-ic="print"></span><span data-i18n="sp.print"></span></button>
+          </div>
+          <ul class="share-notes">
+            <li><span data-ic="users"></span><span data-i18n="sp.n1"></span></li>
+            <li><span data-ic="leaf"></span><span data-i18n="sp.n2"></span></li>
+            <li><span data-ic="phone"></span><span data-i18n="sp.n3"></span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section class="page" id="page-about" hidden>
       <div class="about-hero">
         <span class="eyebrow" data-i18n="about.eyebrow"></span>
@@ -968,6 +1007,7 @@ const char* API_KEY    = "…";</pre>
   <script src="js/i18n-minty.js"></script>
   <script src="js/i18n-oman.js"></script>
   <script src="js/explore.js"></script>
+  <script src="js/share.js"></script>
   <script src="js/quest.js"></script>
   <script src="js/minty.js"></script>
   <script src="js/tour.js"></script>
