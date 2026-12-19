@@ -20,6 +20,11 @@
 6. **[2026-11-30] Playwright: a hash-only `goto` does not reload, and bouncing buttons never become "stable"**
    Do instead: `page.reload()` after logging in; click animated buttons with `{ force: true }`; close `#qxLevelUp` before clicking.
 
+7. **[2026-12-19] New accounts get a 5-step welcome tip (#tourTip) that covers header menus; anything inside the header (.nav, z-index 20) can never sit above it**
+   Do instead: test as a freshly signed-up customer (/tmp/claude-0/customer.js <device> <lang> <tour> [admin]), and put popups that open from the header under body.
+8. **[2026-12-19] Server error texts are English; Arabic visitors read them through I18N.server (i18n-content.js) in UI.api**
+   Do instead: when adding an `error="..."` in Python, add its Arabic line to I18N.server.
+
 ## Shell & Command Reliability
 1. **[2026-11-30] Inline scripts containing `.remove(` or `rm` get blocked by the safety check**
    Do instead: write test scripts with the Write tool and edit JS with the Edit tool, not shell heredocs.
