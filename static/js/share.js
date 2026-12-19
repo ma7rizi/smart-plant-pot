@@ -96,4 +96,7 @@
   document.addEventListener('sprout:page', e => { if (e.detail.page === 'share') paint(); });
   I18N.onChange(() => { if (document.body.dataset.page === 'share') paint(); });
   addEventListener('resize', () => { if (document.body.dataset.page === 'share') drawPageQr(); });
+  // Opened straight from a link (…/#share): the page was shown before this file loaded.
+  if (document.body.dataset.page === 'share') paint();
+  addEventListener('load', () => { if (document.body.dataset.page === 'share') paint(); });
 })();
